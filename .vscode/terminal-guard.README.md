@@ -1,14 +1,14 @@
 # GitHub Copilot terminal guard
 
-Approximates [docs/agents/terminal-policy.md](../docs/agents/terminal-policy.md) for GitHub Copilot agent mode in VS Code. Copilot's hard block is the shared terminal guard, which it runs from `.claude/settings.json`; its terminal auto-approve list decides only what runs *without asking you*.
+Approximates [docs/agents/process/terminal-policy.md](../docs/agents/process/terminal-policy.md) for GitHub Copilot agent mode in VS Code. Copilot's hard block is the shared terminal guard, which it runs from `.claude/settings.json`; its terminal auto-approve list decides only what runs *without asking you*.
 
-The policy **text** reaches Copilot as instruction via `.github/copilot-instructions.md` → `docs/agents/index.md` → `terminal-policy.md`. The settings below are the declarative hardening.
+The policy **text** reaches Copilot as instruction via `.github/copilot-instructions.md` → `docs/agents/index.md` → `process/terminal-policy.md`. The settings below are the declarative hardening.
 
 ## Activate
 
 The entries live in [`.vscode/settings.json`](settings.json) (repo-committed, shared with the team). If you already have a `.vscode/settings.json`, merge the `chat.tools.terminal.autoApprove` key into it. Depending on your VS Code / Copilot version the setting may instead be named `github.copilot.chat.tools.terminal.autoApprove` (older builds used separate `.allowlist` / `.denylist` objects) — verify against your version and rename if needed.
 
-For an uninterrupted run, set the Copilot agent session to **Autopilot** with **Assisted Permissions**. If your session launches in **Manual** with **Manual Permissions**, orchestration may be interrupted to request approval on commands despite this list admitting them.
+Keep the Copilot agent session in interactive **Agent** mode throughout the planning stage (`interview` and `orchestratePlanning`): in **Autopilot** mode, VS Code intercepts interactive question cards and returns a synthetic `"user is not available"` reply instead of prompting you, preventing owner interviews. Switch on **Autopilot** with **Assisted Permissions** only once the planning stage is complete and you start unattended build orchestration (`orchestrate`). (If a build `orchestrate` session launches in **Manual** with **Manual Permissions**, orchestration may pause to request approval on commands despite this list admitting them.)
 
 ## Set the allowlist — a second copy, in VS Code format
 
