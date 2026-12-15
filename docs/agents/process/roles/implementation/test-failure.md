@@ -14,5 +14,5 @@ One role's declaration; the common rules of every declaration are in [roles](../
   - done → [orchestrate](../orchestrators/orchestrate.md), for checks and tests;
   - a module-documentation edit not [detached](../../orchestration/detached.md) → [validate](../planning/validate.md), for every documented folder whose module documentation cross-references the folder, once the folder's node commit lands;
   - a pending test → held until the blocking error's correction completes, then [orchestrate](../orchestrators/orchestrate.md) reruns the tests;
-  - an error in another folder, each pending test's blocking error included → as [implement](implement.md) routes it;
+  - an error in another folder, each pending test's blocking error included, or a defect spanning built folders → as [implement](implement.md) routes it ([correction](../planning/correction.md), naming the folders);
   - a halt → the owner queue.
