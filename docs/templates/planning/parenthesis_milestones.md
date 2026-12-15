@@ -1,4 +1,4 @@
-    <!-- Template: parenthesis_milestone_schema.md -->
+    <!-- Template: parenthesis_milestones.md -->
     {{#section:index}}
     # Index
     {index}
@@ -26,6 +26,15 @@
 
     {{#section:milestones}}
     # Milestones
+    <!-- One subsection per milestone, in dependency order, each stating every field below. refine reads Entry and Scope; the walk reads Entry. Once refine refines a milestone, its subsection is replaced by a link to its entry, docs/planning/milestones/<milestone>.md, which keeps these fields (docs/agents/standards/planning/planning-documents/authoring.md, "Move and link"). -->
+    ## {milestone_name}
+    - **Purpose:** {purpose} — what the milestone establishes, and why it comes at this point.
+    - **Scope:** {scope} — each cluster it covers, named `<subgroup>` / `<cluster>` as the dependency map's subgroup files name it.
+    - **Entry:** {entry} — each milestone whose folders must hold committed module documentation before this one is refined, and each milestone whose measured runtime evidence it consumes; `none` where it has none.
+    - **Exit:** {exit} — the observable condition that makes it done: every folder of its Scope done, and any measurement it produces recorded.
+    - **Deliverables:** {deliverables} — the packages, folders, and measurements it produces.
+    - **Owner:** {owner} — who accepts it.
+    - **Unblocks:** {unblocks} — each milestone whose Entry names this one.
     {milestones}
     {{/section:milestones}}
 

@@ -1,3 +1,4 @@
 /target
 *.local.toml
-/.agent/worktrees//.agent/handoffs/
+/.agent/worktrees/
+/.agent/handoffs/
