@@ -2,11 +2,11 @@
 
 Part of [Planning documents](../planning-documents.md).
 
-A chain document reads the owner records, every earlier chain document, and the conclusion and deferred requirements of every concluded research area; a review-stage document reads the proposal documents (at `docs/planning/<output>` in single-author mode, or the proposal set it reviews in multi-author mode; see [authors](authors.md)). It fills every section of its template from those sources and states each element's source. An element no source supports is an open question: either a question for the owner or an outcome that needs research.
+A chain document reads the owner records, the earlier chain documents its row of the [chain table](chain.md#documents) lists under **Reads** and no others, and the conclusion and deferred requirements of every concluded research area. In multi-author mode a review-stage document reads the listed proposal documents from the proposal set it reviews ([authors](authors.md)). It fills every section of its template from those sources and states each element's source. An element no source supports is an open question: either a question for the owner or an outcome that needs research.
 
 Amending a document changes only what the driving change alters and leaves the rest as it stands. Once written on disk, `business-case.md`, `business-case-critique.md`, and `business-case-revised.md` are preserved as-is and are never amended during later revision passes; where a later owner record, research conclusion, or rule update supersedes a statement in a preserved business-case document, downstream chain documents follow the current owner records, research conclusions, and rules without editing the business-case documents.
 
-`business_case_revised` reads only `business-case.md` and `business-case-critique.md` (in multi-author mode, its author's own business case and every reviewer's critique of it), and is written from `proposal/thesis_business_case.md`: the revision answers each point of the critique.
+`business_case_revised` reads `business-case.md` and `business-case-critique.md` (in multi-author mode, its author's own business case and every reviewer's critique of it), and is written from `proposal/thesis_business_case.md`: the revision answers each point of the critique.
 
 ## Move and link
 
