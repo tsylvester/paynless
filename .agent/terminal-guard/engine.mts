@@ -12,7 +12,11 @@ export interface Allowlist {
   root: string[];
   roles: Record<string, string[]>;
   receipts: Record<string, string>;
+  paths: Record<string, string[]>;
 }
+
+// A toolchain binding: each language's command prefixes, by check category.
+export type Toolchains = Record<string, Record<string, string[]>>;
 
 // Composition, redirection, and subshell characters: a command holding any of them is never eligible.
 const METACHAR = /[;&|<>`$()\n\r]/;
@@ -55,16 +59,51 @@ export function parseRecord(raw: string): Record<string, unknown> | null {
   }
 }
 
+function isToolchains(value: unknown): value is Toolchains {
+  return isPlainObject(value) && Object.values(value).every(isStringArrayRecord);
+}
+
+// An entry `@<category>` stands for every prefix a toolchain binds under that category; any other entry is itself.
+export function expandEntries(entries: string[], toolchains: Toolchains): string[] {
+  return entries.flatMap((entry) => {
+    const trimmed = entry.trim();
+    if (!trimmed.startsWith("@")) return [entry];
+    const category = trimmed.slice(1);
+    return Object.values(toolchains).flatMap((binding) => (Object.hasOwn(binding, category) ? binding[category] : []));
+  });
+}
+
+// A receipt keyed `@<category>` is the receipt of every prefix a toolchain binds under that category.
+function expandReceipts(receipts: Record<string, string>, toolchains: Toolchains): Record<string, string> {
+  const expanded: Record<string, string> = {};
+  for (const [key, file] of Object.entries(receipts)) {
+    for (const prefix of expandEntries([key], toolchains)) expanded[prefix] = file;
+  }
+  return expanded;
+}
+
 export function parseAllowlist(text: string): Allowlist | null {
   const data = parseRecord(text);
   if (data === null || !isStringArray(data.allow)) return null;
+  const toolchains: unknown = Object.hasOwn(data, "toolchains") ? data.toolchains : {};
+  if (!isToolchains(toolchains)) return null;
   const root: unknown = Object.hasOwn(data, "root") ? data.root : [];
   if (!isStringArray(root)) return null;
   const roles: unknown = Object.hasOwn(data, "roles") ? data.roles : {};
   if (!isStringArrayRecord(roles)) return null;
   const receipts: unknown = Object.hasOwn(data, "receipts") ? data.receipts : {};
   if (!isStringRecord(receipts)) return null;
-  return { allow: data.allow, root, roles, receipts };
+  const paths: unknown = Object.hasOwn(data, "paths") ? data.paths : {};
+  if (!isStringArrayRecord(paths)) return null;
+  const ownRoles: Record<string, string[]> = {};
+  for (const [role, entries] of Object.entries(roles)) ownRoles[role] = expandEntries(entries, toolchains);
+  return {
+    allow: expandEntries(data.allow, toolchains),
+    root: expandEntries(root, toolchains),
+    roles: ownRoles,
+    receipts: expandReceipts(receipts, toolchains),
+    paths,
+  };
 }
 
 function slashed(value: string): string {
@@ -147,6 +186,33 @@ export function withoutLocation(command: string, worktreeRoot: string | null): s
   return isWorktree(withoutTrailingSlash(slashed(location)), worktreeRoot) ? `git ${rest}` : trimmed;
 }
 
+// One operand, unquoted and slashed, with a leading "./" removed; null when it is absolute, climbs, or is empty.
+function relativeOperand(operand: string): string | null {
+  let value = operand;
+  const quoted = value.length >= 2 && (value[0] === '"' || value[0] === "'") && value.at(-1) === value[0];
+  if (quoted) value = value.slice(1, -1);
+  value = slashed(value);
+  while (value.startsWith("./")) value = value.slice(2);
+  if (value === "" || value.startsWith("/") || value.startsWith("~") || /^[A-Za-z]:/.test(value)) return null;
+  if (value.split("/").some((segment) => segment === "..")) return null;
+  return value;
+}
+
+// A path-scoped root command: its first word is a `paths` key, it passes no flag, and every operand lies strictly
+// beneath one of that key's folders.
+export function matchesPath(command: string, paths: Record<string, string[]>): boolean {
+  const trimmed = command.trim();
+  if (trimmed === "" || METACHAR.test(trimmed)) return false;
+  const [head, ...operands] = trimmed.split(/\s+/);
+  if (head === undefined || !Object.hasOwn(paths, head) || operands.length === 0) return false;
+  const folders = paths[head].map((folder) => withoutTrailingSlash(slashed(folder.trim())) + "/");
+  return operands.every((operand) => {
+    if (operand.startsWith("-")) return false;
+    const value = relativeOperand(operand);
+    return value !== null && folders.some((folder) => folder !== "/" && value.startsWith(folder) && value.length > folder.length);
+  });
+}
+
 export function matches(command: string, entries: string[]): boolean {
   const trimmed = command.trim();
   if (trimmed === "") return false; // empty: deny (fail closed)
@@ -164,6 +230,7 @@ export function decide(
   command: string,
 ): boolean {
   if (allowlist === null) return false; // unreadable allowlist: deny everything (fail closed)
+  if (role === null && matchesPath(command, allowlist.paths)) return true;
   const unreceipted = withoutReceipt(command, allowlist.receipts, worktreeRoot);
   return matches(withoutLocation(unreceipted, worktreeRoot), entriesFor(allowlist, role));
 }
