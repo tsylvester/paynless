@@ -47,7 +47,7 @@
     },
     "planning-correction": {
       "read": "any",
-      "write": ["docs/research/", "docs/planning/"]
+      "write": ["docs/planning/"]
     },
     "author-document": {
       "read": ["docs/", ".agent/orchestrate/", ".cursor/commands/", "CLAUDE.md", "AGENTS.md"],
