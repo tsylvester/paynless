@@ -16,8 +16,9 @@ The branch contract of [`engine.mts`](./engine.mts), the engine both terminal-gu
 
 - **`text` is not a JSON object, or its `allow` is not an array of strings.** Dependency call: `parseRecord`. Outcome: `null`.
 - **The object has an own `root` that is not an array of strings.** Outcome: `null`.
+- **The object has an own `roles` that is not an object whose every value is an array of strings.** Outcome: `null`.
 - **The object has an own `receipts` that is not an object whose every value is a string.** Outcome: `null`.
-- **Otherwise.** Outcome: the allowlist, with its `allow` as given, its `root` as given or no root entries where it has no own `root`, and its `receipts` as given or no receipts where it has no own `receipts`.
+- **Otherwise.** Outcome: the allowlist, with its `allow` as given, its `root` as given or no root entries where it has no own `root`, its `roles` as given or no role entries where it has no own `roles`, and its `receipts` as given or no receipts where it has no own `receipts`.
 
 ## `parseWorktreeRoot(text)`
 
@@ -33,7 +34,7 @@ The branch contract of [`engine.mts`](./engine.mts), the engine both terminal-gu
 
 ## `entriesFor(allowlist, role)`
 
-- **`role` is not `null`: a dispatched run.** Outcome: the `allow` entries.
+- **`role` is not `null`: a dispatched run.** Outcome: the `allow` entries, then the entries `roles` names for `role` where it has an own key for it, else the `allow` entries alone.
 - **`role` is `null`: the root session, where the orchestrator runs.** Outcome: the `allow` entries, then the `root` entries.
 
 ## `withoutReceipt(command, receipts, worktreeRoot)`

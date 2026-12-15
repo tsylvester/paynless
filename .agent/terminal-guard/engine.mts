@@ -10,6 +10,7 @@ import { pathToFileURL } from "node:url";
 export interface Allowlist {
   allow: string[];
   root: string[];
+  roles: Record<string, string[]>;
   receipts: Record<string, string>;
 }
 
@@ -25,7 +26,7 @@ const SETTINGS_URL = new URL("../orchestrate/settings.json", import.meta.url);
 export const DENIAL =
   "Terminal commands are blocked by the repo's terminal guard. Allowed: only the " +
   "read-only static-analysis commands bound in .agent/terminal-guard/allowlist.json, and for the " +
-  "root session its root entries. Use the internal Read/Grep/Glob tools for files and the fetch " +
+  "root session its root entries, and for a role the entries its roles map names. Use the internal Read/Grep/Glob tools for files and the fetch " +
   "tool for web references. Tests, running the app, installs, and mutations are denied. If you truly " +
   "need a command, stop and ask the user to run it. Policy: docs/agents/process/terminal-policy.md";
 
@@ -35,6 +36,10 @@ export function isPlainObject(value: unknown): value is Record<string, unknown> 
 
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((entry) => typeof entry === "string");
+}
+
+function isStringArrayRecord(value: unknown): value is Record<string, string[]> {
+  return isPlainObject(value) && Object.values(value).every(isStringArray);
 }
 
 function isStringRecord(value: unknown): value is Record<string, string> {
@@ -55,9 +60,11 @@ export function parseAllowlist(text: string): Allowlist | null {
   if (data === null || !isStringArray(data.allow)) return null;
   const root: unknown = Object.hasOwn(data, "root") ? data.root : [];
   if (!isStringArray(root)) return null;
+  const roles: unknown = Object.hasOwn(data, "roles") ? data.roles : {};
+  if (!isStringArrayRecord(roles)) return null;
   const receipts: unknown = Object.hasOwn(data, "receipts") ? data.receipts : {};
   if (!isStringRecord(receipts)) return null;
-  return { allow: data.allow, root, receipts };
+  return { allow: data.allow, root, roles, receipts };
 }
 
 function slashed(value: string): string {
@@ -100,10 +107,12 @@ export function roleOf(value: unknown): string | null {
   return value.trim();
 }
 
-// A session that carries no role is the root session, where the orchestrator runs; a dispatched run carries its role.
+// A session that carries no role is the root session, where the orchestrator runs; a dispatched run carries its role,
+// and is admitted the entries the `roles` map names for it, if any.
 export function entriesFor(allowlist: Allowlist, role: string | null): string[] {
-  if (role !== null) return allowlist.allow;
-  return [...allowlist.allow, ...allowlist.root];
+  if (role === null) return [...allowlist.allow, ...allowlist.root];
+  const own = Object.hasOwn(allowlist.roles, role) ? allowlist.roles[role] : [];
+  return [...allowlist.allow, ...own];
 }
 
 // A receipt suffix is admitted only on a command a `receipts` prefix admits, naming the receipt of the longest such

@@ -1,4 +1,4 @@
-Frame one plan-only package and its build-manifest dependencies for one milestone. You run the [frame role](../../docs/agents/process/roles/planning/frame.md). The package you are handed, for the milestone you are handed, is the scope; the milestone's Scope names its source units by folder module path.
+Frame one plan-only package and its build-manifest dependencies for one milestone. You run the [frame role](../../docs/agents/process/roles/planning/frame.md). The package you are handed, for the milestone you are handed, is the scope; the milestone's Scope, in its entry under `docs/planning/milestones/`, names its source units by folder module path.
 
 Read what a run reads (`docs/agents/process/orchestration/what-a-run-reads.md`).
 

@@ -12,7 +12,9 @@ Every role acts on the statement of work where it lives: the planning documents,
 
 Implementation and test files on disk are a source **only** for [implement](roles/implementation/implement.md), [revise](roles/implementation/revise.md), [lint-complaint](roles/implementation/lint-complaint.md), [test-failure](roles/implementation/test-failure.md), and [validate](roles/planning/validate.md) on a built folder. [`.agent/scope-guard/policy.json`](../../../.agent/scope-guard/policy.json) owns each role's path prefixes, and this declaration restates none of them.
 
-A route to the owner queue holds a report for the owner; the [orchestrate](roles/orchestrators/orchestrate.md) or [orchestrate-planning](roles/orchestrators/orchestrate-planning.md) role continues every run that does not depend on it.
+A route to the owner queue writes an item to the [owner queue ledger](orchestration/owner-queue.md) for the owner; the [orchestrate](roles/orchestrators/orchestrate.md) or [orchestrate-planning](roles/orchestrators/orchestrate-planning.md) role continues every run that does not depend on it.
+
+Every role routes a halt with a discovery report, and every item its routes do not otherwise name, to the owner queue, whether or not its own Routes list says so.
 
 The planning documents are the documents of `docs/research` and `docs/planning`.
 

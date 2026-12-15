@@ -2,7 +2,7 @@ Propose the planning update required for a discovery report naming one or more b
 
 Read what a run reads (`docs/agents/process/orchestration/what-a-run-reads.md`), never the named folders' implementation or test files.
 
-Formulate the complete proposed planning update **in your report only — write no file to disk**:
+Formulate the complete proposed planning update **in your report only — write no file to disk**; the orchestrator writes it into the owner-queue item the owner reviews (`docs/agents/process/orchestration/owner-queue.md`):
 
 - any planning-document edits required in `docs/research` or `docs/planning` (ordered so each document follows every document it cites);
 - any package build-manifest dependency additions or package-root declarations required;

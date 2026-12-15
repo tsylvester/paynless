@@ -19,7 +19,7 @@
     },
     "validate": {
       "read": "any",
-      "write": []
+      "write": "any"
     },
     "fix": {
       "read": "any",
@@ -55,7 +55,7 @@
     },
     "validate-document": {
       "read": ["docs/", ".agent/orchestrate/", ".cursor/commands/", "CLAUDE.md", "AGENTS.md"],
-      "write": []
+      "write": ["docs/planning/"]
     },
     "research-frame": {
       "read": ["docs/", ".cursor/commands/", "CLAUDE.md", "AGENTS.md"],
@@ -74,7 +74,7 @@
       "write": ["docs/research/"]
     },
     "research-rederive": {
-      "read": ["docs/agents/", "docs/templates/research/", "docs/planning/concept.md", "docs/planning/features/", "docs/research/papers/", "docs/research/rederivation/", ".cursor/commands/", "CLAUDE.md", "AGENTS.md"],
+      "read": ["docs/agents/", "docs/templates/research/", "docs/planning/concept.md", "docs/planning/features/", "docs/research/papers/", ".cursor/commands/", "CLAUDE.md", "AGENTS.md"],
       "write": ["docs/research/rederivation/", "docs/research/papers/"]
     },
     "research-conclude": {
