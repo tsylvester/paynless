@@ -24,6 +24,7 @@ import type { Allowlist } from "./engine.mts";
 const ALLOWLIST: Allowlist = {
   allow: ["cargo check", "cargo fmt --all"],
   root: ["cargo test", "git diff"],
+  roles: {},
   receipts: { "cargo check": "check.log", "cargo test": "test.log" },
 };
 
@@ -92,7 +93,7 @@ test("parseAllowlist reads an allowlist with no root entries and no receipts", (
   // Act
   const result = parseAllowlist(text);
   // Assert
-  assert.deepEqual(result, { allow: ["cargo check"], root: [], receipts: {} });
+  assert.deepEqual(result, { allow: ["cargo check"], root: [], roles: {}, receipts: {} });
 }); // parseAllowlist reads an allowlist with no root entries and no receipts
 
 /**
@@ -113,6 +114,40 @@ test("parseAllowlist returns null when root is malformed", () => {
   // Assert
   assert.deepEqual(results, [null, null, null]);
 }); // parseAllowlist returns null when root is malformed
+
+/**
+ * Contract: roles that is not an object whose every value is a string array yields no allowlist.
+ * Arrange: roles as an array, roles as a string, and roles holding a role whose entries hold a number.
+ * Act:     parseAllowlist on each.
+ * Assert:  each result is null.
+ */
+test("parseAllowlist returns null when roles is malformed", () => {
+  // Arrange
+  const texts = [
+    "{\"allow\":[],\"roles\":[\"cargo test\"]}",
+    "{\"allow\":[],\"roles\":\"implement\"}",
+    "{\"allow\":[],\"roles\":{\"implement\":[\"cargo test\",7]}}",
+  ];
+  // Act
+  const results = texts.map((text) => parseAllowlist(text));
+  // Assert
+  assert.deepEqual(results, [null, null, null]);
+}); // parseAllowlist returns null when roles is malformed
+
+/**
+ * Contract: a well-formed roles map is read as given.
+ * Arrange: an allowlist naming test entries for the implement role.
+ * Act:     parseAllowlist on it.
+ * Assert:  the roles map as given.
+ */
+test("parseAllowlist reads a roles map", () => {
+  // Arrange
+  const text = "{\"allow\":[\"cargo check\"],\"roles\":{\"implement\":[\"cargo test\"]}}";
+  // Act
+  const result = parseAllowlist(text);
+  // Assert
+  assert.deepEqual(result, { allow: ["cargo check"], root: [], roles: { implement: ["cargo test"] }, receipts: {} });
+}); // parseAllowlist reads a roles map
 
 /**
  * Contract: receipts that is not an object whose every value is a string yields no allowlist.
@@ -213,6 +248,26 @@ test("entriesFor admits the allow entries alone to a run that carries a role", (
   // Assert
   assert.deepEqual(results, [ALLOWLIST.allow, ALLOWLIST.allow, ALLOWLIST.allow]);
 }); // entriesFor admits the allow entries alone to a run that carries a role
+
+/**
+ * Contract: a run whose role the roles map names is admitted the allow entries, then that role's entries; another role is not.
+ * Arrange: an allowlist naming "cargo test" for the implement role; the implement role, the validate role, and no role.
+ * Act:     entriesFor on each.
+ * Assert:  allow then "cargo test"; allow alone; allow then root.
+ */
+test("entriesFor adds a role's own entries after the allow entries", () => {
+  // Arrange
+  const allowlist: Allowlist = { ...ALLOWLIST, roles: { implement: ["cargo test"] } };
+  const roles: Array<string | null> = ["implement", "validate", null];
+  // Act
+  const results = roles.map((role) => entriesFor(allowlist, role));
+  // Assert
+  assert.deepEqual(results, [
+    ["cargo check", "cargo fmt --all", "cargo test"],
+    ["cargo check", "cargo fmt --all"],
+    ["cargo check", "cargo fmt --all", "cargo test", "git diff"],
+  ]);
+}); // entriesFor adds a role's own entries after the allow entries
 
 /**
  * Contract: the root session, which carries no role, is admitted the allow entries, then the root entries.

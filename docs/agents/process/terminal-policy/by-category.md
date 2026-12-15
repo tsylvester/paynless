@@ -14,6 +14,6 @@ Part of [Terminal policy](../terminal-policy.md).
 
 - file read/search (`cat`, `head`, `grep`, `find`, `ls`) — gate 1: use Read / Grep / Glob
 - web fetch (`curl`, `wget`) — gate 1: use the internal fetch tool
-- test / app execution — gate 2: state is proven by the compiler, not by running; except the root session's commands
+- test / app execution — gate 2: state is proven by the compiler, not by running; except the root session's commands, and the package test commands the `roles` map of `.agent/terminal-guard/allowlist.json` admits to the [implement](../roles/implementation/implement.md) and [revise](../roles/implementation/revise.md) roles in their worktree
 - mutation (`git add`/`commit` outside the root session's commits, `fmt --write`, file writes) — gate 2
 - installs (`npm i`, `deno add`) — gate 2: mutation + network + supply chain

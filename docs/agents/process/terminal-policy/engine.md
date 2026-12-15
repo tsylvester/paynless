@@ -7,7 +7,7 @@ The engine is one module, `.agent/terminal-guard/engine.mts`, with its branch co
 The engine reads the role by the mechanism recorded in `.agent/scope-guard/README.md`, "Environment contract":
 
 - for a session with no role — the root session, where the orchestrator runs — it admits the `allow` entries and the `root` entries;
-- for a dispatched run carrying any role, it admits the `allow` entries alone.
+- for a dispatched run carrying a role, it admits the `allow` entries and the entries the `roles` map names for that role, if any.
 
 The engine first removes a leading `git -C <worktree>` location whose `<worktree>` lies beneath the `worktreeRoot` of `.agent/orchestrate/settings.json`. The composition-metacharacter and prefix rules below apply to every session and role. A command is allowed if and only if:
 

@@ -8,7 +8,8 @@
     "Prefix matching cannot exclude a trailing --fix or --write flag, so agents must not pass one, per the policy's no-fix rule.",
     "'cargo fmt --all' is the policy's one admitted formatting exception to the read-only gate, and 'mkdir' its admitted exception for creating empty directories, which the file tools cannot.",
     "'root' entries are admitted, in addition to 'allow', to a session that carries no role: the root session, where the orchestrator and interactive user-driven sessions run.",
-    "A dispatched run carries its role by the mechanism in .agent/scope-guard/README.md, 'Environment contract', and is admitted 'allow' alone.",
+    "A dispatched run carries its role by the mechanism in .agent/scope-guard/README.md, 'Environment contract', and is admitted 'allow' and the entries 'roles' names for its role.",
+    "'roles' admits implement and revise the package test commands they run in their own worktree (docs/agents/process/proof/linting-proof/once-after-edits.md).",
     "'receipts' maps each command prefix that takes a receipt to its receipt file.",
     "A command beginning 'git -C <worktree>', where <worktree> lies beneath the 'worktreeRoot' of .agent/orchestrate/settings.json, is judged without that location, and a receipt suffix may name the mapped receipt file beneath such a worktree.",
     "A command under such a prefix may end with the receipt suffix ' 2>&1 | Tee-Object <file>' or ' 2>&1 | tee <file>' naming the file mapped to that prefix; the guard removes an admitted suffix before its metacharacter and prefix checks."
@@ -37,6 +38,7 @@
     "git diff",
     "git status --porcelain --untracked-files=all",
     "git add --",
+    "git rm --",
     "git commit -m",
     "git worktree list",
     "git worktree add --detach",
@@ -47,6 +49,10 @@
     "cargo audit",
     "cargo +nightly fuzz run"
   ],
+  "roles": {
+    "implement": ["cargo test", "forge test", "deno test", "node --test"],
+    "revise": ["cargo test", "forge test", "deno test", "node --test"]
+  },
   "receipts": {
     "cargo clippy": "clippy.log",
     "cargo check": "check.log",

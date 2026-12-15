@@ -8,5 +8,6 @@ The `authors` list of `.agent/orchestrate/settings.json` names the authors. Mult
 - **Multi-author mode** (`authors` holding two or more entries, each running on its entry's `model` where present and otherwise on the harness default):
   - Each author writes its own proposal-stage documents, under `docs/planning/authors/<author>/`.
   - Each author reviews every author's proposal set, its own included: the review-stage documents, the comparison vector, and the pairwise syntheses of each pair live under `docs/planning/authors/<proposal author>/reviews/<reviewer>/`.
+  - Each author writes its own `business-case-revised.md` under `docs/planning/authors/<author>/`, from its own `business-case.md` and every reviewer's `business-case-critique.md` of it.
   - Each document synthesis merges every pair's pairwise synthesis of its proposal document, under `docs/planning/synthesis/`.
   - From `product_requirements` on, each chain document has one copy, at `docs/planning/<output>`.
