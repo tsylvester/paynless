@@ -37,7 +37,7 @@ The full diagram is in [docs/development-flow.md](docs/development-flow.md). The
 **Orchestrated (recommended).**
 
 1. Start a root session in a high-end agent and hand it `orchestratePlanning`. Answer its interview questions until it reports that planning is complete. Commit each chain document it reports as validated.
-2. Start a new root session and hand it `orchestrate`. It walks the milestones and the folder graph, dispatches every ready run in parallel (each unit in its own git worktree), runs the checks and tests, routes failures, and commits each unit once it's clean. Anything it can't settle waits for you in the owner queue.
+2. Start a new root session and hand it `orchestrate`. It walks the milestones and the folder graph, dispatches every ready run in parallel (each unit in its own git worktree), has `run-checks` runs run the checks and tests, routes failures, and commits each unit once it's clean. Anything it can't settle waits for you in the owner queue.
 
 **Hand-fed.** Drive a single agent through the same roles yourself, one prompt and one selection per turn. You then do the orchestrator's work: decide what's ready, run the tests, route each report, and make each commit. See [Hand-feeding the planning flow](docs/development-flow-README.md#hand-feeding-the-planning-flow) and [Hand-feeding the build flow](docs/development-flow-README.md#hand-feeding-the-build-flow).
 
@@ -104,6 +104,6 @@ When hand-feeding, carry the role so the guards still apply: `claude --agent <ro
 - **Test-first, in dependency order.** Within a folder: interface (preceded by its interface test in TypeScript), then builders, then tests, then guards/conformance checks and the implementation. Across folders, producers come before consumers. The RED proof is recorded before the code it covers.
 - **The spec lives in the code.** Requirements and branch contracts are versioned tags (`REQ-ID@vN`) in module documentation. Validation checks the built folder against them.
 - **Stay in scope.** A run touches only its role's product for its selection. Work that reaches another folder, a wrong owner, or a gap in the spec is a discovery: the agent reports it and halts.
-- **Only the orchestrator runs tests and commits.** Other roles lint once after their edits and reason from test output they're given. The owner makes document commits.
+- **Only the orchestrator commits, and it runs no checks itself.** It hands every check and test command to a `run-checks` run, which runs exactly what it is handed and reports the output. Other roles lint once after their edits and reason from test output they're given. The owner makes document commits.
 
 Start at [docs/agents/index.md](docs/agents/index.md).
