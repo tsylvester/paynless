@@ -14,4 +14,4 @@ The [orchestrator](../roles/orchestrators/orchestrate.md) is an agent in [Orches
 - It routes each report by the routes in its role's [role file](../roles.md#role-files).
 - It authors and modifies **no** document, module, or file content, except the [owner queue ledger](owner-queue.md) and its [handoff](handoff.md).
 
-An orchestration session is one turn. It runs from the orchestrator's start until its report, when no run is ready and none is in flight, or when its harness tells it to wrap up; that report is the work loop's halt for the orchestrator. A returned run, a commit, a failure loop, or an item queued for the owner never halts it while other work is ready or in flight.
+An orchestration session is one turn. It runs from the orchestrator's start until its report, when no run is ready and none is in flight, or when its harness tells it to wrap up; that report is the work loop's halt for the orchestrator. A returned run, a commit, a failure loop, an item queued for the owner, or a question from the owner never halts it while other work is ready or in flight: it answers the question and continues ([precedence](../turn/precedence.md#answering-questions)).
