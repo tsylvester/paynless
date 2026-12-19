@@ -1,0 +1,88 @@
+Q-SESSION-END primary-source capture: VS Code chat closure and SDK-session disposal
+
+Scope and capture method
+- The issue reproductions, merged implementation changes, documentation, and E2E-inventory passages below were returned by web_search and read for this question.
+- Direct webfetch and Browser access were denied by the background tool-permission environment. This is a scoped excerpt capture, not a claim that every linked file or issue was retrieved whole.
+- Chat-tab closure, archive/done, destructive deletion, UI disposal, explicit SDK disposal, and idle resource release are kept as distinct lifecycle events.
+
+Source A: VS Code issue 300650, versioned user observation and maintainer response
+- URL: https://github.com/microsoft/vscode/issues/300650
+- Observation version: VS Code 1.111.0 on Windows 11 10.0.26200; issue opened 2026-03-11 and maintainer response dated 2026-04-04.
+- Evidence level: reviewed for the reported close-tab result and the maintainer's then-current support statement. It is historical Local/VS Code hook behavior, not proof of current Copilot Agent Host behavior.
+
+Source B: VS Code PR 306574, merged UI-lifecycle fix
+- URL: https://github.com/microsoft/vscode/pull/306574
+- Merge commit: 99a7b4b0842dca767b056a303efa2412edfa16d8, merged 2026-03-31.
+- Evidence level: reviewed for the changed UI-disposal path and regression-test purpose.
+
+Passage A1: close-tab observation on VS Code 1.111.0
+The reproduction configured `SessionStart`, `SessionEnd`, and `Stop` command hooks, opened a Copilot Chat session, and sent a message. `SessionStart` and `Stop` appeared in the Copilot Chat Hooks output. The reporter then closed the chat tab; no `SessionEnd` hook fired.
+
+Maintainer Rob Lourens responded on 2026-04-04: "We don't support SessionEnd right now. It's not clear when it should actually be fired."
+
+This is direct evidence for that VS Code version and hook host. It must not be generalized over the later shared Copilot runtime without new evidence.
+
+[Excerpt boundary]
+
+Passage B1: UI disposal deliberately preserves the backend session
+PR 306574 says it prevents Agent Host sessions from being disposed in the backend when the UI `IChatSession` is disposed, for example when the user navigates away. It removes `connection.disposeSession(...)` from UI-session disposal and adds a regression test asserting that UI disposal does not dispose the backend session.
+
+The test shown in the resulting tree is named `disposing chat session does not call disposeSession on connection`; after `chatSession.dispose()`, it asserts zero backend `disposedSessions` entries.
+
+[Excerpt boundary]
+
+Source C: current VS Code session concepts
+- Repository: microsoft/vscode-docs.
+- Path: docs/agents/concepts/sessions.md.
+- Version: moving `main`, front matter `DateApproved: 11/18/2026`; no immutable SHA exposed.
+- URL: https://github.com/microsoft/vscode-docs/blob/main/docs/agents/concepts/sessions.md
+- Evidence level: reviewed for close/done/delete meanings.
+
+Passage C1: close, done, and delete are different
+The documentation states:
+
+- "Close a chat tab": hide the chat from the chat area without deleting its conversation; it can be reopened.
+- "Mark a chat as done": remove a completed conversation from the active list while retaining title and history; it can be restored.
+- "Delete a chat": permanently remove the conversation.
+
+It also says these actions organize history and are not substitutes for stopping active work.
+
+[Excerpt boundary]
+
+Source D: VS Code issue 329776, archive is not disposal
+- URL: https://github.com/microsoft/vscode/issues/329776
+- Opened 2026-08-08; no VS Code/runtime version stated in the captured passage.
+- Evidence level: reviewed for the reported lifecycle distinction, not for an exact version's SessionEnd emission.
+
+Passage D1: Mark as Done/archive does not dispose
+The issue's current-behavior account says Mark as Done/archive removes an agent-created worktree internally, but no hook or extension API is invoked and awaited before removal. It states that `Stop` runs when an individual execution stops and that "`SessionEnd` is also not equivalent because Mark as Done is an archive operation and does not dispose the session."
+
+[Excerpt boundary]
+
+Source E: VS Code PR 329602 and current E2E known-issue inventory
+- PR URL: https://github.com/microsoft/vscode/pull/329602
+- Merge commit: d9ea9f8d74e383f7a738cd4f8f13c8e748d57ca5, merged 2026-08-07.
+- Known-issues URL: https://github.com/microsoft/vscode/blob/main/src/vs/platform/agentHost/test/node/e2e/KNOWN_ISSUES.md (moving main; no immutable SHA exposed).
+- Evidence level: reviewed for the disposal scenario and the platform limitation. The captured test title does not disclose the payload or measured latency.
+
+Passage E1: explicit session-disposal scenario
+The merged E2E expansion added the fixture `copilotcli-plugin-sessionend-hook-runs-when-the-session-is-disposed.yaml` and reported complete Copilot E2E replay among its validation. The fixture name and suite establish a host scenario in which disposing a session is expected to run SessionEnd; they do not establish a failed-turn trace.
+
+Passage E2: Windows limitation in the current inventory
+The current known-issues page says Copilot client-pushed plugin hooks do not execute on Windows. The affected tests include `plugin SessionEnd hook runs when the session is disposed` and the other lifecycle hooks. The plugin skill and MCP server work, but none of the hook commands write their expected output; the Windows variants are gated. This is a direct warning against treating the disposal fixture as proof of Windows delivery.
+
+[Excerpt boundary]
+
+Source F: VS Code PR 324854, non-destructive idle resource release
+- URL: https://github.com/microsoft/vscode/pull/324854
+- Merge commit: bc9ab02681fa12d2a26f42bb8703a73802ecf166, merged 2026-07-09.
+- Evidence level: reviewed for the lifecycle and timing preconditions, not for a SessionEnd payload.
+
+Passage F1: disconnect can be resource eviction rather than conversation termination
+The merged change releases an idle session's in-memory footprint, including the provider SDK session/connection, after confirming no subscribers remain, no restore is in flight, and there is no active turn. Durable session data remains so the session resumes transparently on next access.
+
+For Copilot, `_releaseSessionResources` calls SDK `session.disconnect()` and disposes the cached entry, active clients, and MCP subscriptions without `deleteSession` or worktree removal. This is deliberately distinct from destructive `disposeSession`.
+
+Consequently, an SDK disconnect that can run SessionEnd is not necessarily a chat closure or permanent conversation termination. The passage supplies no fixed eviction latency and no `reason` value.
+
+End of scoped source capture.

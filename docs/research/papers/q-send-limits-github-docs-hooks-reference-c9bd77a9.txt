@@ -1,0 +1,191 @@
+Q-SEND-LIMITS primary-source capture: GitHub Copilot hooks reference
+
+Exact source identity
+- Repository: github/docs
+- Path: content/copilot/reference/hooks-reference.md
+- Version supplied by the fetched GitHub result: commit/tree identifier c9bd77a9 (short identifier; the result did not expose the full SHA).
+- Canonical versioned URL: https://github.com/github/docs/blob/c9bd77a9/content/copilot/reference/hooks-reference.md
+- Rendered counterpart: https://docs.github.com/en/copilot/reference/hooks-reference
+
+Capture method and limits
+The passages below were returned by web_search from the versioned GitHub source and were read for this question. Direct webfetch and Browser access were denied by the background tool-permission environment, so this is a scoped excerpt capture, not a claim that the whole upstream file was retrieved. The search results supplied section headings and source text. Marked excerpt boundaries are not upstream text. This capture supports the documented event meanings and payload shapes only; it does not establish VS Code runtime emission behavior.
+
+Passage: scope and payload formats
+Hooks are supported in two {% data variables.product.prodname_copilot_short %} surfaces: {% data variables.copilot.copilot_cli_short %} and {% data variables.copilot.copilot_in_the_cloud_short %}. Most of the configuration format and event payloads are identical, but the execution environment and the set of events that can fire differ.
+
+Throughout this article, behavior that differs between the two surfaces is called out in "CLI only" and "Cloud agent only" notes. Anything not marked applies to both.
+
+Each hook event delivers a JSON payload to the hook handler. Two payload formats are supported, selected by the event name used in the hook configuration:
+
+* **camelCase format** — Configure the event name in camelCase (for example, `sessionStart`). Fields use camelCase.
+* **{% data variables.product.prodname_vscode_shortname %} compatible format** — Configure the event name in PascalCase (for example, `SessionStart`). Fields use snake_case to match the {% data variables.product.prodname_vscode_shortname %} {% data variables.product.prodname_copilot_short %} extension format.
+
+[Excerpt boundary]
+
+Passage: error event meaning
+| `agentStop` | The main agent finishes a turn. | Yes — can block and force continuation. | Fires. `decision: "block"` forces another turn, which still counts against the job's timeout. |
+| `errorOccurred` | An error occurs during execution. | No | Fires. |
+
+[Excerpt boundary]
+
+Passage: errorOccurred / ErrorOccurred payload
+**camelCase input:**
+
+```typescript
+{
+    sessionId: string;
+    timestamp: number;
+    cwd: string;
+    error: {
+        message: string;
+        name: string;
+        stack?: string;
+    };
+    errorContext: "model_call" | "tool_execution" | "system" | "user_input";
+    recoverable: boolean;
+}
+```
+
+**{% data variables.product.prodname_vscode_shortname %} compatible input:**
+
+```typescript
+{
+    hook_event_name: "ErrorOccurred";
+    session_id: string;
+    timestamp: string;      // ISO 8601 timestamp
+    cwd: string;
+    error: {
+        message: string;
+        name: string;
+        stack?: string;
+    };
+    error_context: "model_call" | "tool_execution" | "system" | "user_input";
+    recoverable: boolean;
+}
+```
+
+[Excerpt boundary]
+
+Passage: activity event meanings
+| `postToolUse` | After each tool completes successfully. | Yes — can modify the tool result or inject additional context for the model. | Fires. |
+| `preToolUse` | Before each tool executes. | Yes — can allow, deny, or modify. | Fires. A decision of `"ask"` is treated as `"deny"` because no user is available to answer. |
+| `userPromptSubmitted` | The user submits a prompt. | No | Fires at most once, for the prompt supplied to the job. There is no follow-up user input. |
+
+[Excerpt boundary]
+
+Passage: userPromptSubmitted / UserPromptSubmit payload
+**camelCase input:**
+
+```typescript
+{
+    sessionId: string;
+    timestamp: number;
+    cwd: string;
+    prompt: string;
+}
+```
+
+**{% data variables.product.prodname_vscode_shortname %} compatible input:**
+
+```typescript
+{
+    hook_event_name: "UserPromptSubmit";
+    session_id: string;
+    timestamp: string;      // ISO 8601 timestamp
+    cwd: string;
+    prompt: string;
+}
+```
+
+[Excerpt boundary]
+
+Passage: preToolUse / PreToolUse payload
+**camelCase input:**
+
+```typescript
+{
+    sessionId: string;
+    timestamp: number;
+    cwd: string;
+    toolName: string;
+    toolArgs: unknown;
+}
+```
+
+**{% data variables.product.prodname_vscode_shortname %} compatible input:**
+
+```typescript
+{
+    hook_event_name: "PreToolUse";
+    session_id: string;
+    timestamp: string;      // ISO 8601 timestamp
+    cwd: string;
+    tool_name: string;
+    tool_input: unknown;    // Tool arguments (parsed from JSON string when possible)
+}
+```
+
+[Excerpt boundary]
+
+Passage: postToolUse / PostToolUse payload
+**camelCase input:**
+
+```typescript
+{
+    sessionId: string;
+    timestamp: number;
+    cwd: string;
+    toolName: string;
+    toolArgs: unknown;
+    toolResult: {
+        resultType: "success";
+        textResultForLlm: string;
+    }
+}
+```
+
+[Excerpt boundary]
+
+Passage: sessionEnd event meaning and payload
+| `sessionEnd` | The session terminates. | No | Fires once per job. `reason` is typically `"complete"`, `"error"`, or `"timeout"`; `"abort"` and `"user_exit"` are not expected because there is no user. |
+
+**camelCase input:**
+
+```typescript
+{
+    sessionId: string;
+    timestamp: number;
+    cwd: string;
+    reason: "complete" | "error" | "abort" | "timeout" | "user_exit";
+}
+```
+
+[Excerpt boundary]
+
+Passage: agentStop / Stop payload
+**camelCase input:**
+
+```typescript
+{
+    sessionId: string;
+    timestamp: number;
+    cwd: string;
+    transcriptPath: string;
+    stopReason: "end_turn";
+}
+```
+
+**{% data variables.product.prodname_vscode_shortname %} compatible input:**
+
+```typescript
+{
+    hook_event_name: "Stop";
+    session_id: string;
+    timestamp: string;      // ISO 8601 timestamp
+    cwd: string;
+    transcript_path: string;
+    stop_reason: "end_turn";
+}
+```
+
+End of scoped source capture.

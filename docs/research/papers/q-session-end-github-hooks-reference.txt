@@ -1,0 +1,60 @@
+Q-SESSION-END primary-source capture: GitHub Copilot command-hook reference
+
+Scope and capture method
+- The event table, payload schemas, and `/clear` timing passages below were returned by web_search and read for this question.
+- Direct webfetch and Browser access were denied by the background tool-permission environment. This is a scoped excerpt capture, not the whole upstream reference.
+- Marked excerpt boundaries are capture labels, not upstream text.
+
+Source A: GitHub Copilot hooks reference source
+- Repository: github/docs.
+- Path: content/copilot/reference/hooks-reference.md.
+- Version: moving `main` branch as returned by the search index; no immutable SHA was exposed for the `/clear` addition.
+- URL: https://github.com/github/docs/blob/main/content/copilot/reference/hooks-reference.md
+- Rendered counterpart: https://docs.github.com/en/copilot/reference/hooks-reference
+- Evidence level: reviewed for event meaning, payload shape, and `/clear` timing, limited to the captured passages.
+
+Source B: versioned copy of the same reference
+- Repository: github/docs.
+- Path: content/copilot/reference/hooks-reference.md.
+- Version supplied by the fetched result: commit/tree identifier c9bd77a9 (short identifier; full SHA not exposed).
+- URL: https://github.com/github/docs/blob/c9bd77a9/content/copilot/reference/hooks-reference.md
+- Evidence level: reviewed for the stable payload schema; the `/clear` note comes only from the moving-main capture above.
+
+Passage 1: event meaning and camelCase/VS Code-compatible payloads
+The event table says `sessionEnd` fires when "The session terminates" and its output is not processed. For Cloud agent it fires once per job; `reason` is typically `complete`, `error`, or `timeout`.
+
+**camelCase input:**
+
+```typescript
+{
+    sessionId: string;
+    timestamp: number;
+    cwd: string;
+    reason: "complete" | "error" | "abort" | "timeout" | "user_exit";
+}
+```
+
+**VS Code compatible input:**
+
+```typescript
+{
+    hook_event_name: "SessionEnd";
+    session_id: string;
+    timestamp: string;      // ISO 8601 timestamp
+    cwd: string;
+    reason: "complete" | "error" | "abort" | "timeout" | "user_exit";
+}
+```
+
+The command-hook schema therefore supplies session identity and trigger time, but no turn ID, `errorContext`, or error object. Those last omissions concern this command-hook schema, not the separate SDK callback input captured elsewhere.
+
+[Excerpt boundary]
+
+Passage 2: `/clear` closes an old interactive CLI session, with detached timing
+The moving-main reference adds a CLI-only note: `/clear` in interactive mode closes the old session and fires its `sessionEnd` hooks with `reason: "user_exit"` while the CLI keeps running. The replacement session has its own independent lifecycle.
+
+Because the CLI itself is not exiting, these hooks dispatch detached: they run in the background with their full `timeoutSec` while `/clear` returns immediately. A detached hook still running when the user later quits the CLI is terminated with the process.
+
+This establishes one explicit session-closure reason and an asynchronous dispatch rule. It is not evidence for turn failure or for closing a VS Code chat tab.
+
+End of scoped source capture.

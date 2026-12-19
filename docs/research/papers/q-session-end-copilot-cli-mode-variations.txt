@@ -1,0 +1,60 @@
+Q-SESSION-END primary-source capture: Copilot CLI mode-dependent sessionEnd behavior
+
+Scope and capture method
+- The release notes, changelog entries, issue reproduction, and maintainer explanation below were returned by web_search and read for this question.
+- Direct webfetch and Browser access were denied by the background tool-permission environment. This is a scoped excerpt capture, not a complete changelog or issue retrieval.
+- Interactive CLI, prompt/piped mode, ACP mode, and process shutdown are not collapsed into one lifecycle claim.
+
+Source A: Copilot CLI issue 2671, interactive behavior and maintainer explanation
+- URL: https://github.com/github/copilot-cli/issues/2671
+- Affected version: 1.0.25; maintainer comment dated 2026-04-22.
+- Evidence level: reviewed for the versioned interactive per-session versus per-turn distinction.
+
+Source B: Copilot CLI release 1.0.78
+- URL: https://github.com/github/copilot-cli/releases/tag/v1.0.78
+- Published: 2026-08-03.
+- Evidence level: reviewed for the prompt/piped-mode exception and its early-exit limit.
+
+Passage A1: interactive CLI once per session
+The reporter observed that after updating to 1.0.25, `onSessionEnd` no longer fired after each assistant response and instead fired only when the user terminated the session.
+
+Maintainer examon explained: "This was an intentional change in v1.0.25 (fix for #991): sessionEnd now fires once per session as documented. For per-turn completion notifications, use the agentStop hook, which fires when the agent naturally stops after each response."
+
+[Excerpt boundary]
+
+Passage B1: prompt/piped mode can emit once per completed turn
+The 1.0.78 release note says a run whose prompt is piped over stdin now treats `sessionEnd` like `-p`: it fires once per completed agent turn with `reason` `complete`, or `error` if the turn failed, instead of once at shutdown with `user_exit`.
+
+The same note says that, as with `-p`, a piped run that exits before completing a turn fires no `sessionEnd` hook. This is direct evidence that `reason: "error"` can describe a failed one-turn prompt-mode run; it is not evidence for interactive VS Code chat.
+
+[Excerpt boundary]
+
+Source C: versioned Copilot CLI changelog
+- Repository: github/copilot-cli.
+- Path: changelog.md.
+- Version: tag v1.0.98 / raw URL below; the result also exposed tree 3f9c5e1ce792150a852804132e2b08c58e9a8e95 for the same content.
+- URL: https://raw.githubusercontent.com/github/copilot-cli/v1.0.98/changelog.md
+- Evidence level: reviewed for the mode and release distinctions.
+
+Passage C1: later prompt-mode and `/clear` entries
+- 1.0.22: interactive-mode `sessionStart` and `sessionEnd` fire once per session instead of once per prompt.
+- 1.0.85: run `sessionEnd` hooks when `/clear` closes an interactive session.
+- 1.0.92: prompt-mode sessions fire a single `sessionEnd` hook after Stop-hook continuations complete.
+
+These entries reinforce that the event's turn relationship depends on runtime mode and version.
+
+[Excerpt boundary]
+
+Source D: Copilot CLI issue 5702, ACP counterexample
+- URL: https://github.com/github/copilot-cli/issues/5702
+- Environment: Copilot CLI 1.0.122 on macOS Apple silicon; opened 2026-12-08 and open in the fetched result.
+- Evidence level: reviewed for the reproduction and its unverified-bug status. This is a user report, not a maintainer-confirmed contract.
+
+Passage D1: per-prompt complete events but no closure event
+The reporter states that in `--acp` mode `sessionEnd` fires after every prompt with `"reason": "complete"`, but not when the session itself ends.
+
+The reproduction runs `copilot -p "Reply with ok."` and records `sessionStart` then `sessionEnd` with `reason: "complete"`. It then starts `copilot --acp`, sends `initialize`, `session/new`, and one `session/prompt`, and again records `sessionStart` then `sessionEnd` with `reason: "complete"`.
+
+After `session/close`, closing stdin, and SIGTERM, the reporter records nothing more. The report explicitly concludes that a hook cannot tell a finished turn from a finished session in that mode and references the earlier interactive-mode fix.
+
+End of scoped source capture.

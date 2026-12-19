@@ -1,0 +1,76 @@
+Q-SESSION-END primary-source capture: Copilot SDK session lifecycle and disposal
+
+Scope and capture method
+- The relevant SDK documentation, implementation comments, and E2E passages below were returned by web_search and read for this question.
+- Direct webfetch and Browser access were denied by the background tool-permission environment. This is a scoped excerpt capture, not a claim that each whole upstream file was retrieved.
+- Marked excerpt boundaries are capture labels, not upstream text. Unsupported negative claims are not made from snippets alone.
+
+Source A: official Copilot SDK session-lifecycle documentation
+- Repository shown by the result: github/copilot-sdk (the result also displayed microsoft/copilot-sdk).
+- Path: docs/hooks/session-lifecycle.md.
+- Version: moving `main` branch as returned by the search index; the result did not expose an immutable SHA for the passages below.
+- URL: https://github.com/github/copilot-sdk/blob/main/docs/hooks/session-lifecycle.md
+- Rendered counterpart: https://docs.github.com/en/copilot/how-tos/copilot-sdk/hooks/session-lifecycle
+- Version anchor for the documentation file: github/docs commit 5e56f9f0acb92ae663b3f2bae6d3fa3e4fef98e8, dated 2026-06-01, modified this file in an SDK-docs sync. The current rendered text was also fetched; this capture does not claim that every current sentence is unchanged since that commit.
+- Evidence level: reviewed for the lifecycle argument and payload interface, with the moving-version limitation stated.
+
+Passage A1: sessionEnd timing and the separate agent-stop event
+The `onSessionEnd` hook is called when a session ends.
+
+A standalone SDK session remains active between prompts. Completing a prompt does not end the session; disconnect or dispose the session to run its end hook.
+
+This callback runs whenever the session ends. Declarative `sessionEnd` hooks discovered from user configuration, settings, repositories, or plugins run only after the session's first prompt (or the first prompt after a resume) has fired its `sessionStart` hooks. Explicit `hooks.directories` and managed-policy hooks run on every session end.
+
+The agent stop hook runs when the top-level agent naturally reaches the end of a turn. It is separate from `onSessionEnd`: the session remains active, and the hook can request another agent turn.
+
+[Excerpt boundary]
+
+Passage A2: callback input, reasons, and identity
+| Field | Type | Description |
+|-------|------|-------------|
+| `timestamp` | SDK timestamp type | When the hook was triggered |
+| `workingDirectory` | string | Current working directory |
+| `reason` | string | Why the session ended (see below) |
+| `finalMessage` | string \| undefined | The last message from the session |
+| `error` | string \| undefined | Error message if session ended due to error |
+
+| Reason | Description |
+|--------|-------------|
+| `"complete"` | Session completed normally |
+| `"error"` | Session ended due to an error |
+| `"abort"` | Session was aborted by user or code |
+| `"timeout"` | Session timed out |
+| `"user_exit"` | User explicitly ended the session |
+
+The handler receives `(input: SessionEndHookInput, invocation: HookInvocation)`. The related hooks-overview page states that every hook invocation contains `sessionId`; on moving main it describes this as the callback owner's session ID, which can differ from `input.sessionId` for a child session. The rendered github/docs version describes it as the current session ID. No turn ID or `errorContext` is documented for `SessionEndHookInput`.
+
+[Excerpt boundary]
+
+Source C: versioned SDK disposal implementation and E2E test
+- Repository: github/copilot-sdk.
+- Paths: dotnet/src/Session.cs and dotnet/test/E2E/HookLifecycleAndOutputE2ETests.cs.
+- Version supplied by the fetched results: commit/tree identifier 477834f8 (short identifier; full SHA not exposed).
+- Implementation URL: https://github.com/github/copilot-sdk/blob/477834f8/dotnet/src/Session.cs
+- Test URL: https://github.com/github/copilot-sdk/blob/477834f8/dotnet/test/E2E/HookLifecycleAndOutputE2ETests.cs
+- Evidence level: reviewed for explicit-disposal mechanics and test ordering. The test's 10-second wait is a timeout allowance, not a measured hook latency.
+
+Passage C1: disposal preserves the resumable conversation
+The implementation comment states that disposing releases in-memory resources but preserves session data on disk, so the conversation can be resumed with the session ID. It instructs the caller to ensure the session is idle before disposing and says the session object cannot be used afterwards.
+
+`DisposeAsync()` guards repeat disposal, then invokes RPC `session.destroy` with the same `SessionId`, catches already-disposed/broken-connection cases, and removes the session from the client in `finally`.
+
+[Excerpt boundary]
+
+Passage C2: E2E ordering for onSessionEnd
+The test named `Should_Invoke_OnSessionEnd_Hook_When_Session_Is_Disconnected` creates a session with an `OnSessionEnd` callback. The callback records the input, completes a task source, and asserts that `invocation.SessionId` equals the created session's ID.
+
+The test then performs, in source order:
+
+1. `await session.SendAndWaitAsync(new MessageOptions { Prompt = "Say hi" });`
+2. `await session.DisposeAsync();`
+3. `await sessionEndHookInvoked.Task.WaitAsync(TimeSpan.FromSeconds(10));`
+4. `Assert.NotEmpty(sessionEndInputs);`
+
+This is positive evidence that explicit disposal drives the end hook and supplies runtime session identity. It does not assert the callback list was empty before disposal, does not test a model-call failure, and does not measure the time from prompt completion to the hook.
+
+End of scoped source capture.

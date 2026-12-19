@@ -1,0 +1,76 @@
+Q-SESSION-END primary-source capture: VS Code Copilot turn and hook behavior
+
+Scope and capture method
+- The VS Code implementation, issue observations, and test-inventory passages below were returned by web_search and read for this question.
+- Direct webfetch and Browser access were denied by the background tool-permission environment. This is a scoped excerpt capture, not a complete code-file or issue retrieval.
+- The sources distinguish SDK event semantics, VS Code host turn completion, and hook observations. Missing runtime versions and unreported payload fields are stated rather than inferred.
+
+Source A: VS Code Agent Host session implementation
+- Repository: microsoft/vscode.
+- Path: src/vs/platform/agentHost/node/copilot/copilotAgentSession.ts.
+- Version: moving `main` branch as returned by the search index; no immutable SHA was exposed for the current `_failedExecutionIdlePending` passage.
+- URL: https://github.com/microsoft/vscode/blob/main/src/vs/platform/agentHost/node/copilot/copilotAgentSession.ts
+- Evidence level: reviewed for the error/idle lifecycle argument, with the moving-version limitation stated.
+
+Source B: versioned implementation anchor
+- Repository: microsoft/vscode.
+- Path: src/vs/platform/agentHost/node/copilot/copilotAgentSession.ts.
+- Version: 994891784e3db89cc0613525642fc79f25b29386 (full SHA exposed in a search result for another file at the same tree).
+- URL: https://github.com/microsoft/vscode/blob/994891784e3db89cc0613525642fc79f25b29386/src/vs/platform/agentHost/node/copilot/copilotAgentSession.ts
+- Evidence level: reviewed for the versioned `session.error`, `session.idle`, and disconnect implementations.
+
+Passage A1: current main distinguishes failed-turn completion from session teardown
+A current-main comment states:
+
+"Set when a root `session.error` ends the protocol turn. The SDK still emits that failed execution's terminal `session.idle` afterwards, which can arrive after the client has already started the next turn."
+
+The event handler separately records `session.error` as `sdkError` and `session.idle` as `sdkIdle`. Another current-main option, `onTurnEnded`, is documented for a chat's in-flight turn ending normally, by abort, or by error, leaving the chat idle. These are the host's examined terminal-turn mechanisms; the captured passages do not show `sessionEnd` being used as that mechanism.
+
+[Excerpt boundary]
+
+Passage B1: versioned error, idle, and disconnect paths
+At 994891784e3db89cc0613525642fc79f25b29386, `wrapper.onSessionError` logs the SDK error and emits `ActionType.SessionError` with the current `turnId`, `errorType`, `message`, and `stack`.
+
+The versioned `wrapper.onIdle` handler logs "Session idle" and completes the active turn on the non-abort path. Its comments explain that a pending turn can be completed defensively by non-abort idle so the session does not hang.
+
+The same class exposes `destroySession()`, which awaits `this._wrapper.session.disconnect()`. Its comment says this explicitly destroys the underlying SDK session and waits for cleanup before operations that need the on-disk lock released. Thus the versioned implementation gives distinct operations for reporting an error, completing a turn on idle, and disconnecting the SDK session.
+
+[Excerpt boundary]
+
+Source C: VS Code issue 322230, observed normal-turn sessionEnd timing
+- URL: https://github.com/microsoft/vscode/issues/322230
+- Observation timestamp in the report: 2026-06-20T18:32:52Z; issue created 2026-06-20 and later closed after a maintainer said it was fixed.
+- Evidence level: reviewed for the reported sequence. The issue does not state the VS Code/SDK runtime versions, raw hook stdin, `reason`, or hook-payload session ID, so it cannot satisfy those fields by itself.
+
+Passage C1: sessionEnd precedes outer chat completion
+The report says the main model emitted `end_turn`, `sessionEnd` fired for the main agent, a subagent continued for about 90 seconds, and only then did `chat/turnComplete` fire for the main turn.
+
+The supplied Agent Host log sequence is:
+
+```text
+Turn ended: 2
+Hook started: sessionEnd
+Hook ended: sessionEnd
+...5s gap...
+[sub-agent starts working on child channel]
+...90s later...
+Subagent completed: rubber-duck
+chat/turnComplete
+Session idle
+```
+
+The surrounding report names session `a867cc0d` and turn `request_fdfc4def`, but those are surrounding log identifiers, not a captured hook payload. This observation rules out treating `sessionEnd` as necessarily the outer chat turn's terminal event or as an event that occurs only when the chat closes. It does not establish what happens on the unsigned `thought_signature` failure.
+
+[Excerpt boundary]
+
+Source D: VS Code issue 346231, explicit validation boundary
+- URL: https://github.com/microsoft/vscode/issues/346231
+- Versions tested directly: official VS Code 1.145.0 commit a717861c07586a53d83b80d742cd3f59b20a6273 with SDK 1.0.27-unstable.41379698026.g3219c66 and runtime 1.0.103-unstable.r41379698026.g3219c66; a development checkout also used SDK 1.0.29-preview.8 and runtime 1.0.106-9.
+- Evidence level: reviewed for what was and was not validated end to end.
+
+Passage D1: SDK presence does not establish VS Code delivery
+The investigation states that findings were verified through the real Copilot SDK/runtime directly, "not by driving an actual VS Code conversation using the Copilot harness." Workbench session setup, context injection, and UI behavior were not verified end to end.
+
+Its explicit SessionEnd qualification is: "`SessionEnd` exists in the SDK, but actual session-end delivery and parity with Local still need lifecycle testing. API presence alone does not establish end-to-end equivalence."
+
+End of scoped source capture.
