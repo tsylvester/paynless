@@ -104,6 +104,6 @@ When hand-feeding, carry the role so the guards still apply: `claude --agent <ro
 - **Test-first, in dependency order.** Within a folder: interface (preceded by its interface test in TypeScript), then builders, then tests, then guards/conformance checks and the implementation. Across folders, producers come before consumers. The RED proof is recorded before the code it covers.
 - **The spec lives in the code.** Requirements and branch contracts are versioned tags (`REQ-ID@vN`) in module documentation. Validation checks the built folder against them.
 - **Stay in scope.** A run touches only its role's product for its selection. Work that reaches another folder, a wrong owner, or a gap in the spec is a discovery: the agent reports it and halts.
-- **Only the orchestrator commits, and it runs no checks itself.** It hands every check and test command to a `run-checks` run, which runs exactly what it is handed and reports the output. Other roles lint once after their edits and reason from test output they're given. The owner makes document commits.
+- **Only the orchestrator commits, and it runs no checks or repository-changing git itself.** It hands its check and test commands to `run-checks` runs and its git commands to `run-git` runs, each running exactly what it is handed. The build and validate roles prove their own edits in their worktrees. The owner makes document commits.
 
 Start at [docs/agents/index.md](docs/agents/index.md).
