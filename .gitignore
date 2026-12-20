@@ -2,3 +2,4 @@
 *.local.toml
 /.agent/worktrees/
 /.agent/handoffs/
+/.agent/nextest-measure/target/

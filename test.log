@@ -1,0 +1,32 @@
+   Compiling nextest-measure v0.1.0 (I:\Coding\paynless\.agent\nextest-measure)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.53s
+     Running unittests src\main.rs (.agent\nextest-measure\target\debug\deps\nextest_measure-62f611d8a8b6d7dd.exe)
+
+running 13 tests
+test test::line_keeps_each_record_on_one_line ... ok
+test test::find_root_returns_the_nearest_folder_holding_the_settings ... ok
+test test::line_writes_the_fields_in_column_order ... ok
+test test::memory_cap_mib_is_none_without_a_whole_number_above_zero ... ok
+test test::memory_cap_mib_reads_the_whole_number_value ... ok
+test test::find_root_is_none_without_settings_above ... ok
+test test::child_does_what_its_parent_asks ... ok
+test test::path_places_the_receipt_beneath_the_target_dir ... ok
+test test::name_from_args_finds_the_test_name ... ok
+test test::append_creates_the_file_and_adds_each_line ... ok
+
+running 1 test
+test test::child_does_what_its_parent_asks ... test test::run_returns_the_test_exit_status ... ok
+
+running 1 test
+test test::child_does_what_its_parent_asks ... 
+running 1 test
+memory allocation of 67108864 bytes failed
+test test::child_does_what_its_parent_asks ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.04s
+
+test test::run_measures_the_peak_memory_of_the_test ... ok
+test test::run_ends_a_test_that_reaches_the_cap ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.90s
+

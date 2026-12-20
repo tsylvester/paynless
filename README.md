@@ -26,7 +26,7 @@ interview ─► research areas ─► planning document chain ─► milestones
                                                                     ▼
           implement ─► checks & tests ─► validate ─► node commit ─► next ready folder
              ▲               │
-             └── lint-complaint · test-failure · revise · fix · correction
+             └── lint-complaint · test-failure · optimize · revise · fix · correction
                                   (orchestrate)
 ```
 
@@ -66,9 +66,10 @@ docs/development-flow-README.md    the owner's guide
 .github/skills/*/SKILL.md          the same prompts as Copilot skills
 .claude/agents/*.md                each dispatched role as a Claude Code subagent
 
-.agent/orchestrate/settings.json   loopBound, worktreeRoot, and the author list
-.agent/scope-guard/                per-role read/write path policy and its engine
+.agent/orchestrate/settings.json   loopBound, worktreeRoot, the author list, and the test budgets
+.agent/scope-guard/                per-role read/write path policy, protected paths, and its engine
 .agent/terminal-guard/             the terminal allowlist and its engine
+.agent/nextest-measure/            the Rust test wrapper that measures each test's time and memory
 .claude/  .cursor/  .vscode/       per-harness guard adapters and hook registrations
 .codex/  .windsurf/  .devin/
 
@@ -92,11 +93,22 @@ Each entry file is a short pointer to [docs/agents/index.md](docs/agents/index.m
 
 ## Guards
 
-- **Scope guard.** Each dispatched role may read and write only the path prefixes [`.agent/scope-guard/policy.json`](.agent/scope-guard/policy.json) grants it. A root session, where the orchestrators and the interview run, carries no role. See [.agent/scope-guard/README.md](.agent/scope-guard/README.md) for how each harness passes the role to the hooks.
+- **Scope guard.** Each dispatched role may read and write only the path prefixes [`.agent/scope-guard/policy.json`](.agent/scope-guard/policy.json) grants it, and no role may write its `protected` paths: the test runner's configuration, the measuring wrapper, and the orchestration settings. A root session, where the orchestrators and the interview run, carries no role. See [.agent/scope-guard/README.md](.agent/scope-guard/README.md) for how each harness passes the role to the hooks.
 - **Terminal guard.** Terminal commands are denied by default. Only the read-only static analysis listed in [`.agent/terminal-guard/allowlist.json`](.agent/terminal-guard/allowlist.json) is admitted, plus the extra `root` entries the orchestrator needs for tests, worktrees, and commits. See [terminal-policy](docs/agents/process/terminal-policy.md).
-- **Requirements.** The guards are TypeScript modules run directly by Node, so the `node` on your `PATH` must be 22.18 or later. Hooks run from the repo root.
+- **Requirements.** The guards are TypeScript modules run directly by Node, so the `node` on your `PATH` must be 22.18 or later. Hooks run from the repo root. Measuring Rust tests also needs `cargo-nextest` and the measuring wrapper installed (see below).
 
 When hand-feeding, carry the role so the guards still apply: `claude --agent <role>` in Claude Code, or `AGENT_ROLE=<role>` in Cursor's session environment.
+
+## Rust test performance
+
+Slow, memory-heavy, hung, crashing, or leaking Rust tests are measured and fixed by the `optimize` role, which makes them cheaper without dropping a test, an assertion, or a `Covers:` tag. The rules are in [test cost](docs/agents/standards/testing/tests/test-cost.md).
+
+- **Set up once.** Install the test runner with `cargo install cargo-nextest --locked`, and the measuring wrapper with `cargo install --path .agent/nextest-measure --locked`; agents cannot install anything. When you create the application's Rust workspace, add its `.config/nextest.toml` with the `measure` profile. Measuring starts once both exist.
+- **Orchestrated.** Nothing to do. The orchestrator runs each folder's tests under the `measure` profile, reads each test's time and peak memory from `target/nextest/measure/measure.tsv` in the unit's worktree, and routes every test over budget, ended at the time limit or the memory cap, or leaking to `optimize`. Anything only you can settle, such as a cost inherent to a requirement, waits in the owner queue.
+- **By hand.** Hand an agent the `optimize` prompt with a folder or test file and the test output or receipt lines. It proposes each change as `"replace X with Y"` and edits nothing until you tell it to. Carry the role with `claude --agent optimize` or `AGENT_ROLE=optimize`.
+- **Budgets.** `testBudgets` in `.agent/orchestrate/settings.json` holds the per-test time and memory budgets, the memory cap, and the exceptions you grant.
+
+The setup, the `nextest.toml` profile, and how to grant an exception are in the owner's guide, [Rust test performance](docs/development-flow-README.md#rust-test-performance).
 
 ## The discipline, in brief
 
