@@ -2,7 +2,8 @@
     "loopBound": 3, 
     "pollTimeoutSeconds": 15, 
     "worktreeRoot": ".agent/worktrees", 
-    "maxConcurrentRuns": 16, 
+    "workspaceManifests": { "rust": "Cargo.toml", "typescript": "package.json" },
+    "maxConcurrentRuns": 16,
     "maxConcurrentRunChecks": 4,
     "testBudgets": {
         "perTestSeconds": 30,

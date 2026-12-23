@@ -36,12 +36,18 @@ The full diagram is in [docs/development-flow.md](docs/development-flow.md). The
 
 **Orchestrated (recommended).**
 
-1. Start a root session in a high-end agent and hand it `orchestratePlanning`. Answer its interview questions until it reports that planning is complete. Commit each chain document it reports as validated.
+1. Put anything you've already written about the project in `docs/background/`, unsorted. It is read, compared, and turned into proposals before you're asked anything. Then start a root session in a high-end agent and hand it `orchestratePlanning`. Answer its interview questions until it reports that planning is complete. Commit each chain document it reports as validated.
 2. Start a new root session and hand it `orchestrate`. It walks the milestones and the folder graph, dispatches every ready run in parallel (each unit in its own git worktree), has `run-checks` runs run the checks and tests, routes failures, and commits each unit once it's clean. Anything it can't settle waits for you in the owner queue.
 
 **Hand-fed.** Drive a single agent through the same roles yourself, one prompt and one selection per turn. You then do the orchestrator's work: decide what's ready, run the tests, route each report, and make each commit. See [Hand-feeding the planning flow](docs/development-flow-README.md#hand-feeding-the-planning-flow) and [Hand-feeding the build flow](docs/development-flow-README.md#hand-feeding-the-build-flow).
 
 Building never starts on its own. A complete planning chain is not an instruction to build.
+
+### Existing repos (untested)
+
+> **Warning: drop-in has never been run on a real project.** Try it only on a clean branch made for it, review every change before you merge, and keep the branch away from anything you deploy.
+
+The harness can be added to a repo that already holds code. An installer adds its files without changing yours, a survey records what your code does, and drafts the stories it already serves for you to accept, revise, or refute. New work is built beside your code, and existing code changes only by proposals you release. The steps and limits are in [Dropping into an existing repo](docs/development-flow-README.md#dropping-into-an-existing-repo).
 
 ## What's in it
 
@@ -67,6 +73,7 @@ docs/development-flow-README.md    the owner's guide
 .claude/agents/*.md                each dispatched role as a Claude Code subagent
 
 .agent/orchestrate/settings.json   loopBound, worktreeRoot, the author list, and the test budgets
+.agent/drop-in/                    the installer for an existing repo (untested on a real project)
 .agent/scope-guard/                per-role read/write path policy, protected paths, and its engine
 .agent/terminal-guard/             the terminal allowlist and its engine
 .agent/nextest-measure/            the Rust test wrapper that measures each test's time and memory
@@ -103,12 +110,12 @@ When hand-feeding, carry the role so the guards still apply: `claude --agent <ro
 
 Slow, memory-heavy, hung, crashing, or leaking Rust tests are measured and fixed by the `optimize` role, which makes them cheaper without dropping a test, an assertion, or a `Covers:` tag. The rules are in [test cost](docs/agents/standards/testing/tests/test-cost.md).
 
-- **Set up once.** Install the test runner with `cargo install cargo-nextest --locked`, and the measuring wrapper with `cargo install --path .agent/nextest-measure --locked`; agents cannot install anything. When you create the application's Rust workspace, add its `.config/nextest.toml` with the `measure` profile. Measuring starts once both exist.
+- **Set up once.** Install the test runner with `cargo install cargo-nextest --locked`, and the measuring wrapper with `cargo install --path .agent/nextest-measure --locked`; agents cannot install anything. The `measure` profile is already defined in [`.config/nextest.toml`](.config/nextest.toml), so measuring starts as soon as the application's Rust workspace exists at the repo root.
 - **Orchestrated.** Nothing to do. The orchestrator runs each folder's tests under the `measure` profile, reads each test's time and peak memory from `target/nextest/measure/measure.tsv` in the unit's worktree, and routes every test over budget, ended at the time limit or the memory cap, or leaking to `optimize`. Anything only you can settle, such as a cost inherent to a requirement, waits in the owner queue.
 - **By hand.** Hand an agent the `optimize` prompt with a folder or test file and the test output or receipt lines. It proposes each change as `"replace X with Y"` and edits nothing until you tell it to. Carry the role with `claude --agent optimize` or `AGENT_ROLE=optimize`.
 - **Budgets.** `testBudgets` in `.agent/orchestrate/settings.json` holds the per-test time and memory budgets, the memory cap, and the exceptions you grant.
 
-The setup, the `nextest.toml` profile, and how to grant an exception are in the owner's guide, [Rust test performance](docs/development-flow-README.md#rust-test-performance).
+The setup, tuning the `nextest.toml` profile, and how to grant an exception are in the owner's guide, [Rust test performance](docs/development-flow-README.md#rust-test-performance).
 
 ## The discipline, in brief
 
