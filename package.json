@@ -7,6 +7,7 @@
     "node": ">=22.18.0"
   },
   "workspaces": [
+    "packages/standards-corpus",
     "packages/telemetry-capture"
   ]
 }
