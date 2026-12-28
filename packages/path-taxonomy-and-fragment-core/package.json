@@ -1,0 +1,12 @@
+{
+  "name": "@paynless/path-taxonomy-and-fragment-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Shared-product package providing the pure deterministic four-class repository path classifier, LF-normalized SHA-256 digest, and .gitignore managed-block splicer.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "exports": {}
+}
