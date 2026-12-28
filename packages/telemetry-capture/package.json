@@ -1,0 +1,12 @@
+{
+  "name": "@paynless/telemetry-capture",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Zero-workspace-dependency test-support package providing bounded, armed in-memory telemetry capture for adapter and entrypoint instrumentation tests.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "exports": {}
+}
