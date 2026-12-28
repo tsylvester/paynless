@@ -8,5 +8,7 @@
   "engines": {
     "node": ">=22.18.0"
   },
-  "exports": {}
+  "exports": {
+    "./telemetry-capture/test-support": "./src/telemetryCapture/telemetryCapture.ts"
+  }
 }
