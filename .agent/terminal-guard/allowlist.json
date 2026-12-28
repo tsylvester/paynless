@@ -32,7 +32,14 @@
       "format-check": ["forge fmt --check"],
       "test": ["forge test"]
     },
-    "typescript": {}
+    "typescript": {
+      "typecheck": ["tsc --noEmit"],
+      "lint": ["eslint"],
+      "format-check": ["prettier --check"],
+      "format": ["prettier --write"],
+      "doc": ["typedoc"],
+      "test": ["node --test"]
+    }
   },
   "allow": ["@typecheck", "@lint", "@format-check", "@doc"],
   "root": [

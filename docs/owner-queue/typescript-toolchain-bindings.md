@@ -9,7 +9,16 @@
   - `@paynless/telemetry-capture` (`packages/telemetry-capture`, `test-support`)
   - `@paynless/filesystem-boundary-port` (`packages/filesystem-boundary-port`)
   - `@paynless/node-filesystem-adapter` (`packages/node-filesystem-adapter`)
-- **Status:** open
+- **Status:** answered, awaiting planning update
+- **Owner's answer (2026-12-28):** `"Understood, then use the standard js/ts toolchains, and log an owner's item for inserting alternatives like deno, vitest, and jest when a user who adds paynless already has them, or wants them instead."`
+- **Settled bindings (applied to `.agent/terminal-guard/allowlist.json` under `toolchains.typescript`):**
+  - `typecheck`: `["tsc --noEmit"]`
+  - `lint`: `["eslint"]`
+  - `format-check`: `["prettier --check"]`
+  - `format`: `["prettier --write"]`
+  - `doc`: `["typedoc"]`
+  - `test`: `["node --test"]`
+  Alternative consumer JS/TS toolchains (`deno`, `vitest`, `jest`, etc.) are logged separately in `docs/owner-queue/alternative-js-ts-toolchains.md`.
 - **Questions:**
   1. Which exact command prefixes should be bound under `toolchains.typescript` in `.agent/terminal-guard/allowlist.json` for `typecheck`, `lint`, `format-check`, `format`, `doc`, and `test` (plus `bench`, `advisory`, `fuzz` if used)? For example:
      - Deno-based tools (`deno check`, `deno lint`, `deno fmt --check`, `deno fmt`, `deno doc --lint`, `node --test` or `deno test`), **or**
