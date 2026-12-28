@@ -8,5 +8,7 @@
   "engines": {
     "node": ">=22.18.0"
   },
-  "exports": {}
+  "exports": {
+    "./standards-corpus-port": "./src/standardsCorpusPort/standardsCorpusPort.ts"
+  }
 }
