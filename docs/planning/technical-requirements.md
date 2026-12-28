@@ -551,11 +551,12 @@ No daemon exists, so no uptime, MTBF, MTTR, RPO, or RTO figure applies or is wri
 {{#section:devops_tooling}}
 # DevOps Tooling
 
-**Source — `docs/planning/tech-stack.md` (“DevOps Tooling”), `docs/planning/concept.md` (`ITEM-02`, `ITEM-03`, `ITEM-07`, `OPTION-01(A)`, `OPTION-02(A)`):**
+**Source — `docs/planning/tech-stack.md` (“DevOps Tooling”), `docs/planning/concept.md` (`ITEM-02`, `ITEM-03`, `ITEM-07`, `OPTION-01(A)`, `OPTION-02(A)`, `typescript-toolchain-bindings` 2026-12-28), `.agent/terminal-guard/allowlist.json` (`toolchains.typescript`), and `docs/owner-queue/alternative-js-ts-toolchains.md`:**
 
 | Domain | Tooling | Requirement |
 | --- | --- | --- |
 | Test runner | `node --test` (Node built-in) | Unit, schema-guard, port-contract (over in-memory port substitutes), and adapter telemetry tests; no external test package. |
+| TypeScript/JS check toolchain (dev-only) | `tsc --noEmit`, `eslint`, `prettier --check`, `prettier --write`, `typedoc`, `node --test` | Bound under `toolchains.typescript` in `.agent/terminal-guard/allowlist.json` (`concept.md` `typescript-toolchain-bindings`). Root workspace dev-only tooling; staged `dist/package/package.json` stays at zero runtime dependencies (`ITEM-02`, `LIMIT-01`). Alternative consumer toolchains (`deno`, `vitest`, `jest`, etc.) are logged in `docs/owner-queue/alternative-js-ts-toolchains.md`. |
 | Version control | `git` | Dirty-tree detection, spec tag resolution, `v0.1.0` tagging. Submodules, subtrees, and Class A forks are prohibited (`NONGOAL-04`). |
 | Release staging | `dist/package` allowlist stager and `.tgz` packager | Stages only the allowlisted files; excludes Class D and `*site*` (`CHECK-01`). |
 | Pre-release gate | `CHECK-01`–`CHECK-05`, `paynless verify --self`, `node --test` | Zero failures before tagging `v0.1.0`. `CHECK-01`: zero Class D or `*site*` files. `CHECK-02`, `CHECK-04`, `CHECK-05`: LF lockfile parity, Class C `.paynless.json`-only rule, delimited `.gitignore` splicing, `seed-once` preservation, exit-`4` zero-mutation refusal. `CHECK-03`: Cargo `.crate` non-transitivity. |
