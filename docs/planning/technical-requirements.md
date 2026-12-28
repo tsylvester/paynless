@@ -4,7 +4,7 @@
 
 **Source — `docs/templates/planning/parenthesis_technical_requirements.md` (section list) and `docs/templates/Document descriptors.md` (line 27):**
 
-- Scope and shape: Executive Summary, Subsystems, APIs, Database Schemas, Proposed File Tree, Architecture Overview, Delta Summary, Iteration Notes.
+- Scope and shape: Executive Summary, Subsystems, APIs, Database Schemas, Proposed File Tree (refined `M1` tree and `REQ-M1-*` identifiers in [`technical-requirements/M1.md`](technical-requirements/M1.md); declared in [`technical-requirements/README.md`](technical-requirements/README.md)), Architecture Overview, Delta Summary, Iteration Notes.
 - Product and quality alignment: Feature Scope, Feasibility Insights, Non-Functional Alignment, Outcome Alignment, North Star Metric, Primary KPIs, Guardrails, Measurement Plan.
 - Design: Architecture Summary, Architecture, Services, Components, Data Flows, Interfaces, Integration Points, Dependency Resolution.
 - Cross-cutting: Security Measures, Observability Strategy, Scalability Plan, Resilience Strategy.
@@ -144,7 +144,7 @@ Consumer repository after install
 └── Other Class C paths untouched (never deleted; only .paynless.json touched as specified)
 ```
 
-- Module locations for the fifteen clusters are not assigned by any source; each cluster is built as flat single-function node folders without `index` or `provides` barrel re-exports, fixed at refine.
+- Module locations for `M1`'s packages (`@paynless/standards-corpus`, `@paynless/path-taxonomy-and-fragment-core`, `@paynless/harness-json-schema-guards`, `@paynless/telemetry-capture`, `@paynless/filesystem-boundary-port`, `@paynless/node-filesystem-adapter`) and their flat single-function node folders are refined in [`technical-requirements/M1.md`](technical-requirements/M1.md). Module locations for the remaining unrefined clusters (`M2`–`M5`) are fixed at their respective milestone refines as flat single-function node folders without `index` or `provides` barrel re-exports.
 - Root `README.md` is Class D and is omitted from `dist/package`.
 {{/section:proposed_file_tree}}
 
@@ -352,10 +352,10 @@ Principles, each realized in the design:
 
 | Subgroup | Cluster | Imports | Exports | Requirement |
 | --- | --- | --- | --- | --- |
-| `foundation-contracts` | `standards-corpus-amendments` | none (baseline context only) | `StandardsCorpusPort` | Amend `docs/agents/standards/families/further-family.md`, `docs/agents/standards/code/composition/type-parameters.md`, `docs/agents/standards/structure/boundaries/placement.md`, and `docs/agents/standards/structure/boundaries.md`; keep all `LIMIT-03` topics intact. |
-| `foundation-contracts` | `taxonomy-and-schema-contracts` | none | `PathTaxonomyPort`, `HarnessSchemaGuardPort`, `DigestAndFragmentPort` | Four-class classifier, LF SHA-256 and `.gitignore` splicer, scoped `"schema_version": 1` guards. |
-| `foundation-contracts` | `process-boundary-ports` | `PathTaxonomyPort` | `FilesystemPort`, `GitMetadataPort`, `TarballArchivePort` | Port interfaces plus stateful in-memory test substitutes. |
-| `os-boundary-adapters` | `node-filesystem-adapter` | `PathTaxonomyPort`, `FilesystemPort` | `NodeFilesystemAdapterPort` | Target-scoped LF atomic I/O, retired-file deletion, dir pruning, `"chmodReadonly": false` default. |
+| `foundation-contracts` | `standards-corpus-amendments` | Refined in [`technical-requirements/M1.md`](technical-requirements/M1.md) (`@paynless/standards-corpus`) | `StandardsCorpusPort` | Refined in [`technical-requirements/M1.md`](technical-requirements/M1.md) (`REQ-M1-STD-01`–`REQ-M1-STD-05`). |
+| `foundation-contracts` | `taxonomy-and-schema-contracts` | Refined in [`technical-requirements/M1.md`](technical-requirements/M1.md) (`@paynless/path-taxonomy-and-fragment-core`, `@paynless/harness-json-schema-guards`) | `PathTaxonomyPort`, `HarnessSchemaGuardPort`, `DigestAndFragmentPort` | Refined in [`technical-requirements/M1.md`](technical-requirements/M1.md) (`REQ-M1-TAX-01`–`REQ-M1-TAX-05`, `REQ-M1-DIG-01`–`REQ-M1-DIG-02`, `REQ-M1-SCH-01`–`REQ-M1-SCH-06`). |
+| `foundation-contracts` | `process-boundary-ports` | `PathTaxonomyPort` (`telemetry-capture` and `filesystem-boundary-port` refined in [`technical-requirements/M1.md`](technical-requirements/M1.md)) | `FilesystemPort` (refined in [`M1.md`](technical-requirements/M1.md)); unrefined: `GitMetadataPort`, `TarballArchivePort` | Shared `test-support` `@paynless/telemetry-capture` (`REQ-M1-TEL-01`) and `FilesystemPort` + substitute refined in [`technical-requirements/M1.md`](technical-requirements/M1.md) (`REQ-M1-FS-01`–`REQ-M1-FS-04`); `GitMetadataPort` and `TarballArchivePort` + stateful in-memory test substitutes remain unrefined for `M3` and `M4`. |
+| `os-boundary-adapters` | `node-filesystem-adapter` | Refined in [`technical-requirements/M1.md`](technical-requirements/M1.md) (`@paynless/node-filesystem-adapter`) | `NodeFilesystemAdapterPort` | Refined in [`technical-requirements/M1.md`](technical-requirements/M1.md) (`REQ-M1-NFA-01`–`REQ-M1-NFA-05`). |
 | `os-boundary-adapters` | `node-git-and-tarball-adapters` | `PathTaxonomyPort`, `GitMetadataPort`, `TarballArchivePort` | `NodeGitMetadataAdapterPort`, `NodeTarballArchiveAdapterPort` | Bounded `git` queries; declarative `.tgz` pack and unpack. |
 | `guard-and-overlay-loaders` | `overlay-merge-core` | `HarnessSchemaGuardPort`, `FilesystemPort` | `GuardOverlayConfigPort` | Fail-closed loading and overlay merging. |
 | `guard-and-overlay-loaders` | `guard-and-orchestrator-entrypoints` | `GuardOverlayConfigPort`, `FilesystemPort`, `NodeFilesystemAdapterPort` | `GuardConfigAssetsPort` | Empty Class A `"toolchains"`; `schema_version` on baselines; loader wiring across `.agent/`, `.claude/`, `.cursor/`. |

@@ -6,7 +6,7 @@
 
 - **Context & framing:** Executive Summary, Pipeline Context, Selection Criteria, Shared Infrastructure.
 - **Milestones (`M1`–`M6`, ordered per `docs/planning/story-book.md` `# Closing Order` and `docs/planning/master-plan.md` `# Implementation Phases`):**
-  - `M1` — Standards Corpus Amendments, Foundation Contracts, & Filesystem Adapter (`STORY-02`)
+  - [`M1`](milestones/M1.md) — Standards Corpus Amendments, Foundation Contracts, & Filesystem Adapter (`STORY-02`; refined in [`milestones/M1.md`](milestones/M1.md), declared in [`milestones/README.md`](milestones/README.md))
   - `M2` — Guard & Orchestrator Overlay Loaders & Self-Verification CLI (`STORY-02`, `closes`)
   - `M3` — Git Metadata Adapter, Cross-Repository Specification Linter, & `check-specs` CLI Wiring (`STORY-04`, `closes`)
   - `M4` — Tarball Adapter & Consumer Lifecycle CLI (`install`, `update`, `verify`) (`STORY-03`)
@@ -82,22 +82,7 @@ The six unrefined milestones below follow the order owned solely by [`docs/plann
 
 ## M1 — Standards Corpus Amendments, Foundation Contracts, & Filesystem Adapter
 
-- **Purpose:** Establishes the Rank-1 amended Class A standards corpus over `EXISTING-01` (`existing` fact), the pure four-class path classifier, LF SHA-256 / `.gitignore` splicer, scoped `"schema_version": 1` JSON guards, `FilesystemPort` with its stateful `node --test` substitute, and the Rank-2 target-scoped Node filesystem adapter (`"chmodReadonly": false` default). Comes first because it opens Phase 1 of `docs/planning/master-plan.md` with zero upstream milestone dependencies while every downstream loader, linter, CLI capability, and release cluster depends inward on these contracts.
-- **Stories:** `STORY-02` (serves; closed in `M2`, per `docs/planning/story-book.md` `# Closing Order`).
-- **Scope:**
-  - `foundation-contracts` / `standards-corpus-amendments` (all: `StandardsCorpusPort` — amending `docs/agents/standards/families/further-family.md`, `docs/agents/standards/code/composition/type-parameters.md`, `docs/agents/standards/structure/boundaries/placement.md`, and `docs/agents/standards/structure/boundaries.md`, keeping all eleven `LIMIT-03` invariants intact)
-  - `foundation-contracts` / `taxonomy-and-schema-contracts` (all: `PathTaxonomyPort`, `HarnessSchemaGuardPort`, `DigestAndFragmentPort`)
-  - `foundation-contracts` / `process-boundary-ports`: `filesystem-boundary-port` (`FilesystemPort` + stateful in-memory `node --test` substitute)
-  - `os-boundary-adapters` / `node-filesystem-adapter` (all: `NodeFilesystemAdapterPort`)
-- **Entry:** `none` (builds over `EXISTING-01` `existing` baseline fact and Node.js `>= 22.18.0`; zero upstream milestones and zero adopted application packages).
-- **Exit:** Every folder of `M1`'s Scope is done under `tdd-ordering.md` with `node --test` passing (`0` failures):
-  - All three scoped `ITEM-04` standards amendments across `docs/agents/standards/families/further-family.md`, `docs/agents/standards/code/composition/type-parameters.md`, `docs/agents/standards/structure/boundaries/placement.md`, and `docs/agents/standards/structure/boundaries.md` are verified with all eleven `LIMIT-03` invariants untouched over `EXISTING-01`.
-  - `PathTaxonomyPort` partitions every path mutually exclusively into Classes A, B, C, or D (encoding Class C `.paynless.json`-only exception rules and Class D `*site*` / `apps/paynless-site/**` forbidden globs).
-  - `HarnessSchemaGuardPort` enforces integer `"schema_version": 1` fail-closed strictly on the eight enumerated `ITEM-05` harness-owned JSON files while excluding vendor IDE JSON (`.claude/settings*.json`, `.vscode/settings.json`, `.cursor/hooks.json`), decoupling SemVer `0.1.0` from `schema_version: 1` (`ITEM-07`), and keeping schemas strictly declarative JSON (`LIMIT-01`).
-  - `DigestAndFragmentPort` proves LF lowercase 64-hex SHA-256 and `.gitignore` `# >>> paynless managed` ... `# <<< paynless managed` splicing; `NodeFilesystemAdapterPort` contract tests prove target-root confinement, atomic LF I/O, `"chmodReadonly": false` default (`LIMIT-02`), and required adapter telemetry spans/events via in-memory capture.
-- **Deliverables:** Amended Class A standards corpus (`StandardsCorpusPort`); pure Rank-1 contract packages (`PathTaxonomyPort`, `HarnessSchemaGuardPort`, `DigestAndFragmentPort`, `FilesystemPort` + stateful in-memory substitute); Rank-2 `node-filesystem-adapter` (`NodeFilesystemAdapterPort`); and recorded `node --test` unit, schema-guard, port-substitute, and adapter-telemetry measurements (`LI-01`, `LI-02`, `SM-04`).
-- **Owner:** Repository Owner (recorded in `docs/planning/concept.md` “User Stories”; automated CI evidence routed to the responsible human party per `OQ-METRICS-01`–`OQ-METRICS-03`).
-- **Unblocks:** `M2`, `M3`, `M4`, `M5`.
+Refined in [`milestones/M1.md`](milestones/M1.md) (declared in [`milestones/README.md`](milestones/README.md)); technical requirements and file tree in [`technical-requirements/M1.md`](technical-requirements/M1.md).
 
 ## M2 — Guard & Orchestrator Overlay Loaders & Self-Verification CLI
 
