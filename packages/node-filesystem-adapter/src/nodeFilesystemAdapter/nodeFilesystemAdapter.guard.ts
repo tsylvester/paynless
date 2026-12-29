@@ -14,6 +14,7 @@ import {
 } from "./nodeFilesystemAdapter.interface.ts";
 import type {
   CreateNodeFilesystemAdapterFailure,
+  CreateNodeFilesystemAdapterFn,
   CreateNodeFilesystemAdapterOptions,
   CreateNodeFilesystemAdapterResult,
   CreateNodeFilesystemAdapterSuccess,
@@ -22,13 +23,16 @@ import type {
   NodeFilesystemTelemetryObserver,
   NodeFsGoverningSetting,
   NodeFsTelemetryActiveSpanHandle,
+  NodeFsTelemetryEndSpanFn,
   NodeFsTelemetryEventInput,
   NodeFsTelemetryFieldValue,
   NodeFsTelemetryFields,
   NodeFsTelemetryInertSpanHandle,
   NodeFsTelemetryLevel,
+  NodeFsTelemetryRecordEventFn,
   NodeFsTelemetrySpanHandle,
   NodeFsTelemetrySpanStartInput,
+  NodeFsTelemetryStartSpanFn,
 } from "./nodeFilesystemAdapter.interface.ts";
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
@@ -221,6 +225,27 @@ export function isNodeFsTelemetryEventInput(
   return true;
 }
 
+/** Type guard for {@link NodeFsTelemetryStartSpanFn}. */
+export function isNodeFsTelemetryStartSpanFn(
+  value: unknown,
+): value is NodeFsTelemetryStartSpanFn {
+  return typeof value === "function";
+}
+
+/** Type guard for {@link NodeFsTelemetryEndSpanFn}. */
+export function isNodeFsTelemetryEndSpanFn(
+  value: unknown,
+): value is NodeFsTelemetryEndSpanFn {
+  return typeof value === "function";
+}
+
+/** Type guard for {@link NodeFsTelemetryRecordEventFn}. */
+export function isNodeFsTelemetryRecordEventFn(
+  value: unknown,
+): value is NodeFsTelemetryRecordEventFn {
+  return typeof value === "function";
+}
+
 /** Type guard for {@link NodeFilesystemTelemetryObserver}. */
 export function isNodeFilesystemTelemetryObserver(
   value: unknown,
@@ -229,9 +254,9 @@ export function isNodeFilesystemTelemetryObserver(
     return false;
   }
   return (
-    typeof Reflect.get(value, "startSpan") === "function" &&
-    typeof Reflect.get(value, "endSpan") === "function" &&
-    typeof Reflect.get(value, "recordEvent") === "function"
+    isNodeFsTelemetryStartSpanFn(Reflect.get(value, "startSpan")) &&
+    isNodeFsTelemetryEndSpanFn(Reflect.get(value, "endSpan")) &&
+    isNodeFsTelemetryRecordEventFn(Reflect.get(value, "recordEvent"))
   );
 }
 
@@ -330,4 +355,11 @@ export function isCreateNodeFilesystemAdapterResult(
     isCreateNodeFilesystemAdapterSuccess(value) ||
     isCreateNodeFilesystemAdapterFailure(value)
   );
+}
+
+/** Type guard for {@link CreateNodeFilesystemAdapterFn}. */
+export function isCreateNodeFilesystemAdapterFn(
+  value: unknown,
+): value is CreateNodeFilesystemAdapterFn {
+  return typeof value === "function";
 }

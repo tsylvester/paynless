@@ -1,18 +1,23 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  isCreateNodeFilesystemAdapterFn,
   isNodeFilesystemTelemetryObserver,
   isNodeFsGoverningSetting,
   isNodeFsTelemetryActiveSpanHandle,
+  isNodeFsTelemetryEndSpanFn,
   isNodeFsTelemetryEventInput,
   isNodeFsTelemetryFieldValue,
   isNodeFsTelemetryFields,
   isNodeFsTelemetryInertSpanHandle,
   isNodeFsTelemetryLevel,
+  isNodeFsTelemetryRecordEventFn,
   isNodeFsTelemetrySpanHandle,
   isNodeFsTelemetrySpanStartInput,
+  isNodeFsTelemetryStartSpanFn,
 } from "./nodeFilesystemAdapter.guard.ts";
 import {
+  buildCreateNodeFilesystemAdapterSuccess,
   buildNodeFilesystemTelemetryObserver,
   buildNodeFsTelemetryActiveSpanHandle,
   buildNodeFsTelemetryEventInput,
@@ -23,6 +28,10 @@ import {
   invalidateNodeFsTelemetryEventInput,
   invalidateNodeFsTelemetryInertSpanHandle,
   invalidateNodeFsTelemetrySpanStartInput,
+  mockCreateNodeFilesystemAdapter,
+  mockNodeFsTelemetryEndSpan,
+  mockNodeFsTelemetryRecordEvent,
+  mockNodeFsTelemetryStartSpan,
 } from "./nodeFilesystemAdapter.mock.ts";
 
 function omitKey(obj: object, key: string): unknown {
@@ -362,3 +371,110 @@ test("isNodeFilesystemTelemetryObserver enforces structural observer shape", () 
     );
   }
 }); // isNodeFilesystemTelemetryObserver enforces structural observer shape
+
+/**
+ * Covers: REQ-M1-NFA-05
+ * Contract: isNodeFsTelemetryStartSpanFn accepts valid function mocks and overrides and rejects nullish, primitive, plain object/array, and non-plain instance values.
+ */
+test("isNodeFsTelemetryStartSpanFn validates function values across 6-case checklist", () => {
+  assert.equal(
+    isNodeFsTelemetryStartSpanFn(mockNodeFsTelemetryStartSpan),
+    true,
+  );
+  assert.equal(
+    isNodeFsTelemetryStartSpanFn(() => buildNodeFsTelemetryActiveSpanHandle()),
+    true,
+  );
+  for (const nullish of [null, undefined]) {
+    assert.equal(isNodeFsTelemetryStartSpanFn(nullish), false);
+  }
+  for (const primitive of [true, false, 0, 7, "fn", Symbol("fn"), 1n]) {
+    assert.equal(isNodeFsTelemetryStartSpanFn(primitive), false);
+  }
+  for (const container of [{}, [], { call: true }]) {
+    assert.equal(isNodeFsTelemetryStartSpanFn(container), false);
+  }
+  for (const instance of [new Date(), new Map(), new Set(), /re/]) {
+    assert.equal(isNodeFsTelemetryStartSpanFn(instance), false);
+  }
+}); // isNodeFsTelemetryStartSpanFn validates function values across 6-case checklist
+
+/**
+ * Covers: REQ-M1-NFA-05
+ * Contract: isNodeFsTelemetryEndSpanFn accepts valid function mocks and overrides and rejects nullish, primitive, plain object/array, and non-plain instance values.
+ */
+test("isNodeFsTelemetryEndSpanFn validates function values across 6-case checklist", () => {
+  assert.equal(isNodeFsTelemetryEndSpanFn(mockNodeFsTelemetryEndSpan), true);
+  assert.equal(
+    isNodeFsTelemetryEndSpanFn(() => undefined),
+    true,
+  );
+  for (const nullish of [null, undefined]) {
+    assert.equal(isNodeFsTelemetryEndSpanFn(nullish), false);
+  }
+  for (const primitive of [true, false, 0, 7, "fn", Symbol("fn"), 1n]) {
+    assert.equal(isNodeFsTelemetryEndSpanFn(primitive), false);
+  }
+  for (const container of [{}, [], { call: true }]) {
+    assert.equal(isNodeFsTelemetryEndSpanFn(container), false);
+  }
+  for (const instance of [new Date(), new Map(), new Set(), /re/]) {
+    assert.equal(isNodeFsTelemetryEndSpanFn(instance), false);
+  }
+}); // isNodeFsTelemetryEndSpanFn validates function values across 6-case checklist
+
+/**
+ * Covers: REQ-M1-NFA-05
+ * Contract: isNodeFsTelemetryRecordEventFn accepts valid function mocks and overrides and rejects nullish, primitive, plain object/array, and non-plain instance values.
+ */
+test("isNodeFsTelemetryRecordEventFn validates function values across 6-case checklist", () => {
+  assert.equal(
+    isNodeFsTelemetryRecordEventFn(mockNodeFsTelemetryRecordEvent),
+    true,
+  );
+  assert.equal(
+    isNodeFsTelemetryRecordEventFn(() => undefined),
+    true,
+  );
+  for (const nullish of [null, undefined]) {
+    assert.equal(isNodeFsTelemetryRecordEventFn(nullish), false);
+  }
+  for (const primitive of [true, false, 0, 7, "fn", Symbol("fn"), 1n]) {
+    assert.equal(isNodeFsTelemetryRecordEventFn(primitive), false);
+  }
+  for (const container of [{}, [], { call: true }]) {
+    assert.equal(isNodeFsTelemetryRecordEventFn(container), false);
+  }
+  for (const instance of [new Date(), new Map(), new Set(), /re/]) {
+    assert.equal(isNodeFsTelemetryRecordEventFn(instance), false);
+  }
+}); // isNodeFsTelemetryRecordEventFn validates function values across 6-case checklist
+
+/**
+ * Covers: REQ-M1-NFA-01
+ * Contract: isCreateNodeFilesystemAdapterFn accepts valid function mocks and overrides and rejects nullish, primitive, plain object/array, and non-plain instance values.
+ */
+test("isCreateNodeFilesystemAdapterFn validates function values across 6-case checklist", () => {
+  assert.equal(
+    isCreateNodeFilesystemAdapterFn(mockCreateNodeFilesystemAdapter),
+    true,
+  );
+  assert.equal(
+    isCreateNodeFilesystemAdapterFn(() =>
+      buildCreateNodeFilesystemAdapterSuccess(),
+    ),
+    true,
+  );
+  for (const nullish of [null, undefined]) {
+    assert.equal(isCreateNodeFilesystemAdapterFn(nullish), false);
+  }
+  for (const primitive of [true, false, 0, 7, "fn", Symbol("fn"), 1n]) {
+    assert.equal(isCreateNodeFilesystemAdapterFn(primitive), false);
+  }
+  for (const container of [{}, [], { call: true }]) {
+    assert.equal(isCreateNodeFilesystemAdapterFn(container), false);
+  }
+  for (const instance of [new Date(), new Map(), new Set(), /re/]) {
+    assert.equal(isCreateNodeFilesystemAdapterFn(instance), false);
+  }
+}); // isCreateNodeFilesystemAdapterFn validates function values across 6-case checklist

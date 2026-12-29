@@ -380,6 +380,7 @@ export type {
 
 export {
   isCreateNodeFilesystemAdapterFailure,
+  isCreateNodeFilesystemAdapterFn,
   isCreateNodeFilesystemAdapterOptions,
   isCreateNodeFilesystemAdapterResult,
   isCreateNodeFilesystemAdapterSuccess,
@@ -388,13 +389,16 @@ export {
   isNodeFilesystemTelemetryObserver,
   isNodeFsGoverningSetting,
   isNodeFsTelemetryActiveSpanHandle,
+  isNodeFsTelemetryEndSpanFn,
   isNodeFsTelemetryEventInput,
   isNodeFsTelemetryFieldValue,
   isNodeFsTelemetryFields,
   isNodeFsTelemetryInertSpanHandle,
   isNodeFsTelemetryLevel,
+  isNodeFsTelemetryRecordEventFn,
   isNodeFsTelemetrySpanHandle,
   isNodeFsTelemetrySpanStartInput,
+  isNodeFsTelemetryStartSpanFn,
 } from "./nodeFilesystemAdapter.guard.ts";
 
 export {
