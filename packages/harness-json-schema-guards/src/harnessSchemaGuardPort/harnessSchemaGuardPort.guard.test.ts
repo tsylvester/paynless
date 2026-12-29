@@ -5,46 +5,65 @@ import {
   invalidatePathTaxonomyPort,
 } from "@paynless/path-taxonomy-and-fragment-core/classify-repo-path/test-support";
 import {
-  buildAllowlistGuardConfig,
-  buildOrchestrateSettingsGuardConfig,
-  buildScopePolicyGuardConfig,
-} from "../parseGuardConfigs/parseGuardConfigs.mock.ts";
-import { buildHarnessSchemaGuardError } from "../schemaVersionTypes/schemaVersionTypes.mock.ts";
-import {
+  isAllowlistGuardConfig,
   isClassifyJsonSchemaTargetDeps,
   isClassifyJsonSchemaTargetFn,
   isClassifyJsonSchemaTargetParams,
   isClassifyJsonSchemaTargetReturn,
+  isDeclarativeJsonObject,
   isExcludedVendorIdeJsonTarget,
   isHarnessJsonTargetClassification,
   isHarnessJsonTargetClassificationKind,
   isHarnessOwnedJsonTarget,
+  isHarnessSchemaGuardError,
   isHarnessSchemaGuardPort,
   isHarnessSchemaGuardPortClassifyJsonSchemaTargetFn,
   isHarnessSchemaGuardPortParseGuardConfigFn,
   isHarnessSchemaGuardPortParsePaynlessConfigFn,
   isHarnessSchemaGuardPortParsePaynlessLockFn,
   isHarnessSchemaGuardPortParsePaynlessManifestFn,
+  isOrchestrateSettingsGuardConfig,
   isOtherJsonTarget,
+  isParsedGuardConfig,
+  isPaynlessConfig,
+  isPaynlessConfigToolchains,
+  isPaynlessLock,
+  isPaynlessManifest,
   isPortParseGuardConfigDeps,
   isPortParseGuardConfigFn,
   isPortParseGuardConfigReturn,
+  isScopePolicyGuardConfig,
+  isSupportedHarnessSchemaVersion,
 } from "./harnessSchemaGuardPort.guard.ts";
 import { HARNESS_JSON_TARGET_CLASSIFICATIONS } from "./harnessSchemaGuardPort.interface.ts";
 import {
+  buildAllowlistGuardConfig,
   buildClassifyJsonSchemaTargetDeps,
   buildClassifyJsonSchemaTargetParams,
+  buildDeclarativeJsonObject,
   buildExcludedVendorIdeJsonTarget,
   buildHarnessOwnedJsonTarget,
+  buildHarnessSchemaGuardError,
   buildHarnessSchemaGuardPort,
+  buildOrchestrateSettingsGuardConfig,
   buildOtherJsonTarget,
+  buildParsedGuardConfig,
+  buildPaynlessConfig,
+  buildPaynlessConfigToolchains,
+  buildPaynlessLock,
+  buildPaynlessManifest,
   buildPortParseGuardConfigDeps,
+  buildScopePolicyGuardConfig,
+  invalidateAllowlistGuardConfig,
   invalidateClassifyJsonSchemaTargetDeps,
   invalidateClassifyJsonSchemaTargetParams,
+  invalidateDeclarativeJsonObject,
   invalidateExcludedVendorIdeJsonTarget,
   invalidateHarnessOwnedJsonTarget,
+  invalidateHarnessSchemaGuardError,
   invalidateHarnessSchemaGuardPort,
   invalidateOtherJsonTarget,
+  invalidatePaynlessConfigToolchains,
   invalidatePortParseGuardConfigDeps,
   mockClassifyJsonSchemaTarget,
   mockHarnessSchemaGuardPortClassifyJsonSchemaTarget,
@@ -477,3 +496,56 @@ test("isHarnessSchemaGuardPort rejects invalid inputs", () => {
     );
   }
 }); // isHarnessSchemaGuardPort rejects invalid inputs
+
+/** Contract: re-exported sibling guards, builders, and invalidators are reachable through the port guard and mock entrypoints. */
+test("re-exported sibling guards, builders, and invalidators work through port entrypoints", () => {
+  assert.strictEqual(isSupportedHarnessSchemaVersion(1), true);
+  assert.strictEqual(isSupportedHarnessSchemaVersion(2), false);
+  assert.strictEqual(
+    isDeclarativeJsonObject(buildDeclarativeJsonObject()),
+    true,
+  );
+  assert.strictEqual(
+    isDeclarativeJsonObject(invalidateDeclarativeJsonObject({ bad: () => 1 })),
+    false,
+  );
+  assert.strictEqual(
+    isHarnessSchemaGuardError(buildHarnessSchemaGuardError()),
+    true,
+  );
+  assert.strictEqual(
+    isHarnessSchemaGuardError(
+      invalidateHarnessSchemaGuardError({ message: "" }),
+    ),
+    false,
+  );
+  assert.strictEqual(
+    isPaynlessConfigToolchains(buildPaynlessConfigToolchains()),
+    true,
+  );
+  assert.strictEqual(
+    isPaynlessConfigToolchains(
+      invalidatePaynlessConfigToolchains({ typescript: "invalid" }),
+    ),
+    false,
+  );
+  assert.strictEqual(isPaynlessManifest(buildPaynlessManifest()), true);
+  assert.strictEqual(isPaynlessConfig(buildPaynlessConfig()), true);
+  assert.strictEqual(isPaynlessLock(buildPaynlessLock()), true);
+  assert.strictEqual(isAllowlistGuardConfig(buildAllowlistGuardConfig()), true);
+  assert.strictEqual(
+    isAllowlistGuardConfig(
+      invalidateAllowlistGuardConfig({ schema_version: 2 }),
+    ),
+    false,
+  );
+  assert.strictEqual(
+    isScopePolicyGuardConfig(buildScopePolicyGuardConfig()),
+    true,
+  );
+  assert.strictEqual(
+    isOrchestrateSettingsGuardConfig(buildOrchestrateSettingsGuardConfig()),
+    true,
+  );
+  assert.strictEqual(isParsedGuardConfig(buildParsedGuardConfig()), true);
+}); // re-exported sibling guards, builders, and invalidators work through port entrypoints

@@ -23,6 +23,119 @@ import type {
   PortParseGuardConfigFn,
 } from "./harnessSchemaGuardPort.interface.ts";
 
+export {
+  buildDeclarativeJsonArray,
+  buildDeclarativeJsonObject,
+  buildDeclarativeJsonPrimitive,
+  buildDeclarativeJsonValue,
+  buildHarnessSchemaGuardError,
+  buildVendorIdeJsonExclusionPredicate,
+  buildVendorIdeJsonExclusionPredicateParams,
+  invalidateDeclarativeJsonObject,
+  invalidateHarnessSchemaGuardError,
+  invalidateVendorIdeJsonExclusionPredicateParams,
+} from "../schemaVersionTypes/schemaVersionTypes.mock.ts";
+
+export type {
+  HarnessSchemaGuardErrorCorruptions,
+  HarnessSchemaGuardErrorOverrides,
+  VendorIdeJsonExclusionPredicateParamsCorruptions,
+  VendorIdeJsonExclusionPredicateParamsOverrides,
+} from "../schemaVersionTypes/schemaVersionTypes.mock.ts";
+
+export {
+  buildAllowlistGuardConfig,
+  buildOrchestrateSettingsGuardConfig,
+  buildParsedGuardConfig,
+  buildParseGuardConfigDeps,
+  buildParseGuardConfigErrorReturn,
+  buildParseGuardConfigParams,
+  buildParseGuardConfigPayload,
+  buildParseGuardConfigReturn,
+  buildParseGuardConfigSuccessReturn,
+  buildScopePolicyGuardConfig,
+  generateMalformedGuardConfigJsonSamples,
+  invalidateAllowlistGuardConfig,
+  invalidateOrchestrateSettingsGuardConfig,
+  invalidateParseGuardConfigErrorReturn,
+  invalidateParseGuardConfigParams,
+  invalidateParseGuardConfigPayload,
+  invalidateParseGuardConfigSuccessReturn,
+  invalidateScopePolicyGuardConfig,
+  mockParseGuardConfig,
+} from "../parseGuardConfigs/parseGuardConfigs.mock.ts";
+
+export type {
+  AllowlistGuardConfigCorruptions,
+  AllowlistGuardConfigOverrides,
+  OrchestrateSettingsGuardConfigCorruptions,
+  OrchestrateSettingsGuardConfigOverrides,
+  ParseGuardConfigErrorReturnCorruptions,
+  ParseGuardConfigErrorReturnOverrides,
+  ParseGuardConfigParamsCorruptions,
+  ParseGuardConfigParamsOverrides,
+  ParseGuardConfigPayloadCorruptions,
+  ParseGuardConfigPayloadOverrides,
+  ParseGuardConfigSuccessReturnCorruptions,
+  ParseGuardConfigSuccessReturnOverrides,
+  ScopePolicyGuardConfigCorruptions,
+  ScopePolicyGuardConfigOverrides,
+} from "../parseGuardConfigs/parseGuardConfigs.mock.ts";
+
+export {
+  buildManagedEntryDigestMap,
+  buildParsePaynlessConfigDeps,
+  buildParsePaynlessConfigParams,
+  buildParsePaynlessLockDeps,
+  buildParsePaynlessLockParams,
+  buildParsePaynlessManifestDeps,
+  buildParsePaynlessManifestParams,
+  buildPaynlessConfig,
+  buildPaynlessConfigToolchains,
+  buildPaynlessLock,
+  buildPaynlessManifest,
+  buildRawJsonPayload,
+  buildToolchainCategoryCommandsMap,
+  invalidateManagedEntryDigestMap,
+  invalidateParsePaynlessConfigDeps,
+  invalidateParsePaynlessConfigParams,
+  invalidateParsePaynlessLockDeps,
+  invalidateParsePaynlessLockParams,
+  invalidateParsePaynlessManifestDeps,
+  invalidateParsePaynlessManifestParams,
+  invalidatePaynlessConfig,
+  invalidatePaynlessConfigToolchains,
+  invalidatePaynlessLock,
+  invalidatePaynlessManifest,
+  invalidateRawJsonPayload,
+  invalidateToolchainCategoryCommandsMap,
+  MALFORMED_MANIFEST_AND_LOCK_JSON_SEEDS,
+  mockParsePaynlessConfig,
+  mockParsePaynlessLock,
+  mockParsePaynlessManifest,
+} from "../parseManifestAndLock/parseManifestAndLock.mock.ts";
+
+export type {
+  ManagedEntryDigestMapCorruptions,
+  ManagedEntryDigestMapOverrides,
+  ParsePaynlessLockDepsCorruptions,
+  ParsePaynlessLockDepsOverrides,
+  ParsePaynlessManifestDepsCorruptions,
+  ParsePaynlessManifestDepsOverrides,
+  PaynlessConfigCorruptions,
+  PaynlessConfigOverrides,
+  PaynlessConfigToolchainsCorruptions,
+  PaynlessConfigToolchainsOverrides,
+  PaynlessLockCorruptions,
+  PaynlessLockOverrides,
+  PaynlessManifestCorruptions,
+  PaynlessManifestOverrides,
+  RawJsonPayloadCorruptions,
+  RawJsonPayloadOverrides,
+  ToolchainCategoryCommandsMapCorruptions,
+  ToolchainCategoryCommandsMapOverrides,
+} from "../parseManifestAndLock/parseManifestAndLock.mock.ts";
+
 /** Override type for {@link buildExcludedVendorIdeJsonTarget}. */
 export type ExcludedVendorIdeJsonTargetOverrides =
   Partial<ExcludedVendorIdeJsonTarget>;

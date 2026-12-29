@@ -26,6 +26,61 @@ import type {
   PortParseGuardConfigReturn,
 } from "./harnessSchemaGuardPort.interface.ts";
 
+export {
+  isDeclarativeJsonArray,
+  isDeclarativeJsonObject,
+  isDeclarativeJsonPrimitive,
+  isDeclarativeJsonValue,
+  isExcludedVendorIdeJsonPattern,
+  isHarnessGuardConfigKind,
+  isHarnessOwnedJsonKind,
+  isHarnessSchemaGuardDisposition,
+  isHarnessSchemaGuardError,
+  isHarnessSchemaGuardRefusalDetail,
+  isSupportedHarnessSchemaVersion,
+  isVendorIdeJsonExclusionPredicate,
+  isVendorIdeJsonExclusionPredicateParams,
+} from "../schemaVersionTypes/schemaVersionTypes.guard.ts";
+
+export {
+  isAllowlistConfigKind,
+  isAllowlistGuardConfig,
+  isOrchestrateSettingsConfigKind,
+  isOrchestrateSettingsGuardConfig,
+  isParsedGuardConfig,
+  isParseGuardConfigDeps,
+  isParseGuardConfigErrorReturn,
+  isParseGuardConfigFn,
+  isParseGuardConfigParams,
+  isParseGuardConfigPayload,
+  isParseGuardConfigReturn,
+  isParseGuardConfigSuccessReturn,
+  isScopePolicyConfigKind,
+  isScopePolicyGuardConfig,
+} from "../parseGuardConfigs/parseGuardConfigs.guard.ts";
+
+export {
+  isManagedEntryDigestMap,
+  isParsePaynlessConfigDeps,
+  isParsePaynlessConfigFn,
+  isParsePaynlessConfigParams,
+  isParsePaynlessConfigReturn,
+  isParsePaynlessLockDeps,
+  isParsePaynlessLockFn,
+  isParsePaynlessLockParams,
+  isParsePaynlessLockReturn,
+  isParsePaynlessManifestDeps,
+  isParsePaynlessManifestFn,
+  isParsePaynlessManifestParams,
+  isParsePaynlessManifestReturn,
+  isPaynlessConfig,
+  isPaynlessConfigToolchains,
+  isPaynlessLock,
+  isPaynlessManifest,
+  isRawJsonPayload,
+  isToolchainCategoryCommandsMap,
+} from "../parseManifestAndLock/parseManifestAndLock.guard.ts";
+
 const TARGET_CLASSIFICATION_SET: ReadonlySet<string> = new Set<string>(
   HARNESS_JSON_TARGET_CLASSIFICATIONS,
 );
