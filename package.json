@@ -7,6 +7,7 @@
     "node": ">=22.18.0"
   },
   "workspaces": [
+    "packages/harness-json-schema-guards",
     "packages/path-taxonomy-and-fragment-core",
     "packages/standards-corpus",
     "packages/telemetry-capture"
