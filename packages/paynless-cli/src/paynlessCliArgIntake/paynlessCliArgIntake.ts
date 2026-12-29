@@ -90,3 +90,386 @@
  *   Outcome: returns `Ok(AdmittedCliInvocation)` bound to the wired self-verify
  *   capability identifier and resolved target root.
  */
+
+import { isIntakePaynlessCliArgsPayload } from "./paynlessCliArgIntake.guard.ts";
+import { TARGET_ROOT_FLAG_NAME } from "./paynlessCliArgIntake.interface.ts";
+import type {
+  AdmittedCliInvocation,
+  CliFlagDeclaration,
+  IntakePaynlessCliArgsDeps,
+  IntakePaynlessCliArgsFn,
+  IntakePaynlessCliArgsParams,
+  IntakePaynlessCliArgsReturn,
+  PaynlessCliArgIntakeError,
+  PaynlessCliArgIntakeErrorCode,
+  WiredCliCapabilityDeclaration,
+} from "./paynlessCliArgIntake.interface.ts";
+
+export {
+  CLI_FLAG_VALUE_KINDS,
+  PAYNLESS_CLI_ARG_INTAKE_DISPOSITIONS,
+  PAYNLESS_CLI_ARG_INTAKE_ERROR_CODES,
+  TARGET_ROOT_FLAG_NAME,
+} from "./paynlessCliArgIntake.interface.ts";
+
+export type {
+  AdmittedCliInvocation,
+  CliFlagDeclaration,
+  CliFlagValueKind,
+  IntakePaynlessCliArgsDeps,
+  IntakePaynlessCliArgsErrorReturn,
+  IntakePaynlessCliArgsFn,
+  IntakePaynlessCliArgsParams,
+  IntakePaynlessCliArgsPayload,
+  IntakePaynlessCliArgsReturn,
+  IntakePaynlessCliArgsSuccessReturn,
+  PaynlessCliArgIntakeDisposition,
+  PaynlessCliArgIntakeError,
+  PaynlessCliArgIntakeErrorCode,
+  TargetRootFlagName,
+  WiredCliCapabilityDeclaration,
+} from "./paynlessCliArgIntake.interface.ts";
+
+export {
+  isAdmittedCliInvocation,
+  isCliFlagDeclaration,
+  isCliFlagValueKind,
+  isIntakePaynlessCliArgsDeps,
+  isIntakePaynlessCliArgsParams,
+  isIntakePaynlessCliArgsPayload,
+  isIntakePaynlessCliArgsReturn,
+  isPaynlessCliArgIntakeDisposition,
+  isPaynlessCliArgIntakeError,
+  isPaynlessCliArgIntakeErrorCode,
+  isTargetRootFlagName,
+  isWiredCliCapabilityDeclaration,
+} from "./paynlessCliArgIntake.guard.ts";
+
+/**
+ * Capability declaration value for `verify --self` registered in Milestone M2
+ * (`REQ-M2-CLI-01`, `REQ-M2-CLI-02`, `BRANCH-VERIFY-SELF-INTAKE`).
+ */
+export const SELF_VERIFY_CLI_CAPABILITY_DECLARATION: WiredCliCapabilityDeclaration =
+  {
+    capabilityId: "self-verify",
+    subcommand: "verify",
+    flags: [
+      { name: "--self", valueKind: "boolean", required: true },
+      { name: TARGET_ROOT_FLAG_NAME, valueKind: "string", required: false },
+    ],
+    maxPositionalArgs: 0,
+  };
+
+/**
+ * Milestone M2 wired capability declarations active in the Paynless CLI
+ * composition root (`REQ-M2-CLI-01`, `REQ-M2-CLI-02`).
+ */
+export const M2_WIRED_CLI_CAPABILITY_DECLARATIONS: readonly WiredCliCapabilityDeclaration[] =
+  [SELF_VERIFY_CLI_CAPABILITY_DECLARATION];
+
+interface RefusalContext {
+  readonly subcommand?: string;
+  readonly flag?: string;
+  readonly offendingValue?: string;
+}
+
+function formatRefusalMessage(
+  code: PaynlessCliArgIntakeErrorCode,
+  context: RefusalContext,
+): string {
+  switch (code) {
+    case "malformedArgv":
+      return "CLI argument payload must be an object containing a string-array argv.";
+    case "missingSubcommand":
+      return "CLI invocation is missing a leading subcommand name.";
+    case "unwiredSubcommand":
+      return `CLI subcommand "${context.subcommand ?? ""}" is not wired in this composition root.`;
+    case "unsupportedFlag":
+      return `Flag "${context.flag ?? ""}" is not declared for subcommand "${context.subcommand ?? ""}".`;
+    case "misscopedFlag":
+      return `Flag "${context.flag ?? ""}" is scoped to a different wired subcommand and is refused for "${context.subcommand ?? ""}".`;
+    case "duplicateFlag":
+      return `Flag "${context.flag ?? ""}" may not be repeated for subcommand "${context.subcommand ?? ""}".`;
+    case "missingFlagValue":
+      return `Flag "${context.flag ?? ""}" for subcommand "${context.subcommand ?? ""}" requires a non-blank value.`;
+    case "missingRequiredFlag":
+      return `Required flag "${context.flag ?? ""}" is missing for subcommand "${context.subcommand ?? ""}".`;
+    case "unexpectedPositionalArg":
+      return `Unexpected positional argument "${context.offendingValue ?? ""}" for subcommand "${context.subcommand ?? ""}".`;
+    case "invalidTargetRoot":
+      return `Invalid target root value "${context.offendingValue ?? ""}" failed syntactic path-intake confinement.`;
+  }
+  const exhaustive: never = code;
+  return exhaustive;
+}
+
+function buildRefusal(
+  code: PaynlessCliArgIntakeErrorCode,
+  context: RefusalContext = {},
+): PaynlessCliArgIntakeError {
+  return {
+    disposition: "configurationRefusal",
+    code,
+    message: formatRefusalMessage(code, context),
+    ...(context.subcommand !== undefined
+      ? { subcommand: context.subcommand }
+      : {}),
+    ...(context.flag !== undefined ? { flag: context.flag } : {}),
+    ...(context.offendingValue !== undefined
+      ? { offendingValue: context.offendingValue }
+      : {}),
+  };
+}
+
+function isValidTargetRoot(candidate: string): boolean {
+  if (candidate.trim().length === 0) {
+    return false;
+  }
+  for (let i = 0; i < candidate.length; i += 1) {
+    const charCode = candidate.charCodeAt(i);
+    if (charCode <= 0x1f || charCode === 0x7f) {
+      return false;
+    }
+  }
+  return true;
+}
+
+interface ParsedFlagToken {
+  readonly flagName: string;
+  readonly inlineValue?: string;
+}
+
+function parseFlagToken(token: string): ParsedFlagToken {
+  if (token.startsWith("--")) {
+    const eqIndex = token.indexOf("=");
+    if (eqIndex > 2) {
+      return {
+        flagName: token.slice(0, eqIndex),
+        inlineValue: token.slice(eqIndex + 1),
+      };
+    }
+  }
+  return { flagName: token };
+}
+
+interface FlagConsumptionResult {
+  readonly nextIndex: number;
+  readonly error?: PaynlessCliArgIntakeError;
+}
+
+function consumeDeclaredFlag(
+  flagDecl: CliFlagDeclaration,
+  rawToken: string,
+  inlineValue: string | undefined,
+  argv: readonly string[],
+  currentIndex: number,
+  subcommand: string,
+  booleanFlags: string[],
+  stringFlags: Record<string, string>,
+): FlagConsumptionResult {
+  switch (flagDecl.valueKind) {
+    case "boolean": {
+      if (inlineValue !== undefined) {
+        return {
+          nextIndex: currentIndex,
+          error: buildRefusal("unsupportedFlag", {
+            subcommand,
+            flag: rawToken,
+          }),
+        };
+      }
+      booleanFlags.push(flagDecl.name);
+      return { nextIndex: currentIndex };
+    }
+    case "string": {
+      let resolvedValue: string;
+      let nextIndex = currentIndex;
+      if (inlineValue !== undefined) {
+        resolvedValue = inlineValue;
+      } else {
+        const nextToken = argv[currentIndex + 1];
+        if (nextToken === undefined || nextToken.startsWith("--")) {
+          return {
+            nextIndex: currentIndex,
+            error: buildRefusal("missingFlagValue", {
+              subcommand,
+              flag: flagDecl.name,
+            }),
+          };
+        }
+        resolvedValue = nextToken;
+        nextIndex = currentIndex + 1;
+      }
+      if (flagDecl.name === TARGET_ROOT_FLAG_NAME) {
+        if (!isValidTargetRoot(resolvedValue)) {
+          return {
+            nextIndex,
+            error: buildRefusal("invalidTargetRoot", {
+              subcommand,
+              flag: flagDecl.name,
+              offendingValue: resolvedValue,
+            }),
+          };
+        }
+      } else if (resolvedValue.trim().length === 0) {
+        return {
+          nextIndex,
+          error: buildRefusal("missingFlagValue", {
+            subcommand,
+            flag: flagDecl.name,
+          }),
+        };
+      }
+      stringFlags[flagDecl.name] = resolvedValue;
+      return { nextIndex };
+    }
+  }
+  const exhaustive: never = flagDecl.valueKind;
+  return exhaustive;
+}
+
+/**
+ * Pure, fail-closed CLI argument intake and per-subcommand flag scoping over
+ * whatever subcommand capabilities are wired into the composition root
+ * (`REQ-M2-CLI-01`, `REQ-M2-CLI-02`).
+ *
+ * @example
+ * // Covers: REQ-M2-CLI-01, REQ-M2-CLI-02, BRANCH-VERIFY-SELF-INTAKE
+ * const result = intakePaynlessCliArgs(
+ *   {},
+ *   {
+ *     wiredCapabilities: M2_WIRED_CLI_CAPABILITY_DECLARATIONS,
+ *     defaultTargetRoot: "/workspace/paynless",
+ *   },
+ *   { argv: ["verify", "--self"] },
+ * );
+ */
+export const intakePaynlessCliArgs: IntakePaynlessCliArgsFn = (
+  _deps: IntakePaynlessCliArgsDeps,
+  params: IntakePaynlessCliArgsParams,
+  payload: unknown,
+): IntakePaynlessCliArgsReturn => {
+  if (!isIntakePaynlessCliArgsPayload(payload)) {
+    return buildRefusal("malformedArgv");
+  }
+
+  const { argv } = payload;
+  const leadingToken = argv[0];
+  if (
+    leadingToken === undefined ||
+    leadingToken.trim().length === 0 ||
+    leadingToken.startsWith("-")
+  ) {
+    return buildRefusal("missingSubcommand");
+  }
+
+  const matched = params.wiredCapabilities.find(
+    (capability) => capability.subcommand === leadingToken,
+  );
+  if (matched === undefined) {
+    return buildRefusal("unwiredSubcommand", { subcommand: leadingToken });
+  }
+
+  const declaredFlags = new Map<string, CliFlagDeclaration>();
+  for (const flag of matched.flags) {
+    declaredFlags.set(flag.name, flag);
+  }
+
+  const otherCapabilityFlags = new Set<string>();
+  for (const capability of params.wiredCapabilities) {
+    if (capability.capabilityId === matched.capabilityId) {
+      continue;
+    }
+    for (const flag of capability.flags) {
+      otherCapabilityFlags.add(flag.name);
+    }
+  }
+
+  const seenFlags = new Set<string>();
+  const booleanFlags: string[] = [];
+  const stringFlags: Record<string, string> = {};
+  const positionalArgs: string[] = [];
+  let afterDoubleDash = false;
+
+  for (let i = 1; i < argv.length; i += 1) {
+    const token = argv[i];
+    if (token === undefined) {
+      continue;
+    }
+    if (!afterDoubleDash && token === "--") {
+      afterDoubleDash = true;
+      continue;
+    }
+    if (!afterDoubleDash && token.startsWith("-")) {
+      const parsed = parseFlagToken(token);
+      const flagDecl = declaredFlags.get(parsed.flagName);
+      if (flagDecl === undefined) {
+        const refusalCode: PaynlessCliArgIntakeErrorCode =
+          otherCapabilityFlags.has(parsed.flagName)
+            ? "misscopedFlag"
+            : "unsupportedFlag";
+        return buildRefusal(refusalCode, {
+          subcommand: matched.subcommand,
+          flag: parsed.flagName,
+        });
+      }
+      if (seenFlags.has(flagDecl.name)) {
+        return buildRefusal("duplicateFlag", {
+          subcommand: matched.subcommand,
+          flag: flagDecl.name,
+        });
+      }
+      const consumed = consumeDeclaredFlag(
+        flagDecl,
+        token,
+        parsed.inlineValue,
+        argv,
+        i,
+        matched.subcommand,
+        booleanFlags,
+        stringFlags,
+      );
+      if (consumed.error !== undefined) {
+        return consumed.error;
+      }
+      seenFlags.add(flagDecl.name);
+      i = consumed.nextIndex;
+    } else {
+      if (positionalArgs.length >= matched.maxPositionalArgs) {
+        return buildRefusal("unexpectedPositionalArg", {
+          subcommand: matched.subcommand,
+          offendingValue: token,
+        });
+      }
+      positionalArgs.push(token);
+    }
+  }
+
+  for (const flag of matched.flags) {
+    if (flag.required && !seenFlags.has(flag.name)) {
+      return buildRefusal("missingRequiredFlag", {
+        subcommand: matched.subcommand,
+        flag: flag.name,
+      });
+    }
+  }
+
+  const resolvedTargetRoot =
+    stringFlags[TARGET_ROOT_FLAG_NAME] ?? params.defaultTargetRoot;
+  if (!isValidTargetRoot(resolvedTargetRoot)) {
+    return buildRefusal("invalidTargetRoot", {
+      subcommand: matched.subcommand,
+      offendingValue: resolvedTargetRoot,
+    });
+  }
+
+  const invocation: AdmittedCliInvocation = {
+    capabilityId: matched.capabilityId,
+    subcommand: matched.subcommand,
+    targetRoot: resolvedTargetRoot,
+    booleanFlags: [...booleanFlags].sort(),
+    stringFlags,
+    positionalArgs,
+  };
+  return invocation;
+};
