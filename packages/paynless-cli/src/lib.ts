@@ -24,6 +24,6 @@
  * Exposes flat node folders strictly through explicit `package.json` subpath
  * exports with zero barrel re-exports:
  * - `paynlessCliArgIntake` (package-internal, omitted from `exports`)
- * - `paynlessCliMainWiring` (planned: `./paynless-cli-main-wiring`)
+ * - `paynlessCliMainWiring` (exported: `./paynless-cli-main-wiring`)
  * - `story02E2eAcceptance` (e2e story test, excluded from package unit test run)
  */

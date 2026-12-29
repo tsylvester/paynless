@@ -20,5 +20,7 @@
   "devDependencies": {
     "@paynless/telemetry-capture": "0.1.0"
   },
-  "exports": {}
+  "exports": {
+    "./paynless-cli-main-wiring": "./src/paynlessCliMainWiring/paynlessCliMainWiring.ts"
+  }
 }
