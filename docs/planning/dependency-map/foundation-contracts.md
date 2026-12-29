@@ -1,6 +1,7 @@
 # Subgroup: `foundation-contracts`
 
-**Source — `docs/planning/concept.md` (`STORY-02`, `ITEM-01`–`ITEM-07`, `LIMIT-01`–`LIMIT-04`), `docs/planning/system-architecture.md` (“Architecture,” “Components,” “Data Flows,” “Interfaces”), `docs/planning/technical-requirements.md` (“Subsystems,” “Database Schemas,” “Components”), `docs/planning/technical-requirements/M1.md` (`REQ-M1-STD-*`, `REQ-M1-TAX-*`, `REQ-M1-DIG-*`, `REQ-M1-SCH-*`, `REQ-M1-TEL-*`, `REQ-M1-FS-*`), `docs/planning/master-plan.md` (“Components,” “Component Mapping”), `docs/planning/milestones.md` (“Components,” “Component Details”), `docs/agents/standards/planning/planning-documents/dependency-map.md`, `docs/agents/standards/structure/boundaries/placement.md`, `docs/agents/standards/testing/tests/telemetry-capture.md`, and `docs/agents/standards/best-practices.md` (`ports-and-adapters`, `correctness`, `failure/fail-closed`, `resources-and-lifecycle/deterministic-core`, `evolution/versioned-formats`):**
+**Source (planning) — `docs/planning/concept.md` (`STORY-02`, `STORY-04`, `ITEM-01`–`ITEM-07`, `LIMIT-01`–`LIMIT-04`), `docs/planning/system-architecture.md` (“Architecture,” “Components,” “Data Flows,” “Interfaces”), `docs/planning/technical-requirements.md` (“Subsystems,” “Database Schemas,” “Components”), `docs/planning/technical-requirements/M1.md` (`REQ-M1-STD-*`, `REQ-M1-TAX-*`, `REQ-M1-DIG-*`, `REQ-M1-SCH-*`, `REQ-M1-TEL-*`, `REQ-M1-FS-*`), `docs/planning/technical-requirements/M3.md` (`REQ-M3-GM-*`), `docs/planning/master-plan.md`, and `docs/planning/milestones.md`.**
+**Source (standards) — `docs/agents/standards/planning/planning-documents/dependency-map.md`, `docs/agents/standards/structure/boundaries/placement.md`, `docs/agents/standards/testing/tests/telemetry-capture.md`, and `docs/agents/standards/best-practices.md` (`ports-and-adapters`, `correctness`, `failure/fail-closed`, `resources-and-lifecycle/deterministic-core`, `evolution/versioned-formats`).**
 
 `foundation-contracts` is the Rank-1 foundational dependency group of `Paynless`. It holds the scoped Class A standards corpus amendments (`ITEM-04`, `LIMIT-03`), the pure deterministic four-class path taxonomy, LF-normalized SHA-256 digest / `.gitignore` block splicer, and `"schema_version": 1` declarative JSON validation contracts (`ITEM-01`–`ITEM-03`, `ITEM-05`, `ITEM-07`, `LIMIT-01`, `LIMIT-04`), and the repo-owned process-boundary port interfaces with deterministic `node --test` port substitutes (`LIMIT-02`, `ports-and-adapters`). It depends on no upstream subgroup; `EXISTING-01` (`existing` fact) is preserved baseline context only.
 
@@ -23,12 +24,15 @@
 | `process-boundary-ports` (`filesystem-boundary-port`) | `@paynless/filesystem-boundary-port` (`family`) | `@paynless/filesystem-boundary-port/filesystem-types` (`packages/filesystem-boundary-port/src/filesystemTypes`) | None | None | None (boundary types, `"chmodReadonly": false` default, & typed failure dispositions) | `REQ-M1-FS-01`, `REQ-M1-FS-02` |
 | `process-boundary-ports` (`filesystem-boundary-port`) | `@paynless/filesystem-boundary-port` (`family`) | `@paynless/filesystem-boundary-port/filesystem-port` (`packages/filesystem-boundary-port/src/filesystemPort`) | `@paynless/filesystem-boundary-port/filesystem-types`, `@paynless/path-taxonomy-and-fragment-core/path-class-types` | `PathTaxonomyPort` | `FilesystemPort` (consumed by `@paynless/node-filesystem-adapter`, `guard-and-overlay-loaders`, `spec-guard-linter`, `harness-lifecycle-cli`, `release-packaging-and-conformance`) | `REQ-M1-FS-01`, `REQ-M1-FS-02`, `REQ-M1-FS-03` |
 | `process-boundary-ports` (`filesystem-boundary-port`) | `@paynless/filesystem-boundary-port` (`family`) | `@paynless/filesystem-boundary-port/filesystem-port-substitute` (`packages/filesystem-boundary-port/src/filesystemPortSubstitute`) | `@paynless/filesystem-boundary-port/filesystem-types`, `@paynless/filesystem-boundary-port/filesystem-port` | None | None (`/test-support`: stateful in-memory `FilesystemPort` substitute & reusable `node --test` `runFilesystemPortContractSuite` contract runner) | `REQ-M1-FS-04` |
+| `process-boundary-ports` (`git-metadata-boundary-port`, `M3`) | `@paynless/git-metadata-boundary-port` (`family`) | `@paynless/git-metadata-boundary-port/git-metadata-types` (`packages/git-metadata-boundary-port/src/gitMetadataTypes`) | None | None | None (leaf worktree/commit/tag types, bounded query settings, & typed failure dispositions) | `REQ-M3-GM-01`, `REQ-M3-GM-02` |
+| `process-boundary-ports` (`git-metadata-boundary-port`, `M3`) | `@paynless/git-metadata-boundary-port` (`family`) | `@paynless/git-metadata-boundary-port/git-metadata-port` (`packages/git-metadata-boundary-port/src/gitMetadataPort`) | `@paynless/git-metadata-boundary-port/git-metadata-types`, `@paynless/path-taxonomy-and-fragment-core/path-class-types` | `PathTaxonomyPort` | `GitMetadataPort` (consumed by `@paynless/node-git-metadata-adapter`, `spec-guard-linter`, `harness-lifecycle-cli`, `release-packaging-and-conformance`) | `REQ-M3-GM-01`, `REQ-M3-GM-02`, `REQ-M3-GM-03` |
+| `process-boundary-ports` (`git-metadata-boundary-port`, `M3`) | `@paynless/git-metadata-boundary-port` (`family`) | `@paynless/git-metadata-boundary-port/git-metadata-port-substitute` (`packages/git-metadata-boundary-port/src/gitMetadataPortSubstitute`) | `@paynless/git-metadata-boundary-port/git-metadata-types`, `@paynless/git-metadata-boundary-port/git-metadata-port` | None | None (`/test-support`: stateful in-memory `GitMetadataPort` substitute & reusable `node --test` `runGitMetadataPortContractSuite` contract runner) | `REQ-M3-GM-04` |
 
 ## Clusters (Unrefined Remainder)
 
 | Cluster | Scope Summary | `Import:` Ports | `Export:` Ports | Matched Downstream Consumers |
 | --- | --- | --- | --- | --- |
-| `process-boundary-ports` (remaining packages: `git-metadata-boundary-port`, `tarball-archive-boundary-port`) | Repo-owned pure port interfaces and stateful `node --test` port substitutes for Git metadata (`GitMetadataPort`) and declarative `.tgz` archives (`TarballArchivePort`) respecting declarative archive bounds (`LIMIT-01`). (`telemetry-capture` and `filesystem-boundary-port` refined above.) | `PathTaxonomyPort` (from `@paynless/path-taxonomy-and-fragment-core`) | `GitMetadataPort`, `TarballArchivePort` | `os-boundary-adapters`; `spec-guard-linter`; `harness-lifecycle-cli`; `release-packaging-and-conformance` |
+| `process-boundary-ports` (remaining package: `tarball-archive-boundary-port`) | Repo-owned pure port interface and stateful `node --test` port substitute for declarative `.tgz` archives (`TarballArchivePort`) respecting declarative archive bounds (`LIMIT-01`). (`telemetry-capture`, `filesystem-boundary-port`, and `git-metadata-boundary-port` refined above.) | `PathTaxonomyPort` (from `@paynless/path-taxonomy-and-fragment-core`) | `TarballArchivePort` | `os-boundary-adapters`; `harness-lifecycle-cli`; `release-packaging-and-conformance` |
 
 ### Cluster Contract Details
 
@@ -36,10 +40,11 @@
   - Amends `docs/agents/standards/families/further-family.md`, `docs/agents/standards/code/composition/type-parameters.md`, `docs/agents/standards/structure/boundaries/placement.md` (9th bullet `Layer boundary`), and `docs/agents/standards/structure/boundaries.md` (`## Precedence`), while preserving every `LIMIT-03` invariant on top of `EXISTING-01` (`existing` fact), and exports `StandardsCorpusPort`.
 - **`taxonomy-and-schema-contracts` (`@paynless/path-taxonomy-and-fragment-core` + `@paynless/harness-json-schema-guards`, refined — `REQ-M1-TAX-01`–`REQ-M1-TAX-05`, `REQ-M1-DIG-01`–`REQ-M1-DIG-02`, `REQ-M1-SCH-01`–`REQ-M1-SCH-06`):**
   - Exports `PathTaxonomyPort` (mutually exclusive four-class classifier with Class C `.paynless.json`-only exception predicate and Class D `*site*` / `apps/paynless-site/**` exclusion), `DigestAndFragmentPort` (LF SHA-256 and `.gitignore` managed-block splicer), and `HarnessSchemaGuardPort` (`"schema_version": 1` fail-closed narrowing strictly on the 8 enumerated `ITEM-05` files, excluding vendor IDE JSON).
-- **`process-boundary-ports` (`@paynless/telemetry-capture` refined — `REQ-M1-TEL-01`; `@paynless/filesystem-boundary-port` refined — `REQ-M1-FS-01`–`REQ-M1-FS-04`; `git-metadata-boundary-port` and `tarball-archive-boundary-port` unrefined):**
+- **`process-boundary-ports` (`@paynless/telemetry-capture` refined — `REQ-M1-TEL-01`; `@paynless/filesystem-boundary-port` refined — `REQ-M1-FS-01`–`REQ-M1-FS-04`; `@paynless/git-metadata-boundary-port` refined in `M3` — `REQ-M3-GM-01`–`REQ-M3-GM-04`; `tarball-archive-boundary-port` unrefined):**
   - `@paynless/telemetry-capture` (`test-support`, zero workspace dependencies) owns `InMemoryTelemetryCapture`, `AdapterTelemetryObserver`, and timestamped adapter telemetry span/event types strictly behind `/telemetry-capture/test-support`, consumed only via `devDependencies` or `/test-support` (never by production code).
   - `FilesystemPort` carries `"chmodReadonly": false` default (`LIMIT-02`, `OPTION-04(A)`), target-root confinement, bounded I/O, stateful in-memory `node --test` substitute, and `runFilesystemPortContractSuite` behind `/filesystem-port-substitute/test-support`, with zero shared telemetry ownership.
-  - Unrefined `GitMetadataPort` (worktree dirty checks and `spec/<spec-id>/vMAJOR.MINOR.PATCH` / release tag lookups) and `TarballArchivePort` (declarative `.tgz` unpack/pack per `LIMIT-01`) remain unrefined.
+  - `GitMetadataPort` (`@paynless/git-metadata-boundary-port`, `M3`) defines target-root-confined, bounded, read-only Git worktree-cleanliness and `HEAD`/`spec/<spec-id>/vMAJOR.MINOR.PATCH` release-tag queries with fail-closed typed dispositions (`git-unavailable`, `not-a-git-repo`, `timeout`, `output-bound-exceeded`), paired with a stateful in-memory `node --test` substitute and `runGitMetadataPortContractSuite` behind `/git-metadata-port-substitute/test-support`.
+  - Unrefined `TarballArchivePort` (declarative `.tgz` unpack/pack per `LIMIT-01`) remains unrefined for `M4`.
 
 ## Cluster & Source-Unit Dependency Graph
 
@@ -50,7 +55,8 @@ flowchart TD
   hjsg["@paynless/harness-json-schema-guards (Exports: HarnessSchemaGuardPort)"]
   tc["@paynless/telemetry-capture (test-support; zero workspace deps, /test-support only)"]
   fbp["@paynless/filesystem-boundary-port (Exports: FilesystemPort)"]
-  pbp_rem["process-boundary-ports [unrefined: git, tarball] (Exports: GitMetadataPort, TarballArchivePort)"]
+  gmbp["@paynless/git-metadata-boundary-port (Exports: GitMetadataPort)"]
+  pbp_rem["process-boundary-ports [unrefined: tarball] (Exports: TarballArchivePort)"]
   out_os["Downstream: os-boundary-adapters"]
   out_gol["Downstream: guard-and-overlay-loaders"]
   out_sgl["Downstream: spec-guard-linter"]
@@ -59,8 +65,10 @@ flowchart TD
 
   ptfc -->|"PathTaxonomyPort"| hjsg
   ptfc -->|"PathTaxonomyPort"| fbp
+  ptfc -->|"PathTaxonomyPort"| gmbp
   ptfc -->|"PathTaxonomyPort"| pbp_rem
   tc -.->|"devDependencies / test-support"| out_os
+  tc -.->|"devDependencies / test-support"| out_sgl
 
   sc -->|"StandardsCorpusPort"| out_cli
   sc -->|"StandardsCorpusPort"| out_rel
@@ -76,10 +84,13 @@ flowchart TD
   fbp -->|"FilesystemPort"| out_sgl
   fbp -->|"FilesystemPort"| out_cli
   fbp -->|"FilesystemPort"| out_rel
-  pbp_rem -->|"GitMetadataPort, TarballArchivePort"| out_os
-  pbp_rem -->|"GitMetadataPort"| out_sgl
-  pbp_rem -->|"GitMetadataPort, TarballArchivePort"| out_cli
-  pbp_rem -->|"GitMetadataPort, TarballArchivePort"| out_rel
+  gmbp -->|"GitMetadataPort"| out_os
+  gmbp -->|"GitMetadataPort"| out_sgl
+  gmbp -->|"GitMetadataPort"| out_cli
+  gmbp -->|"GitMetadataPort"| out_rel
+  pbp_rem -->|"TarballArchivePort"| out_os
+  pbp_rem -->|"TarballArchivePort"| out_cli
+  pbp_rem -->|"TarballArchivePort"| out_rel
 ```
 
 ## Threshold Splits
@@ -88,4 +99,4 @@ flowchart TD
 
 - **`standards-corpus-amendments` (refined):** Refined into flat node folders `corpusManifest` and `standardsCorpusPort` under `@paynless/standards-corpus`. Splits further into separate family/type-parameter vs. layer-boundary declaration folders only if `corpusManifest` exceeds 600 lines (`file-length.md`).
 - **`taxonomy-and-schema-contracts` (split applied):** Split into `@paynless/path-taxonomy-and-fragment-core` (`PathTaxonomyPort`, `DigestAndFragmentPort`) and `@paynless/harness-json-schema-guards` (`HarnessSchemaGuardPort`, depending on `PathTaxonomyPort`), each decomposed into flat single-function node folders.
-- **`process-boundary-ports` (partial split applied):** Shared telemetry capture is extracted into zero-workspace-dependency `test-support` package `@paynless/telemetry-capture` (`/telemetry-capture/test-support` only), and `filesystem-boundary-port` is refined into `@paynless/filesystem-boundary-port` (`FilesystemPort` + substitute + `runFilesystemPortContractSuite`). The remaining cluster splits into `git-metadata-boundary-port` (`GitMetadataPort` + substitute) and `tarball-archive-boundary-port` (`TarballArchivePort` + substitute) when refined.
+- **`process-boundary-ports` (partial split applied):** Shared telemetry capture is extracted into zero-workspace-dependency `test-support` package `@paynless/telemetry-capture` (`/telemetry-capture/test-support` only); `filesystem-boundary-port` is refined into `@paynless/filesystem-boundary-port` (`FilesystemPort` + substitute + `runFilesystemPortContractSuite`); and `git-metadata-boundary-port` is refined in `M3` into `@paynless/git-metadata-boundary-port` (`GitMetadataPort` + substitute + `runGitMetadataPortContractSuite`). The remaining cluster splits into `tarball-archive-boundary-port` (`TarballArchivePort` + substitute) when refined in `M4`.
