@@ -1,0 +1,27 @@
+{
+  "name": "@paynless/dist-package-stager",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Composition-root package staging the allowlist-filtered @paynless/harness@0.1.0 release tree in isolated dist/package, emitting self-contained zero-node_modules ESM via node:module stripTypeScriptTypes, declarative paynless-manifest.json, paynless-harness-v0.1.0.tgz, and SHA256SUMS via StagedReleasePackagePort.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "dependencies": {
+    "@paynless/filesystem-boundary-port": "0.1.0",
+    "@paynless/harness-json-schema-guards": "0.1.0",
+    "@paynless/node-filesystem-adapter": "0.1.0",
+    "@paynless/node-tarball-archive-adapter": "0.1.0",
+    "@paynless/overlay-merge-core": "0.1.0",
+    "@paynless/path-taxonomy-and-fragment-core": "0.1.0",
+    "@paynless/paynless-cli": "0.1.0",
+    "@paynless/spec-guard-cli-entrypoint": "0.1.0",
+    "@paynless/standards-corpus": "0.1.0",
+    "@paynless/tarball-archive-boundary-port": "0.1.0"
+  },
+  "devDependencies": {
+    "@paynless/telemetry-capture": "0.1.0"
+  },
+  "exports": {}
+}
