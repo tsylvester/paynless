@@ -152,6 +152,16 @@ export function buildPathTaxonomyPort(
   return overrides ? { ...base, ...overrides } : base;
 }
 
+export type PathTaxonomyPortCorruptions = {
+  [K in keyof PathTaxonomyPort]?: unknown;
+};
+
+export function invalidatePathTaxonomyPort(
+  corruptions: PathTaxonomyPortCorruptions,
+): unknown {
+  return { ...buildPathTaxonomyPort(), ...corruptions };
+}
+
 /**
  * Deterministic malformed and adversarial path payloads for fuzzing and negative testing.
  */

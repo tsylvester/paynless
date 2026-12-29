@@ -10,6 +10,7 @@ import {
   isPathTaxonomyError,
   isPathTaxonomyErrorDisposition,
   isPathTaxonomyErrorKind,
+  isPathTaxonomyPort,
   isPathTaxonomyRefusalReason,
   isPaynlessConfigExceptionResult,
   isRepoPathPayload,
@@ -23,11 +24,13 @@ import {
   buildClassifyRepoPathParams,
   buildDedicatedClassADirResult,
   buildPathTaxonomyError,
+  buildPathTaxonomyPort,
   buildPaynlessConfigExceptionResult,
   buildRepoPathPayload,
   invalidateClassifyRepoPathParams,
   invalidateDedicatedClassADirResult,
   invalidatePathTaxonomyError,
+  invalidatePathTaxonomyPort,
   invalidatePaynlessConfigExceptionResult,
   invalidateRepoPathPayload,
 } from "./classifyRepoPath.mock.ts";
@@ -500,3 +503,75 @@ test("isIsPaynlessConfigClassCExceptionReturn accepts both union arms and reject
     false,
   );
 }); // isIsPaynlessConfigClassCExceptionReturn accepts both union arms and rejects invalid values
+
+/**
+ * Covers: REQ-M1-TAX-05
+ * Contract: case 1 — isPathTaxonomyPort accepts the builder's valid default.
+ */
+test("isPathTaxonomyPort accepts the valid default", () => {
+  assert.equal(isPathTaxonomyPort(buildPathTaxonomyPort()), true);
+}); // isPathTaxonomyPort accepts the valid default
+
+/**
+ * Covers: REQ-M1-TAX-05
+ * Contract: case 2 — isPathTaxonomyPort accepts valid overrides.
+ */
+test("isPathTaxonomyPort accepts valid overrides", () => {
+  const overridden = buildPathTaxonomyPort({
+    classifyRepoPath: () => buildClassAClassification(),
+  });
+  assert.equal(isPathTaxonomyPort(overridden), true);
+}); // isPathTaxonomyPort accepts valid overrides
+
+/**
+ * Covers: REQ-M1-TAX-05
+ * Contract: case 3 — isPathTaxonomyPort rejects null, undefined, primitives, and arrays.
+ */
+test("isPathTaxonomyPort rejects non-objects", () => {
+  for (const value of [null, undefined, 7, "x", true, []]) {
+    assert.equal(isPathTaxonomyPort(value), false);
+  }
+}); // isPathTaxonomyPort rejects non-objects
+
+/**
+ * Covers: REQ-M1-TAX-05
+ * Contract: case 4 — isPathTaxonomyPort rejects each corrupted method property.
+ */
+test("isPathTaxonomyPort rejects each corrupted property", () => {
+  assert.equal(
+    isPathTaxonomyPort(invalidatePathTaxonomyPort({ classifyRepoPath: null })),
+    false,
+  );
+  assert.equal(
+    isPathTaxonomyPort(
+      invalidatePathTaxonomyPort({ isDedicatedClassADir: "fn" }),
+    ),
+    false,
+  );
+  assert.equal(
+    isPathTaxonomyPort(
+      invalidatePathTaxonomyPort({ isPaynlessConfigClassCException: 42 }),
+    ),
+    false,
+  );
+}); // isPathTaxonomyPort rejects each corrupted property
+
+/**
+ * Covers: REQ-M1-TAX-05
+ * Contract: case 5 — isPathTaxonomyPort rejects each omitted required property.
+ */
+test("isPathTaxonomyPort rejects each omitted required property", () => {
+  const { classifyRepoPath: _c, ...missingClassify } = buildPathTaxonomyPort();
+  assert.equal(typeof _c, "function");
+  assert.equal(isPathTaxonomyPort(missingClassify), false);
+
+  const { isDedicatedClassADir: _d, ...missingDedicated } =
+    buildPathTaxonomyPort();
+  assert.equal(typeof _d, "function");
+  assert.equal(isPathTaxonomyPort(missingDedicated), false);
+
+  const { isPaynlessConfigClassCException: _e, ...missingException } =
+    buildPathTaxonomyPort();
+  assert.equal(typeof _e, "function");
+  assert.equal(isPathTaxonomyPort(missingException), false);
+}); // isPathTaxonomyPort rejects each omitted required property

@@ -232,6 +232,7 @@ export {
   isPathTaxonomyError,
   isPathTaxonomyErrorDisposition,
   isPathTaxonomyErrorKind,
+  isPathTaxonomyPort,
   isPathTaxonomyRefusalReason,
   isPaynlessConfigExceptionResult,
   isRepoPathPayload,
@@ -271,28 +272,11 @@ export type {
 
 const WINDOWS_DRIVE_PREFIX = /^[a-zA-Z]:/;
 
-const UNCONDITIONAL_CLASS_D_EXACT: ReadonlySet<string> = new Set([
-  ".agent/drop-in/report.json",
-  "test.log",
-]);
-
 const UNCONDITIONAL_CLASS_D_PREFIXES: readonly string[] = [
   ".agent/nextest-measure/target",
   ".agent/drop-in/incoming",
   "target",
   "node_modules",
-];
-
-const STAGING_CLASS_D_EXACT: ReadonlySet<string> = new Set(["README.md"]);
-
-const STAGING_CLASS_D_PREFIXES: readonly string[] = [
-  "docs/planning",
-  "docs/research",
-  "docs/owner-queue",
-  "docs/background",
-  ".agent/handoffs",
-  ".agent/worktrees",
-  "apps/paynless-site",
 ];
 
 const CLASS_B_SEED_ONCE_EXACT: ReadonlySet<string> = new Set([
@@ -346,12 +330,16 @@ const CLASS_A_EXACT: ReadonlySet<string> = new Set([
   ".vscode/terminal-guard.README.md",
 ]);
 
-const CLASS_A_PREFIXES: readonly string[] = [
+const DEDICATED_CLASS_A_PREFIXES: readonly string[] = [
   "docs/agents",
   "docs/templates",
-  ".github/skills",
   ".cursor/commands",
   ".cursor/rules",
+  ".github/skills",
+];
+
+const CLASS_A_PREFIXES: readonly string[] = [
+  ...DEDICATED_CLASS_A_PREFIXES,
   ".cursor/scope-guard",
   ".cursor/terminal-guard",
   ".claude/agents",
@@ -367,14 +355,6 @@ const CLASS_A_PREFIXES: readonly string[] = [
   ".windsurf/rules",
 ];
 
-const DEDICATED_CLASS_A_PREFIXES: readonly string[] = [
-  "docs/agents",
-  "docs/templates",
-  ".cursor/commands",
-  ".cursor/rules",
-  ".github/skills",
-];
-
 function createTaxonomyError(
   reason: PathTaxonomyRefusalReason,
   detail: string,
@@ -387,22 +367,18 @@ function createTaxonomyError(
   };
 }
 
-function matchesDirPrefix(normalizedPath: string, prefix: string): boolean {
-  return normalizedPath === prefix || normalizedPath.startsWith(`${prefix}/`);
-}
-
 function matchesAnyPrefix(
   normalizedPath: string,
   prefixes: readonly string[],
 ): boolean {
-  return prefixes.some((prefix) => matchesDirPrefix(normalizedPath, prefix));
+  return prefixes.some(
+    (prefix) =>
+      normalizedPath === prefix || normalizedPath.startsWith(`${prefix}/`),
+  );
 }
 
 function isForbiddenSitePath(normalizedPath: string): boolean {
-  return (
-    matchesDirPrefix(normalizedPath, "apps/paynless-site") ||
-    normalizedPath.toLowerCase().includes("site")
-  );
+  return normalizedPath.toLowerCase().includes("site");
 }
 
 function normalizeRepoRelativePath(
@@ -440,20 +416,35 @@ function normalizeRepoRelativePath(
     : { normalizedPath: cleanSegments.join("/") };
 }
 
-function isUnconditionalClassD(normalizedPath: string): boolean {
-  return (
-    UNCONDITIONAL_CLASS_D_EXACT.has(normalizedPath) ||
+function isClassDPath(
+  normalizedPath: string,
+  evaluationContext: ClassifyRepoPathParams["evaluationContext"],
+): boolean {
+  if (
+    normalizedPath === ".agent/drop-in/report.json" ||
     normalizedPath.endsWith(".log") ||
     matchesAnyPrefix(normalizedPath, UNCONDITIONAL_CLASS_D_PREFIXES)
+  ) {
+    return true;
+  }
+  return (
+    evaluationContext === "paynless-staging" &&
+    (normalizedPath === "README.md" ||
+      matchesAnyPrefix(normalizedPath, CONSUMER_CLASS_C_PREFIXES) ||
+      isForbiddenSitePath(normalizedPath))
   );
 }
 
-function isStagingInternalClassD(normalizedPath: string): boolean {
-  return (
-    STAGING_CLASS_D_EXACT.has(normalizedPath) ||
-    matchesAnyPrefix(normalizedPath, STAGING_CLASS_D_PREFIXES) ||
-    isForbiddenSitePath(normalizedPath)
-  );
+function getClassBStrategy(
+  normalizedPath: string,
+): "managed-block" | "layered-baseline" | "seed-once" | undefined {
+  if (normalizedPath === ".gitignore") {
+    return "managed-block";
+  }
+  if (normalizedPath === ".claude/settings.json") {
+    return "layered-baseline";
+  }
+  return CLASS_B_SEED_ONCE_EXACT.has(normalizedPath) ? "seed-once" : undefined;
 }
 
 function isClassCLocalOrProtected(
@@ -467,13 +458,6 @@ function isClassCLocalOrProtected(
     matchesAnyPrefix(normalizedPath, CLASS_C_ENUMERATED_PREFIXES) ||
     (evaluationContext === "consumer-repo" &&
       matchesAnyPrefix(normalizedPath, CONSUMER_CLASS_C_PREFIXES))
-  );
-}
-
-function isClassAManagedShared(normalizedPath: string): boolean {
-  return (
-    CLASS_A_EXACT.has(normalizedPath) ||
-    matchesAnyPrefix(normalizedPath, CLASS_A_PREFIXES)
   );
 }
 
@@ -496,11 +480,7 @@ export const classifyRepoPath: ClassifyRepoPathFn = (
   const { normalizedPath } = normalized;
   const { evaluationContext } = params;
 
-  if (
-    isUnconditionalClassD(normalizedPath) ||
-    (evaluationContext === "paynless-staging" &&
-      isStagingInternalClassD(normalizedPath))
-  ) {
+  if (isClassDPath(normalizedPath, evaluationContext)) {
     return {
       pathClass: "class-d",
       normalizedPath,
@@ -508,47 +488,30 @@ export const classifyRepoPath: ClassifyRepoPathFn = (
       isForbiddenSitePath: isForbiddenSitePath(normalizedPath),
     };
   }
-  if (normalizedPath === ".gitignore") {
+  const classBStrategy = getClassBStrategy(normalizedPath);
+  if (classBStrategy !== undefined) {
     return {
       pathClass: "class-b",
       normalizedPath,
       evaluationContext,
-      strategy: "managed-block",
+      strategy: classBStrategy,
     };
   }
-  if (normalizedPath === ".claude/settings.json") {
-    return {
-      pathClass: "class-b",
-      normalizedPath,
-      evaluationContext,
-      strategy: "layered-baseline",
-    };
-  }
-  if (CLASS_B_SEED_ONCE_EXACT.has(normalizedPath)) {
-    return {
-      pathClass: "class-b",
-      normalizedPath,
-      evaluationContext,
-      strategy: "seed-once",
-    };
-  }
-  if (normalizedPath === ".paynless.json") {
+  if (
+    normalizedPath === ".paynless.json" ||
+    isClassCLocalOrProtected(normalizedPath, evaluationContext)
+  ) {
     return {
       pathClass: "class-c",
       normalizedPath,
       evaluationContext,
-      isPaynlessConfigException: true,
+      isPaynlessConfigException: normalizedPath === ".paynless.json",
     };
   }
-  if (isClassCLocalOrProtected(normalizedPath, evaluationContext)) {
-    return {
-      pathClass: "class-c",
-      normalizedPath,
-      evaluationContext,
-      isPaynlessConfigException: false,
-    };
-  }
-  if (isClassAManagedShared(normalizedPath)) {
+  if (
+    CLASS_A_EXACT.has(normalizedPath) ||
+    matchesAnyPrefix(normalizedPath, CLASS_A_PREFIXES)
+  ) {
     return {
       pathClass: "class-a",
       normalizedPath,

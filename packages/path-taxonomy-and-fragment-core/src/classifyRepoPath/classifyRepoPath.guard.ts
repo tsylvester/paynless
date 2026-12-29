@@ -16,6 +16,7 @@ import type {
   PathTaxonomyError,
   PathTaxonomyErrorDisposition,
   PathTaxonomyErrorKind,
+  PathTaxonomyPort,
   PathTaxonomyRefusalReason,
   PaynlessConfigExceptionResult,
   RepoPathPayload,
@@ -159,4 +160,18 @@ export function isIsPaynlessConfigClassCExceptionReturn(
   value: unknown,
 ): value is IsPaynlessConfigClassCExceptionReturn {
   return isPaynlessConfigExceptionResult(value) || isPathTaxonomyError(value);
+}
+
+/**
+ * Runtime type guard verifying whether `value` is a valid `PathTaxonomyPort`.
+ */
+export function isPathTaxonomyPort(value: unknown): value is PathTaxonomyPort {
+  if (!isPlainRecord(value)) {
+    return false;
+  }
+  return (
+    typeof value["classifyRepoPath"] === "function" &&
+    typeof value["isDedicatedClassADir"] === "function" &&
+    typeof value["isPaynlessConfigClassCException"] === "function"
+  );
 }
