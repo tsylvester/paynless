@@ -8,13 +8,17 @@
   },
   "workspaces": [
     "packages/filesystem-boundary-port",
+    "packages/git-metadata-boundary-port",
     "packages/guard-and-orchestrator-entrypoints",
     "packages/harness-json-schema-guards",
     "packages/node-filesystem-adapter",
+    "packages/node-git-metadata-adapter",
     "packages/overlay-merge-core",
     "packages/path-taxonomy-and-fragment-core",
     "packages/paynless-cli",
     "packages/self-verify-capability",
+    "packages/spec-guard-cli-entrypoint",
+    "packages/spec-hygiene-rules-core",
     "packages/standards-corpus",
     "packages/telemetry-capture"
   ],
