@@ -12,6 +12,9 @@ import {
   isPaynlessCliBinaryPortDeps,
   isPaynlessCliCapabilityWiring,
   isPaynlessCliCheckSpecsWiring,
+  isPaynlessCliConsumerInstallWiring,
+  isPaynlessCliConsumerUpdateWiring,
+  isPaynlessCliConsumerVerifyWiring,
   isPaynlessCliExitCode,
   isPaynlessCliInvocationOutcome,
   isPaynlessCliOutcomeDisposition,
@@ -36,6 +39,9 @@ import {
   buildPaynlessCliBinaryPortDeps,
   buildPaynlessCliCapabilityWiring,
   buildPaynlessCliCheckSpecsWiring,
+  buildPaynlessCliConsumerInstallWiring,
+  buildPaynlessCliConsumerUpdateWiring,
+  buildPaynlessCliConsumerVerifyWiring,
   buildPaynlessCliInvocationOutcome,
   buildPaynlessCliRunParams,
   buildPaynlessCliRunPayload,
@@ -43,6 +49,9 @@ import {
   invalidatePaynlessCliBinaryPort,
   invalidatePaynlessCliBinaryPortDeps,
   invalidatePaynlessCliCheckSpecsWiring,
+  invalidatePaynlessCliConsumerInstallWiring,
+  invalidatePaynlessCliConsumerUpdateWiring,
+  invalidatePaynlessCliConsumerVerifyWiring,
   invalidatePaynlessCliInvocationOutcome,
   invalidatePaynlessCliRunParams,
   invalidatePaynlessCliRunPayload,
@@ -69,7 +78,7 @@ function omitKey(obj: object, key: string): unknown {
  */
 test("closed-set literal guards accept declared members and reject non-members", () => {
   // Arrange
-  const invalidExitCodes: readonly unknown[] = [...NON_OBJECTS, -1, 3, "0"];
+  const invalidExitCodes: readonly unknown[] = [...NON_OBJECTS, -1, 5, "0"];
   const invalidDispositions: readonly unknown[] = [
     ...NON_OBJECTS,
     "unknown",
@@ -515,3 +524,64 @@ test("isPaynlessCliCheckSpecsWiring and isPaynlessCliCapabilityWiring enforce re
     true,
   );
 }); // isPaynlessCliCheckSpecsWiring and isPaynlessCliCapabilityWiring enforce required and optional surface
+
+/**
+ * Covers: REQ-M4-CLI-01, REQ-M4-CLI-02
+ * Contract: M4 consumer verify, install, and update wiring guards accept valid fixtures and reject corrupted/omitted inputs.
+ * Arrange: valid M4 wiring fixtures and corrupted variants for each of the three wiring kinds.
+ * Act:     evaluate each wiring guard and isPaynlessCliCapabilityWiring.
+ * Assert:  valid fixtures return true and all corrupted/non-object inputs return false.
+ */
+test("M4 consumer verify, install, and update wiring guards enforce required and optional fields", () => {
+  const validVerify = buildPaynlessCliConsumerVerifyWiring();
+  const validInstall = buildPaynlessCliConsumerInstallWiring({
+    gitMetadataPort: buildGitMetadataPort(),
+    payloadFilesystemPort: buildFilesystemPort(),
+    defaultPayloadDirectory: "/pkg/payload",
+    payloadTarballPath: "/pkg/release.tgz",
+    tarballStagingDirPath: ".staging",
+  });
+  const validUpdate = buildPaynlessCliConsumerUpdateWiring({
+    gitMetadataPort: buildGitMetadataPort(),
+    defaultPayloadDirectory: "/pkg/payload",
+  });
+  const badVerify: readonly unknown[] = [
+    ...NON_OBJECTS,
+    invalidatePaynlessCliConsumerVerifyWiring({ kind: "self-verify" }),
+    invalidatePaynlessCliConsumerVerifyWiring({
+      createConsumerVerifyCapabilityPort: "bad",
+    }),
+    omitKey(validVerify, "digestAndFragmentPort"),
+  ];
+  const badInstall: readonly unknown[] = [
+    ...NON_OBJECTS,
+    invalidatePaynlessCliConsumerInstallWiring({ kind: "consumer-update" }),
+    invalidatePaynlessCliConsumerInstallWiring({ tarballArchivePort: {} }),
+    invalidatePaynlessCliConsumerInstallWiring({ defaultPayloadDirectory: "" }),
+    omitKey(validInstall, "createConsumerInstallUpdateCapabilityPort"),
+  ];
+  const badUpdate: readonly unknown[] = [
+    ...NON_OBJECTS,
+    invalidatePaynlessCliConsumerUpdateWiring({ kind: "consumer-install" }),
+    invalidatePaynlessCliConsumerUpdateWiring({ payloadTarballPath: "   " }),
+    omitKey(validUpdate, "createNodeTarballArchiveAdapter"),
+  ];
+  assert.strictEqual(isPaynlessCliConsumerVerifyWiring(validVerify), true);
+  assert.strictEqual(isPaynlessCliConsumerInstallWiring(validInstall), true);
+  assert.strictEqual(isPaynlessCliConsumerUpdateWiring(validUpdate), true);
+  assert.strictEqual(isPaynlessCliCapabilityWiring(validVerify), true);
+  assert.strictEqual(isPaynlessCliCapabilityWiring(validInstall), true);
+  assert.strictEqual(isPaynlessCliCapabilityWiring(validUpdate), true);
+  assert.strictEqual(
+    badVerify.every((x) => !isPaynlessCliConsumerVerifyWiring(x)),
+    true,
+  );
+  assert.strictEqual(
+    badInstall.every((x) => !isPaynlessCliConsumerInstallWiring(x)),
+    true,
+  );
+  assert.strictEqual(
+    badUpdate.every((x) => !isPaynlessCliConsumerUpdateWiring(x)),
+    true,
+  );
+}); // M4 consumer verify, install, and update wiring guards enforce required and optional fields

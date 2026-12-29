@@ -1,3 +1,5 @@
+import { isCreateConsumerInstallUpdateCapabilityPortFn } from "@paynless/consumer-install-and-update-capability/consumer-install-update-capability-port/guard";
+import { isCreateConsumerVerifyCapabilityPortFn } from "@paynless/consumer-verify-capability/consumer-verify-capability-port/guard";
 import { isFilesystemPort } from "@paynless/filesystem-boundary-port/filesystem-port/guard";
 import { isGitMetadataPort } from "@paynless/git-metadata-boundary-port/git-metadata-port/guard";
 import { isHarnessSchemaGuardPort } from "@paynless/harness-json-schema-guards/harness-schema-guard-port/guard";
@@ -6,6 +8,7 @@ import {
   isNodeFilesystemTelemetryObserver,
 } from "@paynless/node-filesystem-adapter/node-filesystem-adapter/guard";
 import { isCreateNodeGitMetadataAdapterFn } from "@paynless/node-git-metadata-adapter/node-git-metadata-adapter/guard";
+import { isCreateNodeTarballArchiveAdapterFn } from "@paynless/node-tarball-archive-adapter/node-tarball-archive-adapter/guard";
 import {
   isCreateGuardConfigAssetsPortFn,
   isGuardConfigAssetsPort,
@@ -17,6 +20,7 @@ import { isSelfVerifyFinding } from "@paynless/self-verify-capability/self-verif
 import { isCreateSpecLinterCommandPortFn } from "@paynless/spec-guard-cli-entrypoint/spec-linter-command-port/guard";
 import { isSpecOwnershipPolicy } from "@paynless/spec-hygiene-rules-core/spec-hygiene-types/guard";
 import { isStandardsCorpusPort } from "@paynless/standards-corpus/standards-corpus-port/guard";
+import { isTarballArchivePort } from "@paynless/tarball-archive-boundary-port/tarball-archive-port/guard";
 import { isWiredCliCapabilityDeclaration } from "../paynlessCliArgIntake/paynlessCliArgIntake.guard.ts";
 import {
   PAYNLESS_CLI_EXIT_CODES,
@@ -31,6 +35,9 @@ import type {
   PaynlessCliBinaryPortDeps,
   PaynlessCliCapabilityWiring,
   PaynlessCliCheckSpecsWiring,
+  PaynlessCliConsumerInstallWiring,
+  PaynlessCliConsumerUpdateWiring,
+  PaynlessCliConsumerVerifyWiring,
   PaynlessCliExitCode,
   PaynlessCliInvocationOutcome,
   PaynlessCliOutcomeDisposition,
@@ -212,12 +219,109 @@ export function isPaynlessCliCheckSpecsWiring(
   return true;
 }
 
+/** Runtime type guard for {@link PaynlessCliConsumerVerifyWiring}. */
+export function isPaynlessCliConsumerVerifyWiring(
+  value: unknown,
+): value is PaynlessCliConsumerVerifyWiring {
+  if (!isPlainObject(value)) {
+    return false;
+  }
+  return (
+    value["kind"] === "consumer-verify" &&
+    isWiredCliCapabilityDeclaration(value["declaration"]) &&
+    isDigestAndFragmentPort(value["digestAndFragmentPort"]) &&
+    isCreateConsumerVerifyCapabilityPortFn(
+      value["createConsumerVerifyCapabilityPort"],
+    )
+  );
+}
+
+function isNonBlankOptionalString(value: unknown): boolean {
+  return (
+    value === undefined ||
+    (typeof value === "string" && value.trim().length > 0)
+  );
+}
+
+function hasConsumerLifecycleWiringBase(
+  value: Record<string, unknown>,
+): boolean {
+  if (
+    !isWiredCliCapabilityDeclaration(value["declaration"]) ||
+    !isDigestAndFragmentPort(value["digestAndFragmentPort"]) ||
+    !isCreateConsumerVerifyCapabilityPortFn(
+      value["createConsumerVerifyCapabilityPort"],
+    ) ||
+    !isCreateConsumerInstallUpdateCapabilityPortFn(
+      value["createConsumerInstallUpdateCapabilityPort"],
+    ) ||
+    !isCreateNodeGitMetadataAdapterFn(value["createNodeGitMetadataAdapter"]) ||
+    !isCreateNodeTarballArchiveAdapterFn(
+      value["createNodeTarballArchiveAdapter"],
+    )
+  ) {
+    return false;
+  }
+  if (
+    value["gitMetadataPort"] !== undefined &&
+    !isGitMetadataPort(value["gitMetadataPort"])
+  ) {
+    return false;
+  }
+  if (
+    value["tarballArchivePort"] !== undefined &&
+    !isTarballArchivePort(value["tarballArchivePort"])
+  ) {
+    return false;
+  }
+  if (
+    value["payloadFilesystemPort"] !== undefined &&
+    !isFilesystemPort(value["payloadFilesystemPort"])
+  ) {
+    return false;
+  }
+  return (
+    isNonBlankOptionalString(value["defaultPayloadDirectory"]) &&
+    isNonBlankOptionalString(value["payloadTarballPath"]) &&
+    isNonBlankOptionalString(value["tarballStagingDirPath"])
+  );
+}
+
+/** Runtime type guard for {@link PaynlessCliConsumerInstallWiring}. */
+export function isPaynlessCliConsumerInstallWiring(
+  value: unknown,
+): value is PaynlessCliConsumerInstallWiring {
+  if (!isPlainObject(value)) {
+    return false;
+  }
+  return (
+    value["kind"] === "consumer-install" &&
+    hasConsumerLifecycleWiringBase(value)
+  );
+}
+
+/** Runtime type guard for {@link PaynlessCliConsumerUpdateWiring}. */
+export function isPaynlessCliConsumerUpdateWiring(
+  value: unknown,
+): value is PaynlessCliConsumerUpdateWiring {
+  if (!isPlainObject(value)) {
+    return false;
+  }
+  return (
+    value["kind"] === "consumer-update" && hasConsumerLifecycleWiringBase(value)
+  );
+}
+
 /** Runtime type guard for {@link PaynlessCliCapabilityWiring}. */
 export function isPaynlessCliCapabilityWiring(
   value: unknown,
 ): value is PaynlessCliCapabilityWiring {
   return (
-    isPaynlessCliSelfVerifyWiring(value) || isPaynlessCliCheckSpecsWiring(value)
+    isPaynlessCliSelfVerifyWiring(value) ||
+    isPaynlessCliCheckSpecsWiring(value) ||
+    isPaynlessCliConsumerVerifyWiring(value) ||
+    isPaynlessCliConsumerInstallWiring(value) ||
+    isPaynlessCliConsumerUpdateWiring(value)
   );
 }
 

@@ -1,6 +1,9 @@
+import { buildConsumerInstallUpdateCapabilityPortMock } from "@paynless/consumer-install-and-update-capability/consumer-install-update-capability-port/test-support";
+import { buildConsumerVerifyCapabilityPort } from "@paynless/consumer-verify-capability/consumer-verify-capability-port/test-support";
 import { buildHarnessSchemaGuardPort } from "@paynless/harness-json-schema-guards/harness-schema-guard-port/test-support";
 import { mockCreateNodeFilesystemAdapter } from "@paynless/node-filesystem-adapter/node-filesystem-adapter/test-support";
 import { buildCreateNodeGitMetadataAdapterSuccess } from "@paynless/node-git-metadata-adapter/node-git-metadata-adapter/test-support";
+import { createNodeTarballArchiveAdapter } from "@paynless/node-tarball-archive-adapter/node-tarball-archive-adapter";
 import { buildGuardConfigAssetsPort } from "@paynless/overlay-merge-core/guard-config-assets-port/test-support";
 import { buildPathTaxonomyPort } from "@paynless/path-taxonomy-and-fragment-core/classify-repo-path/test-support";
 import { buildDigestAndFragmentPort } from "@paynless/path-taxonomy-and-fragment-core/digest-and-fragment-port/test-support";
@@ -12,12 +15,20 @@ import {
   buildCliFlagDeclaration,
   buildWiredCliCapabilityDeclaration,
 } from "../paynlessCliArgIntake/paynlessCliArgIntake.mock.ts";
+import {
+  CONSUMER_INSTALL_CLI_CAPABILITY_DECLARATION,
+  CONSUMER_UPDATE_CLI_CAPABILITY_DECLARATION,
+  CONSUMER_VERIFY_CLI_CAPABILITY_DECLARATION,
+} from "../paynlessCliArgIntake/paynlessCliArgIntake.ts";
 import type {
   CreatePaynlessCliBinaryPortFn,
   PaynlessCliBinaryPort,
   PaynlessCliBinaryPortDeps,
   PaynlessCliCapabilityWiring,
   PaynlessCliCheckSpecsWiring,
+  PaynlessCliConsumerInstallWiring,
+  PaynlessCliConsumerUpdateWiring,
+  PaynlessCliConsumerVerifyWiring,
   PaynlessCliInvocationOutcome,
   PaynlessCliRunFn,
   PaynlessCliRunParams,
@@ -101,6 +112,106 @@ export function invalidatePaynlessCliCheckSpecsWiring(
   corruptions: PaynlessCliCheckSpecsWiringCorruptions,
 ): unknown {
   return { ...buildPaynlessCliCheckSpecsWiring(), ...corruptions };
+}
+
+/** Override type for {@link buildPaynlessCliConsumerVerifyWiring}. */
+export type PaynlessCliConsumerVerifyWiringOverrides =
+  Partial<PaynlessCliConsumerVerifyWiring>;
+
+/** Corruption type for {@link invalidatePaynlessCliConsumerVerifyWiring}. */
+export type PaynlessCliConsumerVerifyWiringCorruptions = {
+  [K in keyof PaynlessCliConsumerVerifyWiring]?: unknown;
+};
+
+/** Builds a valid `PaynlessCliConsumerVerifyWiring` fixture. */
+export function buildPaynlessCliConsumerVerifyWiring(
+  overrides?: PaynlessCliConsumerVerifyWiringOverrides,
+): PaynlessCliConsumerVerifyWiring {
+  const base: PaynlessCliConsumerVerifyWiring = {
+    kind: "consumer-verify",
+    declaration: CONSUMER_VERIFY_CLI_CAPABILITY_DECLARATION,
+    digestAndFragmentPort: buildDigestAndFragmentPort(),
+    createConsumerVerifyCapabilityPort: () =>
+      buildConsumerVerifyCapabilityPort(),
+  };
+  return overrides ? { ...base, ...overrides } : base;
+}
+
+/** Builds a corrupted `PaynlessCliConsumerVerifyWiring` value typed `unknown`. */
+export function invalidatePaynlessCliConsumerVerifyWiring(
+  corruptions: PaynlessCliConsumerVerifyWiringCorruptions,
+): unknown {
+  return { ...buildPaynlessCliConsumerVerifyWiring(), ...corruptions };
+}
+
+/** Override type for {@link buildPaynlessCliConsumerInstallWiring}. */
+export type PaynlessCliConsumerInstallWiringOverrides =
+  Partial<PaynlessCliConsumerInstallWiring>;
+
+/** Corruption type for {@link invalidatePaynlessCliConsumerInstallWiring}. */
+export type PaynlessCliConsumerInstallWiringCorruptions = {
+  [K in keyof PaynlessCliConsumerInstallWiring]?: unknown;
+};
+
+/** Builds a valid `PaynlessCliConsumerInstallWiring` fixture. */
+export function buildPaynlessCliConsumerInstallWiring(
+  overrides?: PaynlessCliConsumerInstallWiringOverrides,
+): PaynlessCliConsumerInstallWiring {
+  const base: PaynlessCliConsumerInstallWiring = {
+    kind: "consumer-install",
+    declaration: CONSUMER_INSTALL_CLI_CAPABILITY_DECLARATION,
+    digestAndFragmentPort: buildDigestAndFragmentPort(),
+    createConsumerVerifyCapabilityPort: () =>
+      buildConsumerVerifyCapabilityPort(),
+    createConsumerInstallUpdateCapabilityPort: () =>
+      buildConsumerInstallUpdateCapabilityPortMock(),
+    createNodeGitMetadataAdapter: () =>
+      buildCreateNodeGitMetadataAdapterSuccess(),
+    createNodeTarballArchiveAdapter,
+  };
+  return overrides ? { ...base, ...overrides } : base;
+}
+
+/** Builds a corrupted `PaynlessCliConsumerInstallWiring` value typed `unknown`. */
+export function invalidatePaynlessCliConsumerInstallWiring(
+  corruptions: PaynlessCliConsumerInstallWiringCorruptions,
+): unknown {
+  return { ...buildPaynlessCliConsumerInstallWiring(), ...corruptions };
+}
+
+/** Override type for {@link buildPaynlessCliConsumerUpdateWiring}. */
+export type PaynlessCliConsumerUpdateWiringOverrides =
+  Partial<PaynlessCliConsumerUpdateWiring>;
+
+/** Corruption type for {@link invalidatePaynlessCliConsumerUpdateWiring}. */
+export type PaynlessCliConsumerUpdateWiringCorruptions = {
+  [K in keyof PaynlessCliConsumerUpdateWiring]?: unknown;
+};
+
+/** Builds a valid `PaynlessCliConsumerUpdateWiring` fixture. */
+export function buildPaynlessCliConsumerUpdateWiring(
+  overrides?: PaynlessCliConsumerUpdateWiringOverrides,
+): PaynlessCliConsumerUpdateWiring {
+  const base: PaynlessCliConsumerUpdateWiring = {
+    kind: "consumer-update",
+    declaration: CONSUMER_UPDATE_CLI_CAPABILITY_DECLARATION,
+    digestAndFragmentPort: buildDigestAndFragmentPort(),
+    createConsumerVerifyCapabilityPort: () =>
+      buildConsumerVerifyCapabilityPort(),
+    createConsumerInstallUpdateCapabilityPort: () =>
+      buildConsumerInstallUpdateCapabilityPortMock(),
+    createNodeGitMetadataAdapter: () =>
+      buildCreateNodeGitMetadataAdapterSuccess(),
+    createNodeTarballArchiveAdapter,
+  };
+  return overrides ? { ...base, ...overrides } : base;
+}
+
+/** Builds a corrupted `PaynlessCliConsumerUpdateWiring` value typed `unknown`. */
+export function invalidatePaynlessCliConsumerUpdateWiring(
+  corruptions: PaynlessCliConsumerUpdateWiringCorruptions,
+): unknown {
+  return { ...buildPaynlessCliConsumerUpdateWiring(), ...corruptions };
 }
 
 /** Builds a valid `PaynlessCliCapabilityWiring` fixture. */

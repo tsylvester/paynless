@@ -30,6 +30,8 @@
  * - `REQ-M2-CLI-04`
  * - `REQ-M3-CLI-01`
  * - `REQ-M3-CLI-02`
+ * - `REQ-M4-CLI-01`
+ * - `REQ-M4-CLI-02`
  *
  * Contracts:
  * - Shared-equipment composition root (`REQ-M2-CLI-02`, stated by family):
@@ -217,6 +219,10 @@ export type {
   PaynlessCliBinaryPortDeps,
   PaynlessCliCapabilityWiring,
   PaynlessCliCheckSpecsWiring,
+  PaynlessCliConsumerInstallWiring,
+  PaynlessCliConsumerLifecycleWiringBase,
+  PaynlessCliConsumerUpdateWiring,
+  PaynlessCliConsumerVerifyWiring,
   PaynlessCliExitCode,
   PaynlessCliInvocationOutcome,
   PaynlessCliOutcomeDisposition,
@@ -236,6 +242,9 @@ export {
   isPaynlessCliBinaryPortDeps,
   isPaynlessCliCapabilityWiring,
   isPaynlessCliCheckSpecsWiring,
+  isPaynlessCliConsumerInstallWiring,
+  isPaynlessCliConsumerUpdateWiring,
+  isPaynlessCliConsumerVerifyWiring,
   isPaynlessCliExitCode,
   isPaynlessCliInvocationOutcome,
   isPaynlessCliOutcomeDisposition,
@@ -429,8 +438,7 @@ export const runPaynlessCli: RunPaynlessCliFn = async (
       deps,
       boundFilesystemPort,
       observer,
-      intakeResult.subcommand,
-      intakeResult.targetRoot,
+      intakeResult,
     );
     emitOutcomeEvent(observer, spanHandle, outcome);
     return outcome;

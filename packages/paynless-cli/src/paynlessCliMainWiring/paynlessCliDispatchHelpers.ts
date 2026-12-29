@@ -3,6 +3,12 @@ import type { NodeFilesystemTelemetryObserver } from "@paynless/node-filesystem-
 import { isSelfVerifyOutcome } from "@paynless/self-verify-capability/self-verify-types/guard";
 import type { SelfVerifyFinding } from "@paynless/self-verify-capability/self-verify-types/interface";
 import type { SpecLinterCommandRunParams } from "@paynless/spec-guard-cli-entrypoint/spec-linter-command-port/interface";
+import type { AdmittedCliInvocation } from "../paynlessCliArgIntake/paynlessCliArgIntake.interface.ts";
+import {
+  dispatchConsumerInstall,
+  dispatchConsumerUpdate,
+  dispatchConsumerVerify,
+} from "./paynlessCliConsumerDispatchHelpers.ts";
 import type {
   PaynlessCliBinaryPortDeps,
   PaynlessCliCapabilityWiring,
@@ -206,15 +212,15 @@ async function dispatchCheckSpecs(
 /**
  * Exhaustively dispatches a matched wired capability registration to its
  * capability-specific handler without altering sibling capability arms
- * (`REQ-M2-CLI-02`, `REQ-M2-CLI-03`, `REQ-M3-CLI-01`, `REQ-M3-CLI-02`).
+ * (`REQ-M2-CLI-02`, `REQ-M2-CLI-03`, `REQ-M3-CLI-01`, `REQ-M3-CLI-02`,
+ * `REQ-M4-CLI-01`, `REQ-M4-CLI-02`).
  */
 export async function dispatchWiredCapability(
   wiring: PaynlessCliCapabilityWiring,
   deps: PaynlessCliBinaryPortDeps,
   boundFilesystemPort: FilesystemPort,
   observer: NodeFilesystemTelemetryObserver,
-  command: string,
-  targetRoot: string,
+  invocation: AdmittedCliInvocation,
 ): Promise<PaynlessCliInvocationOutcome> {
   switch (wiring.kind) {
     case "self-verify":
@@ -222,8 +228,8 @@ export async function dispatchWiredCapability(
         wiring,
         deps,
         boundFilesystemPort,
-        command,
-        targetRoot,
+        invocation.subcommand,
+        invocation.targetRoot,
       );
     case "check-specs":
       return dispatchCheckSpecs(
@@ -231,8 +237,31 @@ export async function dispatchWiredCapability(
         deps,
         boundFilesystemPort,
         observer,
-        command,
-        targetRoot,
+        invocation.subcommand,
+        invocation.targetRoot,
+      );
+    case "consumer-verify":
+      return dispatchConsumerVerify(
+        wiring,
+        deps,
+        boundFilesystemPort,
+        invocation,
+      );
+    case "consumer-install":
+      return dispatchConsumerInstall(
+        wiring,
+        deps,
+        boundFilesystemPort,
+        observer,
+        invocation,
+      );
+    case "consumer-update":
+      return dispatchConsumerUpdate(
+        wiring,
+        deps,
+        boundFilesystemPort,
+        observer,
+        invocation,
       );
   }
   const exhaustiveWiring: never = wiring;

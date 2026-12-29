@@ -1,3 +1,5 @@
+import type { CreateConsumerInstallUpdateCapabilityPortFn } from "@paynless/consumer-install-and-update-capability/consumer-install-update-capability-port/interface";
+import type { CreateConsumerVerifyCapabilityPortFn } from "@paynless/consumer-verify-capability/consumer-verify-capability-port/interface";
 import type { FilesystemPort } from "@paynless/filesystem-boundary-port/filesystem-port/interface";
 import type { GitMetadataPort } from "@paynless/git-metadata-boundary-port/git-metadata-port/interface";
 import type { HarnessSchemaGuardPort } from "@paynless/harness-json-schema-guards/harness-schema-guard-port/interface";
@@ -6,6 +8,7 @@ import type {
   NodeFilesystemTelemetryObserver,
 } from "@paynless/node-filesystem-adapter/node-filesystem-adapter/interface";
 import type { CreateNodeGitMetadataAdapterFn } from "@paynless/node-git-metadata-adapter/node-git-metadata-adapter/interface";
+import type { CreateNodeTarballArchiveAdapterFn } from "@paynless/node-tarball-archive-adapter/node-tarball-archive-adapter/interface";
 import type {
   CreateGuardConfigAssetsPortFn,
   GuardConfigAssetsPort,
@@ -18,16 +21,20 @@ import type { CreateSpecLinterCommandPortFn } from "@paynless/spec-guard-cli-ent
 import type { CreateSpecHygieneEnginePortFn } from "@paynless/spec-hygiene-rules-core/spec-hygiene-engine-port/interface";
 import type { SpecOwnershipPolicy } from "@paynless/spec-hygiene-rules-core/spec-hygiene-types/interface";
 import type { StandardsCorpusPort } from "@paynless/standards-corpus/standards-corpus-port/interface";
+import type { TarballArchivePort } from "@paynless/tarball-archive-boundary-port/tarball-archive-port/interface";
 import type { WiredCliCapabilityDeclaration } from "../paynlessCliArgIntake/paynlessCliArgIntake.interface.ts";
 
 /**
  * Canonical ordered tuple of deterministic CLI exit codes emitted by
- * {@link PaynlessCliBinaryPort} (`REQ-M2-CLI-02`):
- * - `0`: conformant execution
- * - `1`: capability verification violation or pre-effect runtime failure
- * - `2`: pre-run configuration, intake, unwired-capability, or value refusal
+ * {@link PaynlessCliBinaryPort} (`REQ-M2-CLI-02`, `REQ-M4-CLI-01`,
+ * `REQ-M4-CLI-02`):
+ * - `0`: conformant execution, install, or update
+ * - `1`: capability verification violation, precondition failure, or runtime failure
+ * - `2`: pre-run configuration, intake, unwired-capability, already-installed, or value refusal
+ * - `3`: fail-closed `"schema_version": 1` or manifest Class-D refusal
+ * - `4`: consumer verification or pre-update drift
  */
-export const PAYNLESS_CLI_EXIT_CODES = [0, 1, 2] as const;
+export const PAYNLESS_CLI_EXIT_CODES = [0, 1, 2, 3, 4] as const;
 
 /**
  * Closed set of deterministic process exit codes returned by
@@ -38,13 +45,18 @@ export type PaynlessCliExitCode = (typeof PAYNLESS_CLI_EXIT_CODES)[number];
 /**
  * Canonical ordered tuple of structured CLI outcome dispositions emitted in
  * {@link PaynlessCliInvocationOutcome} and telemetry outcome events
- * (`REQ-M2-CLI-02`, `REQ-M2-CLI-04`).
+ * (`REQ-M2-CLI-02`, `REQ-M2-CLI-04`, `REQ-M4-CLI-01`, `REQ-M4-CLI-02`).
  */
 export const PAYNLESS_CLI_OUTCOME_DISPOSITIONS = [
   "conformant",
   "verificationViolation",
   "valueRefusal",
   "preEffectFailure",
+  "postEffectFailure",
+  "preconditionFailed",
+  "alreadyInstalled",
+  "schemaRefusal",
+  "drift",
 ] as const;
 
 /**
@@ -56,11 +68,14 @@ export type PaynlessCliOutcomeDisposition =
 /**
  * Canonical ordered tuple of wired capability discriminator kinds active in
  * this composition root (`REQ-M2-CLI-02`, `REQ-M2-CLI-03`, `REQ-M3-CLI-01`,
- * `REQ-M3-CLI-02`).
+ * `REQ-M3-CLI-02`, `REQ-M4-CLI-01`, `REQ-M4-CLI-02`).
  */
 export const PAYNLESS_CLI_WIRED_CAPABILITY_KINDS = [
   "self-verify",
   "check-specs",
+  "consumer-verify",
+  "consumer-install",
+  "consumer-update",
 ] as const;
 
 /**
@@ -153,12 +168,84 @@ export interface PaynlessCliCheckSpecsWiring {
 }
 
 /**
+ * Additive `wiring` registration binding `ConsumerVerifyCapabilityPort`
+ * together with `DigestAndFragmentPort` for consumer `verify [--target <dir>]`
+ * (`REQ-M4-CLI-01`, `REQ-M4-CLI-02`).
+ */
+export interface PaynlessCliConsumerVerifyWiring {
+  /** Closed capability discriminator kind. */
+  readonly kind: "consumer-verify";
+  /** CLI intake declaration matched by `paynlessCliArgIntake`. */
+  readonly declaration: WiredCliCapabilityDeclaration;
+  /** Injected `DigestAndFragmentPort` collaborator for `ConsumerVerifyCapabilityPort`. */
+  readonly digestAndFragmentPort: DigestAndFragmentPort;
+  /** Factory binding per-invocation `ConsumerVerifyCapabilityPortDeps` into `ConsumerVerifyCapabilityPort`. */
+  readonly createConsumerVerifyCapabilityPort: CreateConsumerVerifyCapabilityPortFn;
+}
+
+/**
+ * Shared collaborator fields for additive consumer `install` and `update`
+ * lifecycle capability registrations (`REQ-M4-CLI-01`, `REQ-M4-CLI-02`).
+ */
+export interface PaynlessCliConsumerLifecycleWiringBase {
+  /** CLI intake declaration matched by `paynlessCliArgIntake`. */
+  readonly declaration: WiredCliCapabilityDeclaration;
+  /** Injected `DigestAndFragmentPort` collaborator for consumer verify and lifecycle ports. */
+  readonly digestAndFragmentPort: DigestAndFragmentPort;
+  /** Factory binding per-invocation `ConsumerVerifyCapabilityPortDeps` into `ConsumerVerifyCapabilityPort`. */
+  readonly createConsumerVerifyCapabilityPort: CreateConsumerVerifyCapabilityPortFn;
+  /** Factory binding per-invocation `ConsumerInstallUpdateCapabilityPortDeps` into `ConsumerInstallUpdateCapabilityPort`. */
+  readonly createConsumerInstallUpdateCapabilityPort: CreateConsumerInstallUpdateCapabilityPortFn;
+  /** Factory binding target-root-confined `NodeGitMetadataAdapterPort`. */
+  readonly createNodeGitMetadataAdapter: CreateNodeGitMetadataAdapterFn;
+  /** Optional injected `GitMetadataPort` substitute overriding target-root Git adapter creation in tests. */
+  readonly gitMetadataPort?: GitMetadataPort;
+  /** Factory binding allowed-root-confined `NodeTarballArchiveAdapterPort`. */
+  readonly createNodeTarballArchiveAdapter: CreateNodeTarballArchiveAdapterFn;
+  /** Optional injected `TarballArchivePort` substitute overriding archive adapter creation in tests. */
+  readonly tarballArchivePort?: TarballArchivePort;
+  /** Optional injected payload `FilesystemPort` substitute overriding payload directory adapter creation in tests. */
+  readonly payloadFilesystemPort?: FilesystemPort;
+  /** Optional default packaged payload directory path used when `--tarball` is omitted. */
+  readonly defaultPayloadDirectory?: string;
+  /** Optional default packaged `.tgz` payload tarball path used when `--tarball` is omitted. */
+  readonly payloadTarballPath?: string;
+  /** Optional relative staging directory path used when unpacking `.tgz` payloads. */
+  readonly tarballStagingDirPath?: string;
+}
+
+/**
+ * Additive `wiring` registration binding `ConsumerInstallUpdateCapabilityPort`
+ * for `install [--target <dir>] [--tarball <tgz>] [--allow-dirty]`
+ * (`REQ-M4-CLI-01`, `REQ-M4-CLI-02`).
+ */
+export interface PaynlessCliConsumerInstallWiring extends PaynlessCliConsumerLifecycleWiringBase {
+  /** Closed capability discriminator kind. */
+  readonly kind: "consumer-install";
+}
+
+/**
+ * Additive `wiring` registration binding `ConsumerInstallUpdateCapabilityPort`
+ * for `update [--target <dir>] [--tarball <tgz>] [--force-reset] [--emit-seed-diffs] [--allow-dirty]`
+ * (`REQ-M4-CLI-01`, `REQ-M4-CLI-02`).
+ */
+export interface PaynlessCliConsumerUpdateWiring extends PaynlessCliConsumerLifecycleWiringBase {
+  /** Closed capability discriminator kind. */
+  readonly kind: "consumer-update";
+}
+
+/**
  * Discriminated union of additive per-subcommand capability `wiring`
  * registrations admitted by {@link PaynlessCliBinaryPortDeps} (`REQ-M2-CLI-02`,
- * `REQ-M2-CLI-03`, `REQ-M3-CLI-01`, `REQ-M3-CLI-02`).
+ * `REQ-M2-CLI-03`, `REQ-M3-CLI-01`, `REQ-M3-CLI-02`, `REQ-M4-CLI-01`,
+ * `REQ-M4-CLI-02`).
  */
 export type PaynlessCliCapabilityWiring =
-  PaynlessCliSelfVerifyWiring | PaynlessCliCheckSpecsWiring;
+  | PaynlessCliSelfVerifyWiring
+  | PaynlessCliCheckSpecsWiring
+  | PaynlessCliConsumerVerifyWiring
+  | PaynlessCliConsumerInstallWiring
+  | PaynlessCliConsumerUpdateWiring;
 
 /**
  * Composition-root dependency bindings supplied to

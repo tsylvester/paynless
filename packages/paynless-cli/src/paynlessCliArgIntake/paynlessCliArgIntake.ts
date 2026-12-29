@@ -17,6 +17,8 @@
  * - `REQ-M2-CLI-01`
  * - `REQ-M2-CLI-02`
  * - `REQ-M3-CLI-01`
+ * - `REQ-M4-CLI-01`
+ * - `REQ-M4-CLI-02`
  *
  * Branches (`intakePaynlessCliArgs`):
  * - `BRANCH-EMPTY-OR-MALFORMED-ARGV`:
@@ -146,51 +148,16 @@ export {
   isWiredCliCapabilityDeclaration,
 } from "./paynlessCliArgIntake.guard.ts";
 
-/**
- * Capability declaration value for `verify --self` registered in Milestone M2
- * (`REQ-M2-CLI-01`, `REQ-M2-CLI-02`, `BRANCH-VERIFY-SELF-INTAKE`).
- */
-export const SELF_VERIFY_CLI_CAPABILITY_DECLARATION: WiredCliCapabilityDeclaration =
-  {
-    capabilityId: "self-verify",
-    subcommand: "verify",
-    flags: [
-      { name: "--self", valueKind: "boolean", required: true },
-      { name: TARGET_ROOT_FLAG_NAME, valueKind: "string", required: false },
-    ],
-    maxPositionalArgs: 0,
-  };
-
-/**
- * Milestone M2 wired capability declarations active in the Paynless CLI
- * composition root (`REQ-M2-CLI-01`, `REQ-M2-CLI-02`).
- */
-export const M2_WIRED_CLI_CAPABILITY_DECLARATIONS: readonly WiredCliCapabilityDeclaration[] =
-  [SELF_VERIFY_CLI_CAPABILITY_DECLARATION];
-
-/**
- * Capability declaration value for `check-specs [--target <dir>]` registered
- * additively in Milestone M3 (`REQ-M3-CLI-01`).
- */
-export const CHECK_SPECS_CLI_CAPABILITY_DECLARATION: WiredCliCapabilityDeclaration =
-  {
-    capabilityId: "check-specs",
-    subcommand: "check-specs",
-    flags: [
-      { name: TARGET_ROOT_FLAG_NAME, valueKind: "string", required: false },
-    ],
-    maxPositionalArgs: 0,
-  };
-
-/**
- * Milestone M3 wired capability declarations active in the Paynless CLI
- * composition root (`REQ-M2-CLI-01`, `REQ-M2-CLI-02`, `REQ-M3-CLI-01`).
- */
-export const M3_WIRED_CLI_CAPABILITY_DECLARATIONS: readonly WiredCliCapabilityDeclaration[] =
-  [
-    SELF_VERIFY_CLI_CAPABILITY_DECLARATION,
-    CHECK_SPECS_CLI_CAPABILITY_DECLARATION,
-  ];
+export {
+  CHECK_SPECS_CLI_CAPABILITY_DECLARATION,
+  CONSUMER_INSTALL_CLI_CAPABILITY_DECLARATION,
+  CONSUMER_UPDATE_CLI_CAPABILITY_DECLARATION,
+  CONSUMER_VERIFY_CLI_CAPABILITY_DECLARATION,
+  M2_WIRED_CLI_CAPABILITY_DECLARATIONS,
+  M3_WIRED_CLI_CAPABILITY_DECLARATIONS,
+  M4_WIRED_CLI_CAPABILITY_DECLARATIONS,
+  SELF_VERIFY_CLI_CAPABILITY_DECLARATION,
+} from "./paynlessCliArgIntakeDeclarations.ts";
 
 interface RefusalContext {
   readonly subcommand?: string;
@@ -353,6 +320,52 @@ function consumeDeclaredFlag(
   return exhaustive;
 }
 
+function selectCapabilityForSubcommand(
+  wiredCapabilities: readonly WiredCliCapabilityDeclaration[],
+  leadingToken: string,
+  argv: readonly string[],
+): WiredCliCapabilityDeclaration | undefined {
+  const candidates = wiredCapabilities.filter(
+    (capability) => capability.subcommand === leadingToken,
+  );
+  if (candidates.length === 0) {
+    return undefined;
+  }
+  if (candidates.length === 1) {
+    return candidates[0];
+  }
+  let hasSelfFlag = false;
+  for (let i = 1; i < argv.length; i += 1) {
+    const token = argv[i];
+    if (token === undefined) {
+      continue;
+    }
+    if (token === "--") {
+      break;
+    }
+    if (token.startsWith("-") && parseFlagToken(token).flagName === "--self") {
+      hasSelfFlag = true;
+      break;
+    }
+  }
+  if (hasSelfFlag) {
+    return (
+      candidates.find((capability) =>
+        capability.flags.some(
+          (flag) => flag.name === "--self" && flag.valueKind === "boolean",
+        ),
+      ) ?? candidates[0]
+    );
+  }
+  return (
+    candidates.find((capability) =>
+      capability.flags.every(
+        (flag) => !(flag.name === "--self" && flag.required),
+      ),
+    ) ?? candidates[0]
+  );
+}
+
 /**
  * Pure, fail-closed CLI argument intake and per-subcommand flag scoping over
  * whatever subcommand capabilities are wired into the composition root
@@ -388,8 +401,10 @@ export const intakePaynlessCliArgs: IntakePaynlessCliArgsFn = (
     return buildRefusal("missingSubcommand");
   }
 
-  const matched = params.wiredCapabilities.find(
-    (capability) => capability.subcommand === leadingToken,
+  const matched = selectCapabilityForSubcommand(
+    params.wiredCapabilities,
+    leadingToken,
+    argv,
   );
   if (matched === undefined) {
     return buildRefusal("unwiredSubcommand", { subcommand: leadingToken });

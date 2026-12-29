@@ -13,6 +13,9 @@ import type {
   PaynlessCliBinaryPortDeps,
   PaynlessCliCapabilityWiring,
   PaynlessCliCheckSpecsWiring,
+  PaynlessCliConsumerInstallWiring,
+  PaynlessCliConsumerUpdateWiring,
+  PaynlessCliConsumerVerifyWiring,
   PaynlessCliExitCode,
   PaynlessCliInvocationOutcome,
   PaynlessCliOutcomeDisposition,
@@ -40,7 +43,7 @@ type IsExact<A, B> =
  */
 test("PaynlessCliExitCode admits every member of PAYNLESS_CLI_EXIT_CODES with no duplicates", () => {
   // Arrange
-  const members: readonly PaynlessCliExitCode[] = [0, 1, 2];
+  const members: readonly PaynlessCliExitCode[] = [0, 1, 2, 3, 4];
 
   // Act
   const unique = new Set<PaynlessCliExitCode>(PAYNLESS_CLI_EXIT_CODES);
@@ -54,7 +57,7 @@ test("PaynlessCliExitCode admits every member of PAYNLESS_CLI_EXIT_CODES with no
 }); // PaynlessCliExitCode admits every member of PAYNLESS_CLI_EXIT_CODES with no duplicates
 
 /**
- * Covers: REQ-M2-CLI-02, REQ-M2-CLI-04
+ * Covers: REQ-M2-CLI-02, REQ-M2-CLI-04, REQ-M4-CLI-01, REQ-M4-CLI-02
  * Contract: PAYNLESS_CLI_OUTCOME_DISPOSITIONS has unique members and PaynlessCliOutcomeDisposition admits every member.
  * Arrange: ordered tuple PAYNLESS_CLI_OUTCOME_DISPOSITIONS and expected disposition list.
  * Act:     construct a Set over PAYNLESS_CLI_OUTCOME_DISPOSITIONS.
@@ -67,6 +70,11 @@ test("PaynlessCliOutcomeDisposition admits every member of PAYNLESS_CLI_OUTCOME_
     "verificationViolation",
     "valueRefusal",
     "preEffectFailure",
+    "postEffectFailure",
+    "preconditionFailed",
+    "alreadyInstalled",
+    "schemaRefusal",
+    "drift",
   ];
 
   // Act
@@ -83,17 +91,20 @@ test("PaynlessCliOutcomeDisposition admits every member of PAYNLESS_CLI_OUTCOME_
 }); // PaynlessCliOutcomeDisposition admits every member of PAYNLESS_CLI_OUTCOME_DISPOSITIONS with no duplicates
 
 /**
- * Covers: REQ-M2-CLI-02, REQ-M2-CLI-03, REQ-M3-CLI-01, REQ-M3-CLI-02
+ * Covers: REQ-M2-CLI-02, REQ-M2-CLI-03, REQ-M3-CLI-01, REQ-M3-CLI-02, REQ-M4-CLI-01, REQ-M4-CLI-02
  * Contract: PAYNLESS_CLI_WIRED_CAPABILITY_KINDS has unique members and PaynlessCliWiredCapabilityKind admits every member.
  * Arrange: ordered tuple PAYNLESS_CLI_WIRED_CAPABILITY_KINDS and expected capability kind list.
  * Act:     construct a Set over PAYNLESS_CLI_WIRED_CAPABILITY_KINDS.
- * Assert:  Set size equals tuple length and contains "self-verify" and "check-specs".
+ * Assert:  Set size equals tuple length and contains all 5 capability kinds.
  */
 test("PaynlessCliWiredCapabilityKind admits every member of PAYNLESS_CLI_WIRED_CAPABILITY_KINDS with no duplicates", () => {
   // Arrange
   const members: readonly PaynlessCliWiredCapabilityKind[] = [
     "self-verify",
     "check-specs",
+    "consumer-verify",
+    "consumer-install",
+    "consumer-update",
   ];
 
   // Act
@@ -196,6 +207,73 @@ test("PaynlessCliCheckSpecsWiring has the required surface and belongs to Paynle
   assert.strictEqual(keyCount, 12);
   assert.strictEqual(exactArm, true);
 }); // PaynlessCliCheckSpecsWiring has the required surface and belongs to PaynlessCliCapabilityWiring
+
+/**
+ * Covers: REQ-M4-CLI-01, REQ-M4-CLI-02
+ * Contract: M4 consumer verify, install, and update wiring interfaces belong to PaynlessCliCapabilityWiring with exact surfaces.
+ * Arrange: exhaustive key surface maps and IsExact union extraction proofs for all three M4 wiring interfaces.
+ * Act:     count keys on each surface.
+ * Assert:  surfaces have 4, 13, and 13 keys and match their exact discriminated union arms.
+ */
+test("M4 consumer verify, install, and update wiring interfaces have exact surfaces in PaynlessCliCapabilityWiring", () => {
+  // Arrange
+  const verifySurface: Record<keyof PaynlessCliConsumerVerifyWiring, true> = {
+    kind: true,
+    declaration: true,
+    digestAndFragmentPort: true,
+    createConsumerVerifyCapabilityPort: true,
+  };
+  const installSurface: Record<keyof PaynlessCliConsumerInstallWiring, true> = {
+    kind: true,
+    declaration: true,
+    digestAndFragmentPort: true,
+    createConsumerVerifyCapabilityPort: true,
+    createConsumerInstallUpdateCapabilityPort: true,
+    createNodeGitMetadataAdapter: true,
+    gitMetadataPort: true,
+    createNodeTarballArchiveAdapter: true,
+    tarballArchivePort: true,
+    payloadFilesystemPort: true,
+    defaultPayloadDirectory: true,
+    payloadTarballPath: true,
+    tarballStagingDirPath: true,
+  };
+  const updateSurface: Record<keyof PaynlessCliConsumerUpdateWiring, true> = {
+    kind: true,
+    declaration: true,
+    digestAndFragmentPort: true,
+    createConsumerVerifyCapabilityPort: true,
+    createConsumerInstallUpdateCapabilityPort: true,
+    createNodeGitMetadataAdapter: true,
+    gitMetadataPort: true,
+    createNodeTarballArchiveAdapter: true,
+    tarballArchivePort: true,
+    payloadFilesystemPort: true,
+    defaultPayloadDirectory: true,
+    payloadTarballPath: true,
+    tarballStagingDirPath: true,
+  };
+  const verifyExact: IsExact<
+    Extract<PaynlessCliCapabilityWiring, { readonly kind: "consumer-verify" }>,
+    PaynlessCliConsumerVerifyWiring
+  > = true;
+  const installExact: IsExact<
+    Extract<PaynlessCliCapabilityWiring, { readonly kind: "consumer-install" }>,
+    PaynlessCliConsumerInstallWiring
+  > = true;
+  const updateExact: IsExact<
+    Extract<PaynlessCliCapabilityWiring, { readonly kind: "consumer-update" }>,
+    PaynlessCliConsumerUpdateWiring
+  > = true;
+
+  // Act & Assert
+  assert.strictEqual(Object.keys(verifySurface).length, 4);
+  assert.strictEqual(Object.keys(installSurface).length, 13);
+  assert.strictEqual(Object.keys(updateSurface).length, 13);
+  assert.strictEqual(verifyExact, true);
+  assert.strictEqual(installExact, true);
+  assert.strictEqual(updateExact, true);
+}); // M4 consumer verify, install, and update wiring interfaces have exact surfaces in PaynlessCliCapabilityWiring
 
 /**
  * Covers: REQ-M2-CLI-02, REQ-M2-CLI-03, REQ-M2-CLI-04
