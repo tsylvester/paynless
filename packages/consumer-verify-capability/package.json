@@ -13,5 +13,14 @@
     "@paynless/harness-json-schema-guards": "0.1.0",
     "@paynless/path-taxonomy-and-fragment-core": "0.1.0"
   },
-  "exports": {}
+  "exports": {
+    "./consumer-verify-types": "./src/consumerVerifyTypes/consumerVerifyTypes.ts",
+    "./consumer-verify-types/interface": "./src/consumerVerifyTypes/consumerVerifyTypes.interface.ts",
+    "./consumer-verify-types/guard": "./src/consumerVerifyTypes/consumerVerifyTypes.guard.ts",
+    "./consumer-verify-types/test-support": "./src/consumerVerifyTypes/consumerVerifyTypes.mock.ts",
+    "./consumer-verify-capability-port": "./src/consumerVerifyCapabilityPort/consumerVerifyCapabilityPort.ts",
+    "./consumer-verify-capability-port/interface": "./src/consumerVerifyCapabilityPort/consumerVerifyCapabilityPort.interface.ts",
+    "./consumer-verify-capability-port/guard": "./src/consumerVerifyCapabilityPort/consumerVerifyCapabilityPort.guard.ts",
+    "./consumer-verify-capability-port/test-support": "./src/consumerVerifyCapabilityPort/consumerVerifyCapabilityPort.mock.ts"
+  }
 }
