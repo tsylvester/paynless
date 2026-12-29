@@ -23,3 +23,41 @@
  *   Decision: replaces every `\r\n` pair with a single `\n` before replacing any remaining standalone `\r` with `\n`, then hashes the UTF-8 bytes of `normalizedContent` with SHA-256 using built-in `node:crypto` (zero third-party runtime dependencies). Rationale: collapsing `\r\n` before standalone `\r` guarantees a single `\n` per CRLF line break so Windows and POSIX checkouts yield identical digests. Dependency: none.
  *   Outcome: returns `LfSha256DigestReturn` with `normalizedContent` containing `\n` line endings only (zero `\r` characters) and `sha256Hex` as the deterministic lowercase 64-character hexadecimal SHA-256 digest of `normalizedContent`, identical to hashing the equivalent LF-only input.
  */
+
+import { createHash } from "node:crypto";
+import type {
+  LfSha256DigestDeps,
+  LfSha256DigestFn,
+  LfSha256DigestParams,
+  LfSha256DigestPayload,
+  LfSha256DigestReturn,
+} from "./lfSha256Digest.interface.ts";
+
+export type {
+  LfSha256DigestDeps,
+  LfSha256DigestFn,
+  LfSha256DigestParams,
+  LfSha256DigestPayload,
+  LfSha256DigestReturn,
+};
+
+/**
+ * Normalizes `\r\n` and standalone `\r` line endings to `\n` and computes the
+ * deterministic lowercase 64-character hexadecimal SHA-256 digest of the UTF-8
+ * bytes of `normalizedContent`.
+ */
+export function lfSha256Digest(
+  deps: LfSha256DigestDeps,
+  params: LfSha256DigestParams,
+  payload: LfSha256DigestPayload,
+): LfSha256DigestReturn {
+  void deps;
+  void params;
+  const normalizedContent = payload.content.includes("\r")
+    ? payload.content.replaceAll("\r\n", "\n").replaceAll("\r", "\n")
+    : payload.content;
+  const sha256Hex = createHash("sha256")
+    .update(normalizedContent, "utf8")
+    .digest("hex");
+  return { normalizedContent, sha256Hex };
+}
