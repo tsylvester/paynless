@@ -9,6 +9,9 @@
     "node": ">=22.18.0"
   },
   "exports": {
-    "./standards-corpus-port": "./src/standardsCorpusPort/standardsCorpusPort.ts"
+    "./standards-corpus-port": "./src/standardsCorpusPort/standardsCorpusPort.ts",
+    "./standards-corpus-port/interface": "./src/standardsCorpusPort/standardsCorpusPort.interface.ts",
+    "./standards-corpus-port/guard": "./src/standardsCorpusPort/standardsCorpusPort.guard.ts",
+    "./standards-corpus-port/test-support": "./src/standardsCorpusPort/standardsCorpusPort.mock.ts"
   }
 }

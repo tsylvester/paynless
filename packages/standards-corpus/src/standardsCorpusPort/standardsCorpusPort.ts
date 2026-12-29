@@ -62,3 +62,68 @@
  *   Outcome: synchronously returns the immutable `StandardsCorpusInventory`
  *   product directly (`REQ-M1-STD-05`).
  */
+
+import { STANDARDS_CORPUS_MANIFEST } from "../corpusManifest/corpusManifest.ts";
+import type {
+  CreateStandardsCorpusPortFn,
+  GetStandardsCorpusInventoryFn,
+} from "./standardsCorpusPort.interface.ts";
+
+export {
+  ITEM_04_AMENDED_FILE_PATHS,
+  ITEM_04_AMENDMENT_REQUIREMENT_IDS,
+  LAYER_RANK_ORDER,
+  LIMIT_03_INVARIANT_IDS,
+  LIMIT_03_INVARIANT_TOPIC_PATHS,
+} from "./standardsCorpusPort.interface.ts";
+
+export type {
+  CreateStandardsCorpusPortDeps,
+  CreateStandardsCorpusPortFn,
+  CreateStandardsCorpusPortParams,
+  CreateStandardsCorpusPortPayload,
+  CreateStandardsCorpusPortReturn,
+  GetStandardsCorpusInventoryFn,
+  GetStandardsCorpusInventoryParams,
+  GetStandardsCorpusInventoryPayload,
+  Item04AmendedFilePath,
+  Item04AmendmentEntry,
+  Item04AmendmentRequirementId,
+  LayerBoundaryRule,
+  LayerRankName,
+  Limit03InvariantEntry,
+  Limit03InvariantId,
+  Limit03InvariantTopicPath,
+  StandardsCorpusInventory,
+  StandardsCorpusPort,
+} from "./standardsCorpusPort.interface.ts";
+
+export {
+  isCreateStandardsCorpusPortDeps,
+  isCreateStandardsCorpusPortParams,
+  isCreateStandardsCorpusPortPayload,
+  isGetStandardsCorpusInventoryParams,
+  isGetStandardsCorpusInventoryPayload,
+  isStandardsCorpusInventory,
+  isStandardsCorpusPort,
+} from "./standardsCorpusPort.guard.ts";
+
+/**
+ * Synchronous, infallible factory binding the static Class A standards corpus
+ * declarations into an immutable `StandardsCorpusPort`.
+ *
+ * @example
+ * ```ts
+ * // Covers: REQ-M1-STD-01, REQ-M1-STD-02, REQ-M1-STD-03, REQ-M1-STD-04, REQ-M1-STD-05, BRANCH-CREATE-STANDARDS-CORPUS-PORT, BRANCH-GET-STANDARDS-CORPUS-INVENTORY
+ * import { createStandardsCorpusPort } from "@paynless/standards-corpus/standards-corpus-port";
+ *
+ * const port = createStandardsCorpusPort({}, {}, {});
+ * const inventory = port.getInventory({}, {});
+ * console.log(inventory.corpusRootPrefix, inventory.item04Amendments.length);
+ * ```
+ */
+export const createStandardsCorpusPort: CreateStandardsCorpusPortFn = () => {
+  const getInventory: GetStandardsCorpusInventoryFn = () =>
+    STANDARDS_CORPUS_MANIFEST;
+  return Object.freeze({ getInventory });
+};
