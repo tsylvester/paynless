@@ -11,5 +11,9 @@
   "dependencies": {
     "@paynless/path-taxonomy-and-fragment-core": "0.1.0"
   },
-  "exports": {}
+  "exports": {
+    "./filesystem-types": "./src/filesystemTypes/filesystemTypes.ts",
+    "./filesystem-port": "./src/filesystemPort/filesystemPort.ts",
+    "./filesystem-port-substitute/test-support": "./src/filesystemPortSubstitute/filesystemPortSubstitute.ts"
+  }
 }
