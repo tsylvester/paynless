@@ -6,3 +6,4 @@
 /.agent/nextest-measure/target/
 # <<< paynless managed
 /node_modules/
+/dist/
