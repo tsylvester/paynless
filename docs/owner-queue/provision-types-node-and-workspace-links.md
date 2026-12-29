@@ -26,4 +26,4 @@ Upcoming cross-package `implement` runs (`@paynless/harness-json-schema-guards`,
 
 ## Answer
 
-_(Pending owner answer.)_
+Option (A) steps 1–3 (`.gitignore` `/node_modules/`, root `package.json` `"devDependencies": { "@types/node": "^22.18.0" }`, and root `tsconfig.json` `"lib": ["ES2024", "ESNext.Disposable"]`) landed at `9aa61181`. Only step 4 remains: run `npm install` at `i:\Coding\paynless` to install `node_modules/@types/node` and update `package-lock.json` alongside the 6 `@paynless/*` workspace symlinks.
