@@ -18,4 +18,52 @@
  *
  * Requirements:
  * - `REQ-M1-TAX-01`
+ *
+ * @example
+ * ```ts
+ * // Covers: REQ-M1-TAX-01
+ * import {
+ *   isPathClass,
+ *   isPathClassification,
+ *   type PathClassification,
+ * } from "./pathClassTypes.ts";
+ *
+ * const classification: PathClassification = {
+ *   pathClass: "class-a",
+ *   normalizedPath: "docs/agents/index.md",
+ *   evaluationContext: "consumer-repo",
+ *   inManagedDirectory: true,
+ * };
+ *
+ * const validClass = isPathClass(classification.pathClass);
+ * const validRecord = isPathClassification(classification);
+ * ```
  */
+
+export {
+  isClassAClassification,
+  isClassBClassification,
+  isClassBStrategy,
+  isClassCClassification,
+  isClassDClassification,
+  isPathClass,
+  isPathClassification,
+  isPathEvaluationContext,
+} from "./pathClassTypes.guard.ts";
+
+export {
+  CLASS_B_STRATEGIES,
+  PATH_CLASSES,
+  PATH_EVALUATION_CONTEXTS,
+} from "./pathClassTypes.interface.ts";
+
+export type {
+  ClassAClassification,
+  ClassBClassification,
+  ClassBStrategy,
+  ClassCClassification,
+  ClassDClassification,
+  PathClass,
+  PathClassification,
+  PathEvaluationContext,
+} from "./pathClassTypes.interface.ts";
