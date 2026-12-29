@@ -20,6 +20,9 @@
     "./node-fs-settings/interface": "./src/nodeFsSettings/nodeFsSettings.interface.ts",
     "./node-fs-settings/guard": "./src/nodeFsSettings/nodeFsSettings.guard.ts",
     "./node-fs-settings/test-support": "./src/nodeFsSettings/nodeFsSettings.mock.ts",
-    "./node-filesystem-adapter": "./src/nodeFilesystemAdapter/nodeFilesystemAdapter.ts"
+    "./node-filesystem-adapter": "./src/nodeFilesystemAdapter/nodeFilesystemAdapter.ts",
+    "./node-filesystem-adapter/interface": "./src/nodeFilesystemAdapter/nodeFilesystemAdapter.interface.ts",
+    "./node-filesystem-adapter/guard": "./src/nodeFilesystemAdapter/nodeFilesystemAdapter.guard.ts",
+    "./node-filesystem-adapter/test-support": "./src/nodeFilesystemAdapter/nodeFilesystemAdapter.mock.ts"
   }
 }

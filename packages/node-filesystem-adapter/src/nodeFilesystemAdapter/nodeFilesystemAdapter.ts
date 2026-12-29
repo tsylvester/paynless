@@ -349,3 +349,135 @@
  *   private `node:fs/promises.rmdir`. Outcome: returns the ordered list of
  *   pruned normalized POSIX repo-relative directory paths.
  */
+
+export {
+  NODE_FS_GOVERNING_SETTINGS,
+  NODE_FS_TELEMETRY_LEVELS,
+} from "./nodeFilesystemAdapter.interface.ts";
+
+export type {
+  CreateNodeFilesystemAdapterFailure,
+  CreateNodeFilesystemAdapterFn,
+  CreateNodeFilesystemAdapterOptions,
+  CreateNodeFilesystemAdapterResult,
+  CreateNodeFilesystemAdapterSuccess,
+  NodeFilesystemAdapterPort,
+  NodeFilesystemMemberErrorParams,
+  NodeFilesystemTelemetryObserver,
+  NodeFsGoverningSetting,
+  NodeFsTelemetryActiveSpanHandle,
+  NodeFsTelemetryEndSpanFn,
+  NodeFsTelemetryEventInput,
+  NodeFsTelemetryFieldValue,
+  NodeFsTelemetryFields,
+  NodeFsTelemetryInertSpanHandle,
+  NodeFsTelemetryLevel,
+  NodeFsTelemetryRecordEventFn,
+  NodeFsTelemetrySpanHandle,
+  NodeFsTelemetrySpanStartInput,
+  NodeFsTelemetryStartSpanFn,
+} from "./nodeFilesystemAdapter.interface.ts";
+
+export {
+  isCreateNodeFilesystemAdapterFailure,
+  isCreateNodeFilesystemAdapterOptions,
+  isCreateNodeFilesystemAdapterResult,
+  isCreateNodeFilesystemAdapterSuccess,
+  isNodeFilesystemAdapterPort,
+  isNodeFilesystemMemberErrorParams,
+  isNodeFilesystemTelemetryObserver,
+  isNodeFsGoverningSetting,
+  isNodeFsTelemetryActiveSpanHandle,
+  isNodeFsTelemetryEventInput,
+  isNodeFsTelemetryFieldValue,
+  isNodeFsTelemetryFields,
+  isNodeFsTelemetryInertSpanHandle,
+  isNodeFsTelemetryLevel,
+  isNodeFsTelemetrySpanHandle,
+  isNodeFsTelemetrySpanStartInput,
+} from "./nodeFilesystemAdapter.guard.ts";
+
+export {
+  NODE_FS_PORT_IDENTIFIER,
+  NODE_FS_TELEMETRY_TARGET,
+  NOOP_TELEMETRY_OBSERVER,
+  NodeFilesystemMemberError,
+} from "./nodeFilesystemAdapterHelpers.ts";
+
+import { admitNodeFsSettings } from "../nodeFsSettings/nodeFsSettings.ts";
+import { isCreateNodeFilesystemAdapterOptions } from "./nodeFilesystemAdapter.guard.ts";
+import type {
+  CreateNodeFilesystemAdapterOptions,
+  CreateNodeFilesystemAdapterResult,
+  NodeFilesystemAdapterPort,
+} from "./nodeFilesystemAdapter.interface.ts";
+import { NOOP_TELEMETRY_OBSERVER } from "./nodeFilesystemAdapterHelpers.ts";
+import { buildNodeFilesystemReadOperations } from "./nodeFilesystemAdapterReadOps.ts";
+import { buildNodeFilesystemWriteOperations } from "./nodeFilesystemAdapterWriteOps.ts";
+
+/**
+ * Admits raw settings via `admitNodeFsSettings` and constructs an immutable
+ * {@link NodeFilesystemAdapterPort} implementing `FilesystemPort` over
+ * private `node:fs/promises` and `node:path` primitives with optional
+ * structural telemetry observation (defaulting to a no-op observer).
+ *
+ * @example
+ * ```ts
+ * // Covers: REQ-M1-NFA-01, REQ-M1-NFA-02, BRANCH-ADAPTER-CREATED
+ * const created = createNodeFilesystemAdapter({
+ *   targetRoot: "/workspace/target",
+ * });
+ * if (created.ok) {
+ *   // created.value.settings.chmodReadonly === false
+ *   // created.value.maxFileBytes === 4_194_304
+ * }
+ * ```
+ */
+export function createNodeFilesystemAdapter(
+  rawSettings: unknown,
+  options?: CreateNodeFilesystemAdapterOptions,
+): CreateNodeFilesystemAdapterResult {
+  const admitted = admitNodeFsSettings(rawSettings);
+  if (!admitted.ok) {
+    return {
+      ok: false,
+      error: admitted.error,
+    };
+  }
+
+  if (options !== undefined && !isCreateNodeFilesystemAdapterOptions(options)) {
+    return {
+      ok: false,
+      error: Object.freeze({
+        kind: "invalidSettingsDocument",
+        field: "settings",
+        message:
+          "options must be a plain object with optional structural telemetryObserver and optional PathEvaluationContext evaluationContext.",
+      }),
+    };
+  }
+
+  const settings = admitted.value;
+  const observer = options?.telemetryObserver ?? NOOP_TELEMETRY_OBSERVER;
+  const readOperations = buildNodeFilesystemReadOperations(settings, observer);
+  const writeOperations = buildNodeFilesystemWriteOperations(
+    settings,
+    observer,
+  );
+
+  const port: NodeFilesystemAdapterPort = Object.freeze({
+    settings,
+    targetRoot: settings.targetRoot,
+    maxFileBytes: settings.maxFileBytes,
+    ...(options?.evaluationContext !== undefined
+      ? { evaluationContext: options.evaluationContext }
+      : {}),
+    ...readOperations,
+    ...writeOperations,
+  });
+
+  return {
+    ok: true,
+    value: port,
+  };
+}
