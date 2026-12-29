@@ -163,3 +163,425 @@
  *   registered `node --test` contract assertions for a conforming port or fails the
  *   specific subtest whose contract invariant is violated.
  */
+
+import type {
+  FilesystemPort,
+  FilesystemPortOperationName,
+} from "../filesystemPort/filesystemPort.interface.ts";
+import { DEFAULT_FILESYSTEM_WRITE_OPTIONS } from "../filesystemTypes/filesystemTypes.ts";
+import type {
+  CreateInMemoryFilesystemPortSubstituteFn,
+  InMemoryFilesystemOuterEdgeRefusal,
+  InMemoryFilesystemPortSubstituteConfig,
+  InMemoryFilesystemPortSubstituteOutcome,
+} from "./filesystemPortSubstitute.interface.ts";
+import {
+  compareCodeUnits,
+  ensureParents,
+  makeFailure,
+  matchOuterRefusal,
+  normalizeLf,
+  normalizeTargetRoot,
+  resolveConfinedSegments,
+  resolvePathWithSymlinks,
+  type PathResolution,
+} from "./inMemoryFilesystemPath.ts";
+
+interface StoredFileEntry {
+  readonly bytes: Uint8Array;
+  readonly readonly: boolean;
+}
+
+const TEXT_ENCODER = new TextEncoder();
+const TEXT_DECODER = new TextDecoder();
+
+/**
+ * Constructs a deterministic, stateful in-memory `FilesystemPort` substitute
+ * in an explicit initial service state (declared `targetRoot`, bounded
+ * `maxFileBytes`, seeded tree, and optional outer-edge refusal states).
+ *
+ * Covers: `REQ-M1-FS-04`
+ *
+ * @example
+ * ```ts
+ * // Covers: REQ-M1-FS-04
+ * import { createInMemoryFilesystemPortSubstitute } from "@paynless/filesystem-boundary-port/filesystem-port-substitute/test-support";
+ *
+ * const outcome = createInMemoryFilesystemPortSubstitute({
+ *   targetRoot: "/workspace/target-repo",
+ *   maxFileBytes: 4096,
+ *   entries: [
+ *     { kind: "text-file", relativePath: "docs/readme.md", content: "# Hi\r\n" },
+ *   ],
+ * });
+ * if (outcome.ok) {
+ *   const read = await outcome.port.readText({ relativePath: "docs/readme.md" });
+ *   console.assert(read.ok && read.content === "# Hi\n");
+ * }
+ * ```
+ */
+export const createInMemoryFilesystemPortSubstitute: CreateInMemoryFilesystemPortSubstituteFn =
+  (
+    config: InMemoryFilesystemPortSubstituteConfig,
+  ): InMemoryFilesystemPortSubstituteOutcome => {
+    const targetRoot = normalizeTargetRoot(config.targetRoot);
+    if (targetRoot === null) {
+      return makeFailure(
+        "invalid-path",
+        config.targetRoot,
+        "targetRoot must be a valid absolute path with no NUL bytes or traversal segments",
+      );
+    }
+    if (
+      typeof config.maxFileBytes !== "number" ||
+      !Number.isSafeInteger(config.maxFileBytes) ||
+      config.maxFileBytes <= 0
+    ) {
+      return makeFailure(
+        "invalid-path",
+        config.targetRoot,
+        "maxFileBytes must be a positive finite safe integer",
+      );
+    }
+
+    const files = new Map<string, StoredFileEntry>();
+    const dirs = new Set<string>();
+    const symlinks = new Map<string, string>();
+    const refusals: readonly InMemoryFilesystemOuterEdgeRefusal[] = [
+      ...(config.outerEdgeRefusals ?? []),
+    ];
+
+    for (const entry of config.entries ?? []) {
+      const resolved = resolveConfinedSegments(entry.relativePath);
+      if (!resolved.ok) {
+        return resolved;
+      }
+      const canonical = resolved.segments.join("/");
+      if (canonical === "") {
+        return makeFailure(
+          "invalid-path",
+          entry.relativePath,
+          "seeded entry path cannot target the root directory itself",
+        );
+      }
+      ensureParents(canonical, dirs);
+      switch (entry.kind) {
+        case "text-file": {
+          const bytes = TEXT_ENCODER.encode(normalizeLf(entry.content));
+          files.set(canonical, { bytes, readonly: entry.readonly ?? false });
+          continue;
+        }
+        case "binary-file": {
+          files.set(canonical, {
+            bytes: new Uint8Array(entry.bytes),
+            readonly: entry.readonly ?? false,
+          });
+          continue;
+        }
+        case "directory": {
+          dirs.add(canonical);
+          continue;
+        }
+        case "symlink": {
+          symlinks.set(canonical, entry.linkTarget);
+          continue;
+        }
+      }
+      const unreachableEntry: never = entry;
+      return makeFailure(
+        "invalid-path",
+        canonical,
+        `unsupported seed entry: ${String(unreachableEntry)}`,
+      );
+    }
+
+    const { maxFileBytes } = config;
+    const resolveAndCheck = (
+      operation: FilesystemPortOperationName,
+      rawPath: string,
+    ): PathResolution => {
+      const resolved = resolvePathWithSymlinks(rawPath, targetRoot, symlinks);
+      if (!resolved.ok) {
+        return resolved;
+      }
+      const refusal = matchOuterRefusal(
+        refusals,
+        operation,
+        resolved.canonical,
+        rawPath,
+      );
+      return refusal ?? resolved;
+    };
+
+    const port: FilesystemPort = {
+      targetRoot,
+      maxFileBytes,
+      ...(config.evaluationContext !== undefined
+        ? { evaluationContext: config.evaluationContext }
+        : {}),
+      readText: async (input) => {
+        const checked = resolveAndCheck("readText", input.relativePath);
+        if (!checked.ok) return checked;
+        const entry = files.get(checked.canonical);
+        if (entry === undefined) {
+          return makeFailure(
+            "not-found",
+            input.relativePath,
+            "file not found beneath targetRoot",
+          );
+        }
+        if (entry.bytes.byteLength > maxFileBytes) {
+          return makeFailure(
+            "io-error",
+            input.relativePath,
+            "file exceeds declared maxFileBytes bound",
+          );
+        }
+        const content = normalizeLf(TEXT_DECODER.decode(entry.bytes));
+        return {
+          ok: true,
+          relativePath: input.relativePath,
+          content,
+          byteLength: TEXT_ENCODER.encode(content).byteLength,
+        };
+      },
+      readBinary: async (input) => {
+        const checked = resolveAndCheck("readBinary", input.relativePath);
+        if (!checked.ok) return checked;
+        const entry = files.get(checked.canonical);
+        if (entry === undefined) {
+          return makeFailure(
+            "not-found",
+            input.relativePath,
+            "file not found beneath targetRoot",
+          );
+        }
+        if (entry.bytes.byteLength > maxFileBytes) {
+          return makeFailure(
+            "io-error",
+            input.relativePath,
+            "file exceeds declared maxFileBytes bound",
+          );
+        }
+        const copy = new Uint8Array(entry.bytes);
+        return {
+          ok: true,
+          relativePath: input.relativePath,
+          bytes: copy,
+          byteLength: copy.byteLength,
+        };
+      },
+      writeTextAtomic: async (input) => {
+        const checked = resolveAndCheck("writeTextAtomic", input.relativePath);
+        if (!checked.ok) return checked;
+        if (checked.canonical === "" || dirs.has(checked.canonical)) {
+          return makeFailure(
+            "invalid-path",
+            input.relativePath,
+            "cannot write text file over a directory",
+          );
+        }
+        const existing = files.get(checked.canonical);
+        if (existing?.readonly) {
+          return makeFailure(
+            "permission-denied",
+            input.relativePath,
+            "target file is marked readonly",
+          );
+        }
+        const normalized = normalizeLf(input.content);
+        const bytes = TEXT_ENCODER.encode(normalized);
+        if (bytes.byteLength > maxFileBytes) {
+          return makeFailure(
+            "io-error",
+            input.relativePath,
+            "payload exceeds declared maxFileBytes bound",
+          );
+        }
+        const readonlyFlag =
+          input.options?.chmodReadonly ??
+          DEFAULT_FILESYSTEM_WRITE_OPTIONS.chmodReadonly;
+        ensureParents(checked.canonical, dirs);
+        files.set(checked.canonical, { bytes, readonly: readonlyFlag });
+        return {
+          ok: true,
+          relativePath: input.relativePath,
+          byteLength: bytes.byteLength,
+          readonly: readonlyFlag,
+        };
+      },
+      exists: async (input) => {
+        const checked = resolveAndCheck("exists", input.relativePath);
+        if (!checked.ok) return checked;
+        const present =
+          checked.canonical === "" ||
+          files.has(checked.canonical) ||
+          dirs.has(checked.canonical);
+        return { ok: true, relativePath: input.relativePath, exists: present };
+      },
+      stat: async (input) => {
+        const checked = resolveAndCheck("stat", input.relativePath);
+        if (!checked.ok) return checked;
+        const fileEntry = files.get(checked.canonical);
+        if (fileEntry !== undefined) {
+          return {
+            ok: true,
+            relativePath: input.relativePath,
+            kind: "file",
+            byteLength: fileEntry.bytes.byteLength,
+            readonly: fileEntry.readonly,
+          };
+        }
+        if (checked.canonical === "" || dirs.has(checked.canonical)) {
+          return {
+            ok: true,
+            relativePath: input.relativePath,
+            kind: "directory",
+            byteLength: 0,
+            readonly: false,
+          };
+        }
+        return makeFailure(
+          "not-found",
+          input.relativePath,
+          "entry not found beneath targetRoot",
+        );
+      },
+      listDirectoryRecursive: async (input) => {
+        const checked = resolveAndCheck(
+          "listDirectoryRecursive",
+          input.relativePath,
+        );
+        if (!checked.ok) return checked;
+        if (checked.canonical !== "" && !dirs.has(checked.canonical)) {
+          return makeFailure(
+            "not-found",
+            input.relativePath,
+            "directory not found beneath targetRoot",
+          );
+        }
+        const prefix = checked.canonical === "" ? "" : `${checked.canonical}/`;
+        const entries = new Set<string>();
+        for (const p of [...files.keys(), ...dirs]) {
+          if (prefix === "" ? p.length > 0 : p.startsWith(prefix)) {
+            entries.add(p);
+          }
+        }
+        return {
+          ok: true,
+          relativePath: input.relativePath,
+          entries: [...entries].sort(compareCodeUnits),
+        };
+      },
+      deleteFile: async (input) => {
+        const checked = resolveAndCheck("deleteFile", input.relativePath);
+        if (!checked.ok) return checked;
+        if (!files.has(checked.canonical)) {
+          return makeFailure(
+            "not-found",
+            input.relativePath,
+            "file not found beneath targetRoot",
+          );
+        }
+        files.delete(checked.canonical);
+        return { ok: true, relativePath: input.relativePath, deleted: true };
+      },
+      pruneEmptyDirectories: async (input) => {
+        const checked = resolveAndCheck(
+          "pruneEmptyDirectories",
+          input.relativePath,
+        );
+        if (!checked.ok) return checked;
+        if (checked.canonical !== "" && !dirs.has(checked.canonical)) {
+          return makeFailure(
+            "not-found",
+            input.relativePath,
+            "directory not found beneath targetRoot",
+          );
+        }
+        const prefix = checked.canonical === "" ? "" : `${checked.canonical}/`;
+        const pruned: string[] = [];
+        let changed = true;
+        while (changed) {
+          changed = false;
+          const candidates = [...dirs]
+            .filter(
+              (dir) =>
+                dir.length > 0 &&
+                (prefix === "" ||
+                  dir === checked.canonical ||
+                  dir.startsWith(prefix)),
+            )
+            .sort((a, b) => b.split("/").length - a.split("/").length);
+          for (const dir of candidates) {
+            const childPrefix = `${dir}/`;
+            const hasChildFile = [...files.keys()].some((f) =>
+              f.startsWith(childPrefix),
+            );
+            const hasChildDir = [...dirs].some((d) =>
+              d.startsWith(childPrefix),
+            );
+            const hasChildLink = [...symlinks.keys()].some((s) =>
+              s.startsWith(childPrefix),
+            );
+            if (!hasChildFile && !hasChildDir && !hasChildLink) {
+              dirs.delete(dir);
+              pruned.push(dir);
+              changed = true;
+            }
+          }
+        }
+        pruned.sort(compareCodeUnits);
+        return {
+          ok: true,
+          relativePath: input.relativePath,
+          prunedDirectories: pruned,
+        };
+      },
+    };
+
+    return { ok: true, port };
+  };
+
+export { runFilesystemPortContractSuite } from "./filesystemPortContractSuite.ts";
+
+export {
+  FILESYSTEM_OUTER_EDGE_REFUSAL_DISPOSITIONS,
+  IN_MEMORY_FILESYSTEM_SEED_ENTRY_KINDS,
+} from "./filesystemPortSubstitute.interface.ts";
+
+export {
+  isFilesystemOuterEdgeRefusalDisposition,
+  isFilesystemPortContractFixture,
+  isFilesystemPortContractSuiteInput,
+  isInMemoryFilesystemOuterEdgeRefusal,
+  isInMemoryFilesystemPortSubstituteConfig,
+  isInMemoryFilesystemPortSubstituteOutcome,
+  isInMemoryFilesystemPortSubstituteOutput,
+  isInMemoryFilesystemSeedBinaryFileEntry,
+  isInMemoryFilesystemSeedDirectoryEntry,
+  isInMemoryFilesystemSeedEntry,
+  isInMemoryFilesystemSeedEntryKind,
+  isInMemoryFilesystemSeedSymlinkEntry,
+  isInMemoryFilesystemSeedTextFileEntry,
+} from "./filesystemPortSubstitute.guard.ts";
+
+export type {
+  CreateInMemoryFilesystemPortSubstituteFn,
+  FilesystemOuterEdgeRefusalDisposition,
+  FilesystemPortContractFixture,
+  FilesystemPortContractFixtureCleanupFn,
+  FilesystemPortContractFixtureFactoryFn,
+  FilesystemPortContractSuiteInput,
+  InMemoryFilesystemOuterEdgeRefusal,
+  InMemoryFilesystemPortSubstituteConfig,
+  InMemoryFilesystemPortSubstituteOutcome,
+  InMemoryFilesystemPortSubstituteOutput,
+  InMemoryFilesystemSeedBinaryFileEntry,
+  InMemoryFilesystemSeedDirectoryEntry,
+  InMemoryFilesystemSeedEntry,
+  InMemoryFilesystemSeedEntryKind,
+  InMemoryFilesystemSeedSymlinkEntry,
+  InMemoryFilesystemSeedTextFileEntry,
+  RunFilesystemPortContractSuiteFn,
+} from "./filesystemPortSubstitute.interface.ts";
