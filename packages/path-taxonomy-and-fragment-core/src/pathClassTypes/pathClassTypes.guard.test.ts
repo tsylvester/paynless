@@ -41,7 +41,17 @@ test("isPathClass accepts every admitted path class", () => {
  * Contract: isPathClass rejects non-members, non-strings, null, undefined, and arrays.
  */
 test("isPathClass rejects invalid values", () => {
-  for (const value of [null, undefined, 0, true, [], {}, "", "class-e", "Class A"]) {
+  for (const value of [
+    null,
+    undefined,
+    0,
+    true,
+    [],
+    {},
+    "",
+    "class-e",
+    "Class A",
+  ]) {
     assert.equal(isPathClass(value), false);
   }
 }); // isPathClass rejects invalid values
@@ -61,7 +71,17 @@ test("isPathEvaluationContext accepts every admitted evaluation context", () => 
  * Contract: isPathEvaluationContext rejects non-members, non-strings, null, undefined, and arrays.
  */
 test("isPathEvaluationContext rejects invalid values", () => {
-  for (const value of [null, undefined, 1, false, [], {}, "", "staging", "consumer"]) {
+  for (const value of [
+    null,
+    undefined,
+    1,
+    false,
+    [],
+    {},
+    "",
+    "staging",
+    "consumer",
+  ]) {
     assert.equal(isPathEvaluationContext(value), false);
   }
 }); // isPathEvaluationContext rejects invalid values
@@ -81,7 +101,17 @@ test("isClassBStrategy accepts every admitted Class B strategy", () => {
  * Contract: isClassBStrategy rejects non-members, non-strings, null, undefined, and arrays.
  */
 test("isClassBStrategy rejects invalid values", () => {
-  for (const value of [null, undefined, 2, true, [], {}, "", "overwrite", "seed"]) {
+  for (const value of [
+    null,
+    undefined,
+    2,
+    true,
+    [],
+    {},
+    "",
+    "overwrite",
+    "seed",
+  ]) {
     assert.equal(isClassBStrategy(value), false);
   }
 }); // isClassBStrategy rejects invalid values
@@ -127,23 +157,33 @@ test("isClassAClassification rejects non-objects", () => {
  */
 test("isClassAClassification rejects each corrupted property", () => {
   assert.equal(
-    isClassAClassification(invalidateClassAClassification({ pathClass: "class-b" })),
+    isClassAClassification(
+      invalidateClassAClassification({ pathClass: "class-b" }),
+    ),
     false,
   );
   assert.equal(
-    isClassAClassification(invalidateClassAClassification({ normalizedPath: "" })),
+    isClassAClassification(
+      invalidateClassAClassification({ normalizedPath: "" }),
+    ),
     false,
   );
   assert.equal(
-    isClassAClassification(invalidateClassAClassification({ normalizedPath: 42 })),
+    isClassAClassification(
+      invalidateClassAClassification({ normalizedPath: 42 }),
+    ),
     false,
   );
   assert.equal(
-    isClassAClassification(invalidateClassAClassification({ evaluationContext: "invalid" })),
+    isClassAClassification(
+      invalidateClassAClassification({ evaluationContext: "invalid" }),
+    ),
     false,
   );
   assert.equal(
-    isClassAClassification(invalidateClassAClassification({ inManagedDirectory: "yes" })),
+    isClassAClassification(
+      invalidateClassAClassification({ inManagedDirectory: "yes" }),
+    ),
     false,
   );
 }); // isClassAClassification rejects each corrupted property
@@ -157,15 +197,18 @@ test("isClassAClassification rejects each omitted required property", () => {
   assert.equal(pathClass, "class-a");
   assert.equal(isClassAClassification(missingPathClass), false);
 
-  const { normalizedPath, ...missingNormalizedPath } = buildClassAClassification();
+  const { normalizedPath, ...missingNormalizedPath } =
+    buildClassAClassification();
   assert.equal(typeof normalizedPath, "string");
   assert.equal(isClassAClassification(missingNormalizedPath), false);
 
-  const { evaluationContext, ...missingEvaluationContext } = buildClassAClassification();
+  const { evaluationContext, ...missingEvaluationContext } =
+    buildClassAClassification();
   assert.equal(evaluationContext, "consumer-repo");
   assert.equal(isClassAClassification(missingEvaluationContext), false);
 
-  const { inManagedDirectory, ...missingInManagedDirectory } = buildClassAClassification();
+  const { inManagedDirectory, ...missingInManagedDirectory } =
+    buildClassAClassification();
   assert.equal(typeof inManagedDirectory, "boolean");
   assert.equal(isClassAClassification(missingInManagedDirectory), false);
 }); // isClassAClassification rejects each omitted required property
@@ -211,23 +254,33 @@ test("isClassBClassification rejects non-objects", () => {
  */
 test("isClassBClassification rejects each corrupted property", () => {
   assert.equal(
-    isClassBClassification(invalidateClassBClassification({ pathClass: "class-a" })),
+    isClassBClassification(
+      invalidateClassBClassification({ pathClass: "class-a" }),
+    ),
     false,
   );
   assert.equal(
-    isClassBClassification(invalidateClassBClassification({ normalizedPath: "" })),
+    isClassBClassification(
+      invalidateClassBClassification({ normalizedPath: "" }),
+    ),
     false,
   );
   assert.equal(
-    isClassBClassification(invalidateClassBClassification({ normalizedPath: null })),
+    isClassBClassification(
+      invalidateClassBClassification({ normalizedPath: null }),
+    ),
     false,
   );
   assert.equal(
-    isClassBClassification(invalidateClassBClassification({ evaluationContext: 99 })),
+    isClassBClassification(
+      invalidateClassBClassification({ evaluationContext: 99 }),
+    ),
     false,
   );
   assert.equal(
-    isClassBClassification(invalidateClassBClassification({ strategy: "unknown-strategy" })),
+    isClassBClassification(
+      invalidateClassBClassification({ strategy: "unknown-strategy" }),
+    ),
     false,
   );
 }); // isClassBClassification rejects each corrupted property
@@ -241,11 +294,13 @@ test("isClassBClassification rejects each omitted required property", () => {
   assert.equal(pathClass, "class-b");
   assert.equal(isClassBClassification(missingPathClass), false);
 
-  const { normalizedPath, ...missingNormalizedPath } = buildClassBClassification();
+  const { normalizedPath, ...missingNormalizedPath } =
+    buildClassBClassification();
   assert.equal(typeof normalizedPath, "string");
   assert.equal(isClassBClassification(missingNormalizedPath), false);
 
-  const { evaluationContext, ...missingEvaluationContext } = buildClassBClassification();
+  const { evaluationContext, ...missingEvaluationContext } =
+    buildClassBClassification();
   assert.equal(evaluationContext, "consumer-repo");
   assert.equal(isClassBClassification(missingEvaluationContext), false);
 
@@ -295,23 +350,33 @@ test("isClassCClassification rejects non-objects", () => {
  */
 test("isClassCClassification rejects each corrupted property", () => {
   assert.equal(
-    isClassCClassification(invalidateClassCClassification({ pathClass: "class-d" })),
+    isClassCClassification(
+      invalidateClassCClassification({ pathClass: "class-d" }),
+    ),
     false,
   );
   assert.equal(
-    isClassCClassification(invalidateClassCClassification({ normalizedPath: "" })),
+    isClassCClassification(
+      invalidateClassCClassification({ normalizedPath: "" }),
+    ),
     false,
   );
   assert.equal(
-    isClassCClassification(invalidateClassCClassification({ normalizedPath: false })),
+    isClassCClassification(
+      invalidateClassCClassification({ normalizedPath: false }),
+    ),
     false,
   );
   assert.equal(
-    isClassCClassification(invalidateClassCClassification({ evaluationContext: null })),
+    isClassCClassification(
+      invalidateClassCClassification({ evaluationContext: null }),
+    ),
     false,
   );
   assert.equal(
-    isClassCClassification(invalidateClassCClassification({ isPaynlessConfigException: 1 })),
+    isClassCClassification(
+      invalidateClassCClassification({ isPaynlessConfigException: 1 }),
+    ),
     false,
   );
 }); // isClassCClassification rejects each corrupted property
@@ -325,15 +390,18 @@ test("isClassCClassification rejects each omitted required property", () => {
   assert.equal(pathClass, "class-c");
   assert.equal(isClassCClassification(missingPathClass), false);
 
-  const { normalizedPath, ...missingNormalizedPath } = buildClassCClassification();
+  const { normalizedPath, ...missingNormalizedPath } =
+    buildClassCClassification();
   assert.equal(typeof normalizedPath, "string");
   assert.equal(isClassCClassification(missingNormalizedPath), false);
 
-  const { evaluationContext, ...missingEvaluationContext } = buildClassCClassification();
+  const { evaluationContext, ...missingEvaluationContext } =
+    buildClassCClassification();
   assert.equal(evaluationContext, "consumer-repo");
   assert.equal(isClassCClassification(missingEvaluationContext), false);
 
-  const { isPaynlessConfigException, ...missingException } = buildClassCClassification();
+  const { isPaynlessConfigException, ...missingException } =
+    buildClassCClassification();
   assert.equal(typeof isPaynlessConfigException, "boolean");
   assert.equal(isClassCClassification(missingException), false);
 }); // isClassCClassification rejects each omitted required property
@@ -379,23 +447,33 @@ test("isClassDClassification rejects non-objects", () => {
  */
 test("isClassDClassification rejects each corrupted property", () => {
   assert.equal(
-    isClassDClassification(invalidateClassDClassification({ pathClass: "class-c" })),
+    isClassDClassification(
+      invalidateClassDClassification({ pathClass: "class-c" }),
+    ),
     false,
   );
   assert.equal(
-    isClassDClassification(invalidateClassDClassification({ normalizedPath: "" })),
+    isClassDClassification(
+      invalidateClassDClassification({ normalizedPath: "" }),
+    ),
     false,
   );
   assert.equal(
-    isClassDClassification(invalidateClassDClassification({ normalizedPath: {} })),
+    isClassDClassification(
+      invalidateClassDClassification({ normalizedPath: {} }),
+    ),
     false,
   );
   assert.equal(
-    isClassDClassification(invalidateClassDClassification({ evaluationContext: "other" })),
+    isClassDClassification(
+      invalidateClassDClassification({ evaluationContext: "other" }),
+    ),
     false,
   );
   assert.equal(
-    isClassDClassification(invalidateClassDClassification({ isForbiddenSitePath: "true" })),
+    isClassDClassification(
+      invalidateClassDClassification({ isForbiddenSitePath: "true" }),
+    ),
     false,
   );
 }); // isClassDClassification rejects each corrupted property
@@ -409,15 +487,18 @@ test("isClassDClassification rejects each omitted required property", () => {
   assert.equal(pathClass, "class-d");
   assert.equal(isClassDClassification(missingPathClass), false);
 
-  const { normalizedPath, ...missingNormalizedPath } = buildClassDClassification();
+  const { normalizedPath, ...missingNormalizedPath } =
+    buildClassDClassification();
   assert.equal(typeof normalizedPath, "string");
   assert.equal(isClassDClassification(missingNormalizedPath), false);
 
-  const { evaluationContext, ...missingEvaluationContext } = buildClassDClassification();
+  const { evaluationContext, ...missingEvaluationContext } =
+    buildClassDClassification();
   assert.equal(evaluationContext, "paynless-staging");
   assert.equal(isClassDClassification(missingEvaluationContext), false);
 
-  const { isForbiddenSitePath, ...missingForbiddenFlag } = buildClassDClassification();
+  const { isForbiddenSitePath, ...missingForbiddenFlag } =
+    buildClassDClassification();
   assert.equal(typeof isForbiddenSitePath, "boolean");
   assert.equal(isClassDClassification(missingForbiddenFlag), false);
 }); // isClassDClassification rejects each omitted required property
@@ -442,20 +523,31 @@ test("isPathClassification rejects non-objects and corrupted arms", () => {
     assert.equal(isPathClassification(value), false);
   }
   assert.equal(
-    isPathClassification(invalidateClassAClassification({ inManagedDirectory: null })),
-    false,
-  );
-  assert.equal(isPathClassification(invalidateClassBClassification({ strategy: "bad" })), false);
-  assert.equal(
-    isPathClassification(invalidateClassCClassification({ isPaynlessConfigException: "no" })),
+    isPathClassification(
+      invalidateClassAClassification({ inManagedDirectory: null }),
+    ),
     false,
   );
   assert.equal(
-    isPathClassification(invalidateClassDClassification({ isForbiddenSitePath: 0 })),
+    isPathClassification(invalidateClassBClassification({ strategy: "bad" })),
     false,
   );
   assert.equal(
-    isPathClassification(invalidateClassAClassification({ pathClass: "class-e" })),
+    isPathClassification(
+      invalidateClassCClassification({ isPaynlessConfigException: "no" }),
+    ),
+    false,
+  );
+  assert.equal(
+    isPathClassification(
+      invalidateClassDClassification({ isForbiddenSitePath: 0 }),
+    ),
+    false,
+  );
+  assert.equal(
+    isPathClassification(
+      invalidateClassAClassification({ pathClass: "class-e" }),
+    ),
     false,
   );
 }); // isPathClassification rejects non-objects and corrupted arms

@@ -38,11 +38,20 @@ test("closed-set tuples contain no repeated members", () => {
 
   // Assert
   assert.equal(uniquePathClasses.size, pathClasses.length);
-  assert.deepEqual([...pathClasses], ["class-a", "class-b", "class-c", "class-d"]);
+  assert.deepEqual(
+    [...pathClasses],
+    ["class-a", "class-b", "class-c", "class-d"],
+  );
   assert.equal(uniqueContexts.size, evaluationContexts.length);
-  assert.deepEqual([...evaluationContexts], ["paynless-staging", "consumer-repo"]);
+  assert.deepEqual(
+    [...evaluationContexts],
+    ["paynless-staging", "consumer-repo"],
+  );
   assert.equal(uniqueStrategies.size, classBStrategies.length);
-  assert.deepEqual([...classBStrategies], ["managed-block", "layered-baseline", "seed-once"]);
+  assert.deepEqual(
+    [...classBStrategies],
+    ["managed-block", "layered-baseline", "seed-once"],
+  );
 }); // closed-set tuples contain no repeated members
 
 /**
@@ -111,7 +120,10 @@ test("mixed-class CF-01 path distinguishes paynless-staging from consumer-repo c
   // Assert
   assert.equal(stagingIsValidUnion, true);
   assert.equal(consumerIsValidUnion, true);
-  assert.notEqual(stagingRecord.evaluationContext, consumerRecord.evaluationContext);
+  assert.notEqual(
+    stagingRecord.evaluationContext,
+    consumerRecord.evaluationContext,
+  );
   assert.equal(stagingIsClassD, true);
   assert.equal(stagingIsClassC, false);
   assert.equal(consumerIsClassC, true);

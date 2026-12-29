@@ -90,8 +90,7 @@ export interface FilesystemReadTextOutput {
  * Covers: `REQ-M1-FS-01`
  */
 export type FilesystemReadTextOutcome =
-  | FilesystemReadTextOutput
-  | FilesystemFailure;
+  FilesystemReadTextOutput | FilesystemFailure;
 
 /**
  * Input payload for a target-root-confined bounded binary read.
@@ -120,8 +119,7 @@ export interface FilesystemReadBinaryOutput {
  * Covers: `REQ-M1-FS-01`
  */
 export type FilesystemReadBinaryOutcome =
-  | FilesystemReadBinaryOutput
-  | FilesystemFailure;
+  FilesystemReadBinaryOutput | FilesystemFailure;
 
 /**
  * Input payload for an atomic LF-normalized text write beneath the declared
@@ -155,8 +153,7 @@ export interface FilesystemWriteTextAtomicOutput {
  * Covers: `REQ-M1-FS-01`, `REQ-M1-FS-02`
  */
 export type FilesystemWriteTextAtomicOutcome =
-  | FilesystemWriteTextAtomicOutput
-  | FilesystemFailure;
+  FilesystemWriteTextAtomicOutput | FilesystemFailure;
 
 /**
  * Input payload for target-root-confined existence inspection.
@@ -184,8 +181,7 @@ export interface FilesystemExistsOutput {
  * Covers: `REQ-M1-FS-01`
  */
 export type FilesystemExistsOutcome =
-  | FilesystemExistsOutput
-  | FilesystemFailure;
+  FilesystemExistsOutput | FilesystemFailure;
 
 /**
  * Input payload for target-root-confined stat inspection.
@@ -243,8 +239,7 @@ export interface FilesystemListDirectoryOutput {
  * Covers: `REQ-M1-FS-01`
  */
 export type FilesystemListDirectoryOutcome =
-  | FilesystemListDirectoryOutput
-  | FilesystemFailure;
+  FilesystemListDirectoryOutput | FilesystemFailure;
 
 /**
  * Input payload for target-root-confined file deletion.
@@ -272,8 +267,7 @@ export interface FilesystemDeleteFileOutput {
  * Covers: `REQ-M1-FS-01`
  */
 export type FilesystemDeleteFileOutcome =
-  | FilesystemDeleteFileOutput
-  | FilesystemFailure;
+  FilesystemDeleteFileOutput | FilesystemFailure;
 
 /**
  * Input payload for target-root-confined empty managed-directory pruning
@@ -302,5 +296,4 @@ export interface FilesystemPruneEmptyDirectoriesOutput {
  * Covers: `REQ-M1-FS-01`
  */
 export type FilesystemPruneEmptyDirectoriesOutcome =
-  | FilesystemPruneEmptyDirectoriesOutput
-  | FilesystemFailure;
+  FilesystemPruneEmptyDirectoriesOutput | FilesystemFailure;

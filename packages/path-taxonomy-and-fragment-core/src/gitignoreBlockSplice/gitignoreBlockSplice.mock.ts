@@ -16,7 +16,8 @@ import type {
   ValidateGitignoreBlockValue,
 } from "./gitignoreBlockSplice.interface.ts";
 
-export type GitignoreBlockSpliceErrorOverrides = Partial<GitignoreBlockSpliceError>;
+export type GitignoreBlockSpliceErrorOverrides =
+  Partial<GitignoreBlockSpliceError>;
 export type GitignoreBlockSpliceErrorCorruptions = {
   [K in keyof GitignoreBlockSpliceError]?: unknown;
 };
@@ -46,7 +47,8 @@ export function buildSpliceGitignoreBlockParams(): SpliceGitignoreBlockParams {
   return {};
 }
 
-export type SpliceGitignoreBlockPayloadOverrides = Partial<SpliceGitignoreBlockPayload>;
+export type SpliceGitignoreBlockPayloadOverrides =
+  Partial<SpliceGitignoreBlockPayload>;
 export type SpliceGitignoreBlockPayloadCorruptions = {
   [K in keyof SpliceGitignoreBlockPayload]?: unknown;
 };
@@ -67,7 +69,8 @@ export function invalidateSpliceGitignoreBlockPayload(
   return { ...buildSpliceGitignoreBlockPayload(), ...corruptions };
 }
 
-export type SpliceGitignoreBlockValueOverrides = Partial<SpliceGitignoreBlockValue>;
+export type SpliceGitignoreBlockValueOverrides =
+  Partial<SpliceGitignoreBlockValue>;
 export type SpliceGitignoreBlockValueCorruptions = {
   [K in keyof SpliceGitignoreBlockValue]?: unknown;
 };
@@ -163,7 +166,8 @@ export function invalidateValidateGitignoreBlockPayload(
   return { ...buildValidateGitignoreBlockPayload(), ...corruptions };
 }
 
-export type ValidateGitignoreBlockValueOverrides = Partial<ValidateGitignoreBlockValue>;
+export type ValidateGitignoreBlockValueOverrides =
+  Partial<ValidateGitignoreBlockValue>;
 export type ValidateGitignoreBlockValueCorruptions = {
   [K in keyof ValidateGitignoreBlockValue]?: unknown;
 };

@@ -130,12 +130,10 @@ test("FilesystemPortExistsFn has the required parameter and Promise return contr
 
 /** Covers: REQ-M1-FS-01 — Contract: FilesystemPortStatFn takes FilesystemStatInput and returns Promise<FilesystemStatOutcome>. */
 test("FilesystemPortStatFn has the required parameter and Promise return contract", () => {
-  const inputSurface: Record<
-    keyof Parameters<FilesystemPortStatFn>[0],
-    true
-  > = {
-    relativePath: true,
-  };
+  const inputSurface: Record<keyof Parameters<FilesystemPortStatFn>[0], true> =
+    {
+      relativePath: true,
+    };
   const returnContract: IsExact<
     ReturnType<FilesystemPortStatFn>,
     Promise<FilesystemStatOutcome>

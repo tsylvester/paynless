@@ -157,11 +157,15 @@ function makeRefusal(
   return { ok: false, error };
 }
 
-function isNonEmptyString(value: DeclarativeJsonValue | undefined): value is string {
+function isNonEmptyString(
+  value: DeclarativeJsonValue | undefined,
+): value is string {
   return typeof value === "string" && value.length > 0;
 }
 
-function isPositiveSafeInteger(value: DeclarativeJsonValue | undefined): value is number {
+function isPositiveSafeInteger(
+  value: DeclarativeJsonValue | undefined,
+): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 1;
 }
 
@@ -177,8 +181,14 @@ function isStringArray(
   );
 }
 
-function isNonEmptyStringArray(value: DeclarativeJsonValue | undefined): boolean {
-  return Array.isArray(value) && value.length > 0 && value.every((item) => isNonEmptyString(item));
+function isNonEmptyStringArray(
+  value: DeclarativeJsonValue | undefined,
+): boolean {
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.every((item) => isNonEmptyString(item))
+  );
 }
 
 function isStringToStringArrayMap(
@@ -193,14 +203,20 @@ function isStringToStringArrayMap(
       return false;
     }
     const entry = value[key];
-    if (requireNonEmptyArrays ? !isNonEmptyStringArray(entry) : !isStringArray(entry, true)) {
+    if (
+      requireNonEmptyArrays
+        ? !isNonEmptyStringArray(entry)
+        : !isStringArray(entry, true)
+    ) {
       return false;
     }
   }
   return true;
 }
 
-function isValidToolchainsMap(value: DeclarativeJsonValue | undefined): boolean {
+function isValidToolchainsMap(
+  value: DeclarativeJsonValue | undefined,
+): boolean {
   if (!isDeclarativeJsonObject(value)) {
     return false;
   }
@@ -231,14 +247,23 @@ function isValidDescription(value: DeclarativeJsonValue | undefined): boolean {
   return typeof value === "string" || isStringArray(value, false);
 }
 
-function isValidAllowlistShape(doc: DeclarativeJsonObject, isBaseline: boolean): boolean {
+function isValidAllowlistShape(
+  doc: DeclarativeJsonObject,
+  isBaseline: boolean,
+): boolean {
   if (isBaseline && !Object.hasOwn(doc, "toolchains")) {
     return false;
   }
-  if (Object.hasOwn(doc, "toolchains") && !isValidToolchainsMap(doc["toolchains"])) {
+  if (
+    Object.hasOwn(doc, "toolchains") &&
+    !isValidToolchainsMap(doc["toolchains"])
+  ) {
     return false;
   }
-  if (Object.hasOwn(doc, "description") && !isValidDescription(doc["description"])) {
+  if (
+    Object.hasOwn(doc, "description") &&
+    !isValidDescription(doc["description"])
+  ) {
     return false;
   }
   if (Object.hasOwn(doc, "allow") && !isStringArray(doc["allow"], true)) {
@@ -250,30 +275,47 @@ function isValidAllowlistShape(doc: DeclarativeJsonObject, isBaseline: boolean):
   if (Object.hasOwn(doc, "locked") && !isStringArray(doc["locked"], true)) {
     return false;
   }
-  if (Object.hasOwn(doc, "roles") && !isStringToStringArrayMap(doc["roles"], false)) {
+  if (
+    Object.hasOwn(doc, "roles") &&
+    !isStringToStringArrayMap(doc["roles"], false)
+  ) {
     return false;
   }
-  if (Object.hasOwn(doc, "paths") && !isStringToStringArrayMap(doc["paths"], false)) {
+  if (
+    Object.hasOwn(doc, "paths") &&
+    !isStringToStringArrayMap(doc["paths"], false)
+  ) {
     return false;
   }
   if (Object.hasOwn(doc, "receipts") && !isValidStringRecord(doc["receipts"])) {
     return false;
   }
-  if (Object.hasOwn(doc, "examples") && !isValidToolchainsMap(doc["examples"])) {
+  if (
+    Object.hasOwn(doc, "examples") &&
+    !isValidToolchainsMap(doc["examples"])
+  ) {
     return false;
   }
   return true;
 }
 
-function isValidRoleScopeValue(value: DeclarativeJsonValue | undefined): boolean {
+function isValidRoleScopeValue(
+  value: DeclarativeJsonValue | undefined,
+): boolean {
   return value === "any" || isStringArray(value, true);
 }
 
 function isValidScopePolicyShape(doc: DeclarativeJsonObject): boolean {
-  if (Object.hasOwn(doc, "description") && !isValidDescription(doc["description"])) {
+  if (
+    Object.hasOwn(doc, "description") &&
+    !isValidDescription(doc["description"])
+  ) {
     return false;
   }
-  if (Object.hasOwn(doc, "protected") && !isStringArray(doc["protected"], true)) {
+  if (
+    Object.hasOwn(doc, "protected") &&
+    !isStringArray(doc["protected"], true)
+  ) {
     return false;
   }
   if (!Object.hasOwn(doc, "roles")) {
@@ -310,7 +352,10 @@ function isValidTestBudgets(value: DeclarativeJsonValue | undefined): boolean {
       return false;
     }
   }
-  if (Object.hasOwn(value, "exceptions") && !isDeclarativeJsonObject(value["exceptions"])) {
+  if (
+    Object.hasOwn(value, "exceptions") &&
+    !isDeclarativeJsonObject(value["exceptions"])
+  ) {
     return false;
   }
   return true;
@@ -321,7 +366,8 @@ function isValidAuthors(value: DeclarativeJsonValue | undefined): boolean {
     return false;
   }
   return value.every(
-    (entry) => isDeclarativeJsonObject(entry) && isNonEmptyString(entry["name"]),
+    (entry) =>
+      isDeclarativeJsonObject(entry) && isNonEmptyString(entry["name"]),
   );
 }
 
@@ -332,14 +378,23 @@ function isValidAgentPreset(value: DeclarativeJsonValue | undefined): boolean {
   if (!isNonEmptyString(value["model"])) {
     return false;
   }
-  if (Object.hasOwn(value, "reasoning") && !isNonEmptyString(value["reasoning"])) {
+  if (
+    Object.hasOwn(value, "reasoning") &&
+    !isNonEmptyString(value["reasoning"])
+  ) {
     return false;
   }
   return true;
 }
 
-function isValidOrchestrateSettingsShape(doc: DeclarativeJsonObject, isBaseline: boolean): boolean {
-  if (isBaseline && (!Object.hasOwn(doc, "loopBound") || !Object.hasOwn(doc, "worktreeRoot"))) {
+function isValidOrchestrateSettingsShape(
+  doc: DeclarativeJsonObject,
+  isBaseline: boolean,
+): boolean {
+  if (
+    isBaseline &&
+    (!Object.hasOwn(doc, "loopBound") || !Object.hasOwn(doc, "worktreeRoot"))
+  ) {
     return false;
   }
   for (const intKey of [
@@ -352,7 +407,10 @@ function isValidOrchestrateSettingsShape(doc: DeclarativeJsonObject, isBaseline:
       return false;
     }
   }
-  if (Object.hasOwn(doc, "worktreeRoot") && !isNonEmptyString(doc["worktreeRoot"])) {
+  if (
+    Object.hasOwn(doc, "worktreeRoot") &&
+    !isNonEmptyString(doc["worktreeRoot"])
+  ) {
     return false;
   }
   if (
@@ -361,13 +419,20 @@ function isValidOrchestrateSettingsShape(doc: DeclarativeJsonObject, isBaseline:
   ) {
     return false;
   }
-  if (Object.hasOwn(doc, "testBudgets") && !isValidTestBudgets(doc["testBudgets"])) {
+  if (
+    Object.hasOwn(doc, "testBudgets") &&
+    !isValidTestBudgets(doc["testBudgets"])
+  ) {
     return false;
   }
   if (Object.hasOwn(doc, "authors") && !isValidAuthors(doc["authors"])) {
     return false;
   }
-  for (const presetKey of ["orchestrationHelpers", "standardSubAgent", "planningSubAgent"]) {
+  for (const presetKey of [
+    "orchestrationHelpers",
+    "standardSubAgent",
+    "planningSubAgent",
+  ]) {
     if (Object.hasOwn(doc, presetKey) && !isValidAgentPreset(doc[presetKey])) {
       return false;
     }
@@ -505,4 +570,3 @@ export function parseGuardConfig(
     }
   }
 }
-

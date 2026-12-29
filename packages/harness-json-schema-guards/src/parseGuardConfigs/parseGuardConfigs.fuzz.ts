@@ -3,7 +3,10 @@ import {
   HARNESS_GUARD_CONFIG_KINDS,
   SUPPORTED_HARNESS_SCHEMA_VERSION,
 } from "../schemaVersionTypes/schemaVersionTypes.ts";
-import { isParseGuardConfigReturn, parseGuardConfig } from "./parseGuardConfigs.ts";
+import {
+  isParseGuardConfigReturn,
+  parseGuardConfig,
+} from "./parseGuardConfigs.ts";
 import {
   buildParseGuardConfigDeps,
   buildParseGuardConfigParams,
@@ -20,7 +23,8 @@ export const PARSE_GUARD_CONFIG_FUZZ_CADENCES = ["per-pr-and-nightly"] as const;
 /**
  * Closed set of orchestrator fuzz cadences for {@link ParseGuardConfigFuzzConfig}.
  */
-export type ParseGuardConfigFuzzCadence = (typeof PARSE_GUARD_CONFIG_FUZZ_CADENCES)[number];
+export type ParseGuardConfigFuzzCadence =
+  (typeof PARSE_GUARD_CONFIG_FUZZ_CADENCES)[number];
 
 /**
  * Configuration bounds and cadence for the {@link parseGuardConfig} fuzz
@@ -76,7 +80,10 @@ export function fuzzParseGuardConfig(rawInput: Uint8Array | string): void {
     assert(isParseGuardConfigReturn(result));
     if (result.ok) {
       assert.strictEqual(result.config.kind, kind);
-      assert.strictEqual(result.config.schema_version, SUPPORTED_HARNESS_SCHEMA_VERSION);
+      assert.strictEqual(
+        result.config.schema_version,
+        SUPPORTED_HARNESS_SCHEMA_VERSION,
+      );
     } else {
       assert.strictEqual(result.error.disposition, "valueRefusal");
       assert.strictEqual(result.error.kind, kind);

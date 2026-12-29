@@ -47,7 +47,13 @@ test("FILESYSTEM_FAILURE_DISPOSITIONS declares five unique canonical disposition
   // Assert
   assert.deepEqual(
     [...dispositions],
-    ["not-found", "path-escape", "permission-denied", "io-error", "invalid-path"],
+    [
+      "not-found",
+      "path-escape",
+      "permission-denied",
+      "io-error",
+      "invalid-path",
+    ],
   );
   assert.equal(uniqueDispositions.size, dispositions.length);
 }); // FILESYSTEM_FAILURE_DISPOSITIONS declares five unique canonical dispositions

@@ -146,7 +146,8 @@ export function invalidateScopePolicyGuardConfig(
 }
 
 /** Override type for {@link buildOrchestrateSettingsGuardConfig}. */
-export type OrchestrateSettingsGuardConfigOverrides = Partial<OrchestrateSettingsGuardConfig>;
+export type OrchestrateSettingsGuardConfigOverrides =
+  Partial<OrchestrateSettingsGuardConfig>;
 
 /** Builds a valid {@link OrchestrateSettingsGuardConfig} fixture. */
 export function buildOrchestrateSettingsGuardConfig(
@@ -177,12 +178,15 @@ export function invalidateOrchestrateSettingsGuardConfig(
 }
 
 /** Builds a valid {@link ParsedGuardConfig} fixture. */
-export function buildParsedGuardConfig(override?: ParsedGuardConfig): ParsedGuardConfig {
+export function buildParsedGuardConfig(
+  override?: ParsedGuardConfig,
+): ParsedGuardConfig {
   return override !== undefined ? override : buildAllowlistGuardConfig();
 }
 
 /** Override type for {@link buildParseGuardConfigSuccessReturn}. */
-export type ParseGuardConfigSuccessReturnOverrides = Partial<ParseGuardConfigSuccessReturn>;
+export type ParseGuardConfigSuccessReturnOverrides =
+  Partial<ParseGuardConfigSuccessReturn>;
 
 /** Builds a valid {@link ParseGuardConfigSuccessReturn} fixture. */
 export function buildParseGuardConfigSuccessReturn(
@@ -208,7 +212,8 @@ export function invalidateParseGuardConfigSuccessReturn(
 }
 
 /** Override type for {@link buildParseGuardConfigErrorReturn}. */
-export type ParseGuardConfigErrorReturnOverrides = Partial<ParseGuardConfigErrorReturn>;
+export type ParseGuardConfigErrorReturnOverrides =
+  Partial<ParseGuardConfigErrorReturn>;
 
 /** Builds a valid {@link ParseGuardConfigErrorReturn} fixture. */
 export function buildParseGuardConfigErrorReturn(
@@ -241,11 +246,17 @@ export function invalidateParseGuardConfigErrorReturn(
 export function buildParseGuardConfigReturn(
   override?: ParseGuardConfigReturn,
 ): ParseGuardConfigReturn {
-  return override !== undefined ? override : buildParseGuardConfigSuccessReturn();
+  return override !== undefined
+    ? override
+    : buildParseGuardConfigSuccessReturn();
 }
 
 /** Standalone function mock for {@link ParseGuardConfigFn}. */
-export const mockParseGuardConfig: ParseGuardConfigFn = (_deps, _params, _payload) => {
+export const mockParseGuardConfig: ParseGuardConfigFn = (
+  _deps,
+  _params,
+  _payload,
+) => {
   void _deps;
   void _params;
   void _payload;

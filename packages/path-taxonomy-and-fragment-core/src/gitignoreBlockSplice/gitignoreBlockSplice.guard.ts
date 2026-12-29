@@ -22,15 +22,18 @@ import type {
   ValidateGitignoreBlockValue,
 } from "./gitignoreBlockSplice.interface.ts";
 
-const REFUSAL_REASONS: ReadonlySet<string> = new Set<GitignoreBlockSpliceRefusalReason>(
-  GITIGNORE_BLOCK_SPLICE_REFUSAL_REASONS,
-);
+const REFUSAL_REASONS: ReadonlySet<string> =
+  new Set<GitignoreBlockSpliceRefusalReason>(
+    GITIGNORE_BLOCK_SPLICE_REFUSAL_REASONS,
+  );
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function isEmptyRecord(value: unknown): value is Readonly<Record<string, never>> {
+function isEmptyRecord(
+  value: unknown,
+): value is Readonly<Record<string, never>> {
   return isPlainRecord(value) && Object.keys(value).length === 0;
 }
 

@@ -130,7 +130,10 @@ test("REQ-M1-STD-03 declares and verifies placement.md and boundaries.md layer-b
     "rank(dep) <= rank(pkg)",
   );
   assert.equal(LAYER_BOUNDARY_RULE.siblingCoreSharingLayer, "Foundation");
-  assert.equal(LAYER_BOUNDARY_RULE.minimumCrossCoreBridgeLayer, "Host Platform");
+  assert.equal(
+    LAYER_BOUNDARY_RULE.minimumCrossCoreBridgeLayer,
+    "Host Platform",
+  );
   assert.equal(LAYER_BOUNDARY_RULE.allowUpwardProductionDependencies, false);
   assert.equal(LAYER_BOUNDARY_RULE.allowCycleInducingDevDependencies, false);
   for (const { entry, content } of fileContents) {
@@ -177,7 +180,10 @@ test("REQ-M1-STD-04 declares all eleven preserved LIMIT-03 invariants disjoint f
     assert.equal(existsSync(resolve(REPO_ROOT, topicPath)), true);
   }
   for (const entry of LIMIT_03_INVARIANTS) {
-    assert.equal(entry.topicPath.startsWith(STANDARDS_CORPUS_ROOT_PREFIX), true);
+    assert.equal(
+      entry.topicPath.startsWith(STANDARDS_CORPUS_ROOT_PREFIX),
+      true,
+    );
     assert.equal(existsSync(resolve(REPO_ROOT, entry.topicPath)), true);
   }
 }); // REQ-M1-STD-04 declares all eleven preserved LIMIT-03 invariants disjoint from ITEM-04 amendments

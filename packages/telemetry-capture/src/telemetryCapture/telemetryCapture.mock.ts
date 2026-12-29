@@ -30,10 +30,7 @@ export function buildSteppingTelemetryClock(
   };
 }
 
-export type TelemetryFieldsOverrides = Record<
-  string,
-  TelemetryFields[string]
->;
+export type TelemetryFieldsOverrides = Record<string, TelemetryFields[string]>;
 
 export function buildTelemetryFields(
   overrides?: TelemetryFieldsOverrides,
@@ -98,8 +95,7 @@ export function invalidateTelemetryCaptureArmOptions(
   return { ...buildTelemetryCaptureArmOptions(), ...corruptions };
 }
 
-export type TelemetrySpanStartInputOverrides =
-  Partial<TelemetrySpanStartInput>;
+export type TelemetrySpanStartInputOverrides = Partial<TelemetrySpanStartInput>;
 
 export function buildTelemetrySpanStartInput(
   overrides?: TelemetrySpanStartInputOverrides,

@@ -26,13 +26,14 @@ import type {
   ScopePolicyGuardConfig,
 } from "./parseGuardConfigs.interface.ts";
 
-const ALLOWLIST_CONFIG_KIND_SET: ReadonlySet<string> = new Set<string>(ALLOWLIST_CONFIG_KINDS);
+const ALLOWLIST_CONFIG_KIND_SET: ReadonlySet<string> = new Set<string>(
+  ALLOWLIST_CONFIG_KINDS,
+);
 const SCOPE_POLICY_CONFIG_KIND_SET: ReadonlySet<string> = new Set<string>(
   SCOPE_POLICY_CONFIG_KINDS,
 );
-const ORCHESTRATE_SETTINGS_CONFIG_KIND_SET: ReadonlySet<string> = new Set<string>(
-  ORCHESTRATE_SETTINGS_CONFIG_KINDS,
-);
+const ORCHESTRATE_SETTINGS_CONFIG_KIND_SET: ReadonlySet<string> =
+  new Set<string>(ORCHESTRATE_SETTINGS_CONFIG_KINDS);
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -45,14 +46,18 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 /**
  * Runtime type guard for {@link AllowlistConfigKind}.
  */
-export function isAllowlistConfigKind(value: unknown): value is AllowlistConfigKind {
+export function isAllowlistConfigKind(
+  value: unknown,
+): value is AllowlistConfigKind {
   return typeof value === "string" && ALLOWLIST_CONFIG_KIND_SET.has(value);
 }
 
 /**
  * Runtime type guard for {@link ScopePolicyConfigKind}.
  */
-export function isScopePolicyConfigKind(value: unknown): value is ScopePolicyConfigKind {
+export function isScopePolicyConfigKind(
+  value: unknown,
+): value is ScopePolicyConfigKind {
   return typeof value === "string" && SCOPE_POLICY_CONFIG_KIND_SET.has(value);
 }
 
@@ -62,20 +67,26 @@ export function isScopePolicyConfigKind(value: unknown): value is ScopePolicyCon
 export function isOrchestrateSettingsConfigKind(
   value: unknown,
 ): value is OrchestrateSettingsConfigKind {
-  return typeof value === "string" && ORCHESTRATE_SETTINGS_CONFIG_KIND_SET.has(value);
+  return (
+    typeof value === "string" && ORCHESTRATE_SETTINGS_CONFIG_KIND_SET.has(value)
+  );
 }
 
 /**
  * Runtime type guard for {@link ParseGuardConfigDeps}.
  */
-export function isParseGuardConfigDeps(value: unknown): value is ParseGuardConfigDeps {
+export function isParseGuardConfigDeps(
+  value: unknown,
+): value is ParseGuardConfigDeps {
   return isPlainObject(value) && Object.keys(value).length === 0;
 }
 
 /**
  * Runtime type guard for {@link ParseGuardConfigParams}.
  */
-export function isParseGuardConfigParams(value: unknown): value is ParseGuardConfigParams {
+export function isParseGuardConfigParams(
+  value: unknown,
+): value is ParseGuardConfigParams {
   if (!isPlainObject(value)) {
     return false;
   }
@@ -85,7 +96,9 @@ export function isParseGuardConfigParams(value: unknown): value is ParseGuardCon
 /**
  * Runtime type guard for {@link ParseGuardConfigPayload}.
  */
-export function isParseGuardConfigPayload(value: unknown): value is ParseGuardConfigPayload {
+export function isParseGuardConfigPayload(
+  value: unknown,
+): value is ParseGuardConfigPayload {
   if (!isPlainObject(value)) {
     return false;
   }
@@ -95,7 +108,9 @@ export function isParseGuardConfigPayload(value: unknown): value is ParseGuardCo
 /**
  * Runtime type guard for {@link AllowlistGuardConfig}.
  */
-export function isAllowlistGuardConfig(value: unknown): value is AllowlistGuardConfig {
+export function isAllowlistGuardConfig(
+  value: unknown,
+): value is AllowlistGuardConfig {
   if (!isPlainObject(value)) {
     return false;
   }
@@ -109,7 +124,9 @@ export function isAllowlistGuardConfig(value: unknown): value is AllowlistGuardC
 /**
  * Runtime type guard for {@link ScopePolicyGuardConfig}.
  */
-export function isScopePolicyGuardConfig(value: unknown): value is ScopePolicyGuardConfig {
+export function isScopePolicyGuardConfig(
+  value: unknown,
+): value is ScopePolicyGuardConfig {
   if (!isPlainObject(value)) {
     return false;
   }
@@ -139,7 +156,9 @@ export function isOrchestrateSettingsGuardConfig(
 /**
  * Runtime type guard for {@link ParsedGuardConfig}.
  */
-export function isParsedGuardConfig(value: unknown): value is ParsedGuardConfig {
+export function isParsedGuardConfig(
+  value: unknown,
+): value is ParsedGuardConfig {
   return (
     isAllowlistGuardConfig(value) ||
     isScopePolicyGuardConfig(value) ||
@@ -174,13 +193,20 @@ export function isParseGuardConfigErrorReturn(
 /**
  * Runtime type guard for {@link ParseGuardConfigReturn}.
  */
-export function isParseGuardConfigReturn(value: unknown): value is ParseGuardConfigReturn {
-  return isParseGuardConfigSuccessReturn(value) || isParseGuardConfigErrorReturn(value);
+export function isParseGuardConfigReturn(
+  value: unknown,
+): value is ParseGuardConfigReturn {
+  return (
+    isParseGuardConfigSuccessReturn(value) ||
+    isParseGuardConfigErrorReturn(value)
+  );
 }
 
 /**
  * Runtime type guard for {@link ParseGuardConfigFn}.
  */
-export function isParseGuardConfigFn(value: unknown): value is ParseGuardConfigFn {
+export function isParseGuardConfigFn(
+  value: unknown,
+): value is ParseGuardConfigFn {
   return typeof value === "function";
 }

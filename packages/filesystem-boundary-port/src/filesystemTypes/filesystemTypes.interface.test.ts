@@ -40,7 +40,13 @@ test("FilesystemFailureDisposition admits all five dispositions", () => {
   const invalidPath: FilesystemFailureDisposition = "invalid-path";
   assert.deepEqual(
     [notFound, pathEscape, permissionDenied, ioError, invalidPath],
-    ["not-found", "path-escape", "permission-denied", "io-error", "invalid-path"],
+    [
+      "not-found",
+      "path-escape",
+      "permission-denied",
+      "io-error",
+      "invalid-path",
+    ],
   );
 }); // FilesystemFailureDisposition admits all five dispositions
 

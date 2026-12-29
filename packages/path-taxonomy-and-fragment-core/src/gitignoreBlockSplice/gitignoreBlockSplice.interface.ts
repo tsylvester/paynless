@@ -95,8 +95,7 @@ export interface SpliceGitignoreBlockErrorReturn {
  * Two-arm return union of {@link spliceGitignoreBlock}.
  */
 export type SpliceGitignoreBlockReturn =
-  | SpliceGitignoreBlockSuccessReturn
-  | SpliceGitignoreBlockErrorReturn;
+  SpliceGitignoreBlockSuccessReturn | SpliceGitignoreBlockErrorReturn;
 
 /**
  * Standalone four-slot validating function signature for {@link spliceGitignoreBlock}.
@@ -153,8 +152,7 @@ export interface ValidateGitignoreBlockErrorReturn {
  * Two-arm return union of {@link validateGitignoreBlock}.
  */
 export type ValidateGitignoreBlockReturn =
-  | ValidateGitignoreBlockSuccessReturn
-  | ValidateGitignoreBlockErrorReturn;
+  ValidateGitignoreBlockSuccessReturn | ValidateGitignoreBlockErrorReturn;
 
 /**
  * Standalone four-slot validating function signature for {@link validateGitignoreBlock}.

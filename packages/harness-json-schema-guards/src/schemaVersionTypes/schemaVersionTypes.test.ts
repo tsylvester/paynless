@@ -69,7 +69,9 @@ test("HARNESS_GUARD_CONFIG_KINDS is a duplicate-free five-kind subset of HARNESS
 
   // Act
   const uniqueCount = new Set(HARNESS_GUARD_CONFIG_KINDS).size;
-  const allContained = HARNESS_GUARD_CONFIG_KINDS.every((kind) => allOwned.has(kind));
+  const allContained = HARNESS_GUARD_CONFIG_KINDS.every((kind) =>
+    allOwned.has(kind),
+  );
 
   // Assert
   assert.strictEqual(HARNESS_GUARD_CONFIG_KINDS.length, 5);
@@ -86,7 +88,11 @@ test("HARNESS_GUARD_CONFIG_KINDS is a duplicate-free five-kind subset of HARNESS
  */
 test("EXCLUDED_VENDOR_IDE_JSON_PATTERNS enumerates vendor IDE exclusions disjoint from harness kinds", () => {
   // Arrange
-  const expected = [".claude/settings*.json", ".vscode/settings.json", ".cursor/hooks.json"];
+  const expected = [
+    ".claude/settings*.json",
+    ".vscode/settings.json",
+    ".cursor/hooks.json",
+  ];
   const ownedSet = new Set<string>(HARNESS_OWNED_JSON_KINDS);
 
   // Act

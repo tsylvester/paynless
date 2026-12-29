@@ -39,7 +39,18 @@ import {
 /** Covers: REQ-M1-SCH-01 | Contract: isSupportedHarnessSchemaVersion accepts integer 1 and rejects other values. */
 test("isSupportedHarnessSchemaVersion accepts 1 and rejects non-1 values", () => {
   assert(isSupportedHarnessSchemaVersion(SUPPORTED_HARNESS_SCHEMA_VERSION));
-  for (const invalid of [null, undefined, 0, 2, 1.5, "1", "0.1.0", true, [], {}]) {
+  for (const invalid of [
+    null,
+    undefined,
+    0,
+    2,
+    1.5,
+    "1",
+    "0.1.0",
+    true,
+    [],
+    {},
+  ]) {
     assert(!isSupportedHarnessSchemaVersion(invalid));
   }
 }); // isSupportedHarnessSchemaVersion accepts 1 and rejects non-1 values
@@ -106,14 +117,20 @@ test("isExcludedVendorIdeJsonPattern accepts all three descriptors and rejects o
 
 /** Covers: REQ-M1-SCH-02 | Contract: case 1 — the builder default for VendorIdeJsonExclusionPredicateParams is accepted. */
 test("isVendorIdeJsonExclusionPredicateParams accepts the valid default", () => {
-  assert(isVendorIdeJsonExclusionPredicateParams(buildVendorIdeJsonExclusionPredicateParams()));
+  assert(
+    isVendorIdeJsonExclusionPredicateParams(
+      buildVendorIdeJsonExclusionPredicateParams(),
+    ),
+  );
 }); // isVendorIdeJsonExclusionPredicateParams accepts the valid default
 
 /** Covers: REQ-M1-SCH-02 | Contract: case 2 — valid overrides for VendorIdeJsonExclusionPredicateParams are accepted. */
 test("isVendorIdeJsonExclusionPredicateParams accepts valid overrides", () => {
   assert(
     isVendorIdeJsonExclusionPredicateParams(
-      buildVendorIdeJsonExclusionPredicateParams({ normalizedPath: ".claude/settings.local.json" }),
+      buildVendorIdeJsonExclusionPredicateParams({
+        normalizedPath: ".claude/settings.local.json",
+      }),
     ),
   );
 }); // isVendorIdeJsonExclusionPredicateParams accepts valid overrides
@@ -127,21 +144,38 @@ test("isVendorIdeJsonExclusionPredicateParams rejects non-objects", () => {
 
 /** Covers: REQ-M1-SCH-02 | Contract: case 4 — corrupted normalizedPath is rejected for VendorIdeJsonExclusionPredicateParams. */
 test("isVendorIdeJsonExclusionPredicateParams rejects corrupted normalizedPath", () => {
-  assert(!isVendorIdeJsonExclusionPredicateParams(invalidateVendorIdeJsonExclusionPredicateParams({ normalizedPath: "" })));
-  assert(!isVendorIdeJsonExclusionPredicateParams(invalidateVendorIdeJsonExclusionPredicateParams({ normalizedPath: 42 })));
-  assert(!isVendorIdeJsonExclusionPredicateParams(invalidateVendorIdeJsonExclusionPredicateParams({ normalizedPath: null })));
+  assert(
+    !isVendorIdeJsonExclusionPredicateParams(
+      invalidateVendorIdeJsonExclusionPredicateParams({ normalizedPath: "" }),
+    ),
+  );
+  assert(
+    !isVendorIdeJsonExclusionPredicateParams(
+      invalidateVendorIdeJsonExclusionPredicateParams({ normalizedPath: 42 }),
+    ),
+  );
+  assert(
+    !isVendorIdeJsonExclusionPredicateParams(
+      invalidateVendorIdeJsonExclusionPredicateParams({ normalizedPath: null }),
+    ),
+  );
 }); // isVendorIdeJsonExclusionPredicateParams rejects corrupted normalizedPath
 
 /** Covers: REQ-M1-SCH-02 | Contract: case 5 — omitted required normalizedPath is rejected for VendorIdeJsonExclusionPredicateParams. */
 test("isVendorIdeJsonExclusionPredicateParams rejects omitted normalizedPath", () => {
-  const { normalizedPath: _omitted, ...missingPath } = buildVendorIdeJsonExclusionPredicateParams();
+  const { normalizedPath: _omitted, ...missingPath } =
+    buildVendorIdeJsonExclusionPredicateParams();
   void _omitted;
   assert(!isVendorIdeJsonExclusionPredicateParams(missingPath));
 }); // isVendorIdeJsonExclusionPredicateParams rejects omitted normalizedPath
 
 /** Covers: REQ-M1-SCH-02 | Contract: isVendorIdeJsonExclusionPredicate accepts functions and rejects non-functions. */
 test("isVendorIdeJsonExclusionPredicate accepts functions and rejects non-functions", () => {
-  assert(isVendorIdeJsonExclusionPredicate(buildVendorIdeJsonExclusionPredicate(true)));
+  assert(
+    isVendorIdeJsonExclusionPredicate(
+      buildVendorIdeJsonExclusionPredicate(true),
+    ),
+  );
   for (const invalid of [null, undefined, 7, "x", true, [], {}]) {
     assert(!isVendorIdeJsonExclusionPredicate(invalid));
   }
@@ -152,7 +186,15 @@ test("isHarnessSchemaGuardDisposition accepts valueRefusal and rejects others", 
   for (const disposition of HARNESS_SCHEMA_GUARD_DISPOSITIONS) {
     assert(isHarnessSchemaGuardDisposition(disposition));
   }
-  for (const invalid of [null, undefined, 1, "preEffectFailure", "settledPostEffectFailure", [], {}]) {
+  for (const invalid of [
+    null,
+    undefined,
+    1,
+    "preEffectFailure",
+    "settledPostEffectFailure",
+    [],
+    {},
+  ]) {
     assert(!isHarnessSchemaGuardDisposition(invalid));
   }
 }); // isHarnessSchemaGuardDisposition accepts valueRefusal and rejects others
@@ -204,19 +246,52 @@ test("isHarnessSchemaGuardError rejects non-objects", () => {
 
 /** Covers: REQ-M1-SCH-06 | Contract: case 4 — each property of HarnessSchemaGuardError corrupted in turn is rejected. */
 test("isHarnessSchemaGuardError rejects each corrupted property", () => {
-  assert(!isHarnessSchemaGuardError(invalidateHarnessSchemaGuardError({ disposition: "preEffectFailure" })));
-  assert(!isHarnessSchemaGuardError(invalidateHarnessSchemaGuardError({ detail: "not-a-detail" })));
-  assert(!isHarnessSchemaGuardError(invalidateHarnessSchemaGuardError({ message: "" })));
-  assert(!isHarnessSchemaGuardError(invalidateHarnessSchemaGuardError({ message: 42 })));
-  assert(!isHarnessSchemaGuardError(invalidateHarnessSchemaGuardError({ kind: "not-harness.json" })));
-  assert(!isHarnessSchemaGuardError(invalidateHarnessSchemaGuardError({ kind: undefined })));
-  assert(!isHarnessSchemaGuardError(invalidateHarnessSchemaGuardError({ path: 123 })));
-  assert(!isHarnessSchemaGuardError(invalidateHarnessSchemaGuardError({ path: undefined })));
+  assert(
+    !isHarnessSchemaGuardError(
+      invalidateHarnessSchemaGuardError({ disposition: "preEffectFailure" }),
+    ),
+  );
+  assert(
+    !isHarnessSchemaGuardError(
+      invalidateHarnessSchemaGuardError({ detail: "not-a-detail" }),
+    ),
+  );
+  assert(
+    !isHarnessSchemaGuardError(
+      invalidateHarnessSchemaGuardError({ message: "" }),
+    ),
+  );
+  assert(
+    !isHarnessSchemaGuardError(
+      invalidateHarnessSchemaGuardError({ message: 42 }),
+    ),
+  );
+  assert(
+    !isHarnessSchemaGuardError(
+      invalidateHarnessSchemaGuardError({ kind: "not-harness.json" }),
+    ),
+  );
+  assert(
+    !isHarnessSchemaGuardError(
+      invalidateHarnessSchemaGuardError({ kind: undefined }),
+    ),
+  );
+  assert(
+    !isHarnessSchemaGuardError(
+      invalidateHarnessSchemaGuardError({ path: 123 }),
+    ),
+  );
+  assert(
+    !isHarnessSchemaGuardError(
+      invalidateHarnessSchemaGuardError({ path: undefined }),
+    ),
+  );
 }); // isHarnessSchemaGuardError rejects each corrupted property
 
 /** Covers: REQ-M1-SCH-06 | Contract: case 5 — each required property of HarnessSchemaGuardError omitted in turn is rejected. */
 test("isHarnessSchemaGuardError rejects each omitted required property", () => {
-  const { disposition: _d, ...missingDisposition } = buildHarnessSchemaGuardError();
+  const { disposition: _d, ...missingDisposition } =
+    buildHarnessSchemaGuardError();
   void _d;
   assert(!isHarnessSchemaGuardError(missingDisposition));
 
@@ -239,13 +314,25 @@ test("isHarnessSchemaGuardError accepts absent optional properties and rejects c
   void _p;
   assert(isHarnessSchemaGuardError(withoutPath));
 
-  const { kind: _k2, path: _p2, ...withoutBoth } = buildHarnessSchemaGuardError();
+  const {
+    kind: _k2,
+    path: _p2,
+    ...withoutBoth
+  } = buildHarnessSchemaGuardError();
   void _k2;
   void _p2;
   assert(isHarnessSchemaGuardError(withoutBoth));
 
-  assert(!isHarnessSchemaGuardError(invalidateHarnessSchemaGuardError({ kind: null })));
-  assert(!isHarnessSchemaGuardError(invalidateHarnessSchemaGuardError({ path: null })));
+  assert(
+    !isHarnessSchemaGuardError(
+      invalidateHarnessSchemaGuardError({ kind: null }),
+    ),
+  );
+  assert(
+    !isHarnessSchemaGuardError(
+      invalidateHarnessSchemaGuardError({ path: null }),
+    ),
+  );
 }); // isHarnessSchemaGuardError accepts absent optional properties and rejects corrupted ones
 
 /** Covers: REQ-M1-SCH-06 | Contract: isDeclarativeJsonPrimitive accepts strings, finite numbers, booleans, and null; rejects non-JSON primitives and objects. */
@@ -254,7 +341,17 @@ test("isDeclarativeJsonPrimitive accepts JSON primitives and rejects non-JSON va
   for (const valid of ["", "text", 0, 1, -42.5, true, false, null]) {
     assert(isDeclarativeJsonPrimitive(valid));
   }
-  for (const invalid of [undefined, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 1n, Symbol("x"), () => 1, [], {}]) {
+  for (const invalid of [
+    undefined,
+    Number.NaN,
+    Number.POSITIVE_INFINITY,
+    Number.NEGATIVE_INFINITY,
+    1n,
+    Symbol("x"),
+    () => 1,
+    [],
+    {},
+  ]) {
     assert(!isDeclarativeJsonPrimitive(invalid));
   }
 }); // isDeclarativeJsonPrimitive accepts JSON primitives and rejects non-JSON values
@@ -262,8 +359,22 @@ test("isDeclarativeJsonPrimitive accepts JSON primitives and rejects non-JSON va
 /** Covers: REQ-M1-SCH-06 | Contract: isDeclarativeJsonArray accepts arrays of declarative JSON values and rejects non-arrays or non-declarative elements. */
 test("isDeclarativeJsonArray accepts declarative arrays and rejects invalid arrays", () => {
   assert(isDeclarativeJsonArray(buildDeclarativeJsonArray()));
-  assert(isDeclarativeJsonArray(buildDeclarativeJsonArray([1, ["nested"], { ok: true }])));
-  for (const invalid of [null, undefined, 7, "x", {}, [undefined], [Number.NaN], [() => 1], [new Date()]]) {
+  assert(
+    isDeclarativeJsonArray(
+      buildDeclarativeJsonArray([1, ["nested"], { ok: true }]),
+    ),
+  );
+  for (const invalid of [
+    null,
+    undefined,
+    7,
+    "x",
+    {},
+    [undefined],
+    [Number.NaN],
+    [() => 1],
+    [new Date()],
+  ]) {
     assert(!isDeclarativeJsonArray(invalid));
   }
 }); // isDeclarativeJsonArray accepts declarative arrays and rejects invalid arrays
@@ -271,13 +382,36 @@ test("isDeclarativeJsonArray accepts declarative arrays and rejects invalid arra
 /** Covers: REQ-M1-SCH-06 | Contract: isDeclarativeJsonObject accepts plain objects with declarative values and rejects non-plain or non-declarative objects. */
 test("isDeclarativeJsonObject accepts declarative plain objects and rejects invalid objects", () => {
   assert(isDeclarativeJsonObject(buildDeclarativeJsonObject()));
-  assert(isDeclarativeJsonObject(buildDeclarativeJsonObject({ nested: { flag: true } })));
-  for (const invalid of [null, undefined, 7, "x", [], new Date(), /regex/, new Map()]) {
+  assert(
+    isDeclarativeJsonObject(
+      buildDeclarativeJsonObject({ nested: { flag: true } }),
+    ),
+  );
+  for (const invalid of [
+    null,
+    undefined,
+    7,
+    "x",
+    [],
+    new Date(),
+    /regex/,
+    new Map(),
+  ]) {
     assert(!isDeclarativeJsonObject(invalid));
   }
-  assert(!isDeclarativeJsonObject(invalidateDeclarativeJsonObject({ fn: () => 1 })));
-  assert(!isDeclarativeJsonObject(invalidateDeclarativeJsonObject({ undef: undefined })));
-  assert(!isDeclarativeJsonObject(invalidateDeclarativeJsonObject({ nan: Number.NaN })));
+  assert(
+    !isDeclarativeJsonObject(invalidateDeclarativeJsonObject({ fn: () => 1 })),
+  );
+  assert(
+    !isDeclarativeJsonObject(
+      invalidateDeclarativeJsonObject({ undef: undefined }),
+    ),
+  );
+  assert(
+    !isDeclarativeJsonObject(
+      invalidateDeclarativeJsonObject({ nan: Number.NaN }),
+    ),
+  );
   const cyclic: Record<string, unknown> = {};
   cyclic["self"] = cyclic;
   assert(!isDeclarativeJsonObject(cyclic));
@@ -287,8 +421,19 @@ test("isDeclarativeJsonObject accepts declarative plain objects and rejects inva
 test("isDeclarativeJsonValue accepts declarative values and rejects non-declarative values", () => {
   assert(isDeclarativeJsonValue(buildDeclarativeJsonValue()));
   assert(isDeclarativeJsonValue(buildDeclarativeJsonValue("text")));
-  assert(isDeclarativeJsonValue(buildDeclarativeJsonValue(buildDeclarativeJsonArray())));
-  for (const invalid of [undefined, Number.NaN, Number.POSITIVE_INFINITY, () => 1, Symbol("s"), new Date()]) {
+  assert(
+    isDeclarativeJsonValue(
+      buildDeclarativeJsonValue(buildDeclarativeJsonArray()),
+    ),
+  );
+  for (const invalid of [
+    undefined,
+    Number.NaN,
+    Number.POSITIVE_INFINITY,
+    () => 1,
+    Symbol("s"),
+    new Date(),
+  ]) {
     assert(!isDeclarativeJsonValue(invalid));
   }
 }); // isDeclarativeJsonValue accepts declarative values and rejects non-declarative values

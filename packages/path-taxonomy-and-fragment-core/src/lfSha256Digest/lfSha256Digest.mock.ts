@@ -85,11 +85,7 @@ export function invalidateLfSha256DigestReturn(
 }
 
 /** Deterministic mock function satisfying `LfSha256DigestFn`. */
-export const mockLfSha256Digest: LfSha256DigestFn = (
-  deps,
-  params,
-  payload,
-) => {
+export const mockLfSha256Digest: LfSha256DigestFn = (deps, params, payload) => {
   void deps;
   void params;
   void payload;

@@ -48,10 +48,8 @@ test("ComputeLfSha256Fn returns its declared LfSha256DigestReturn surface", () =
 
 /** Contract: SpliceGitignoreBlockPortFn's params parameter has the empty object surface. */
 test("SpliceGitignoreBlockPortFn has the required params surface", () => {
-  const surface: Record<
-    keyof Parameters<SpliceGitignoreBlockPortFn>[0],
-    true
-  > = {};
+  const surface: Record<keyof Parameters<SpliceGitignoreBlockPortFn>[0], true> =
+    {};
   assert.equal(Object.keys(surface).length, 0);
 }); // SpliceGitignoreBlockPortFn has the required params surface
 
@@ -64,7 +62,10 @@ test("SpliceGitignoreBlockPortFn payload parameter admits untrusted input", () =
 /** Contract: SpliceGitignoreBlockPortFn's declared return admits a success arm with ok and value keys. */
 test("SpliceGitignoreBlockPortFn returns its declared success arm surface", () => {
   const surface: Record<
-    keyof Extract<ReturnType<SpliceGitignoreBlockPortFn>, { readonly ok: true }>,
+    keyof Extract<
+      ReturnType<SpliceGitignoreBlockPortFn>,
+      { readonly ok: true }
+    >,
     true
   > = {
     ok: true,

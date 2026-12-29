@@ -78,7 +78,8 @@ test("SpliceGitignoreBlockPayload has the required surface", () => {
 
 /** Contract: SPLICE_GITIGNORE_BLOCK_ACTIONS holds distinct members and SpliceGitignoreBlockAction admits appended and replaced. */
 test("SpliceGitignoreBlockAction admits its ordered closed set without duplicates", () => {
-  const actions: readonly SpliceGitignoreBlockAction[] = SPLICE_GITIGNORE_BLOCK_ACTIONS;
+  const actions: readonly SpliceGitignoreBlockAction[] =
+    SPLICE_GITIGNORE_BLOCK_ACTIONS;
   assert.strictEqual(actions.length, 2);
   assert.strictEqual(new Set(actions).size, actions.length);
 }); // SpliceGitignoreBlockAction admits its ordered closed set without duplicates
@@ -262,13 +263,15 @@ test("ValidateGitignoreBlockErrorReturn is a member of ValidateGitignoreBlockRet
 
 /** Contract: ValidateGitignoreBlockFn deps parameter has an empty required key surface. */
 test("ValidateGitignoreBlockFn has the required deps surface", () => {
-  const surface: Record<keyof Parameters<ValidateGitignoreBlockFn>[0], true> = {};
+  const surface: Record<keyof Parameters<ValidateGitignoreBlockFn>[0], true> =
+    {};
   assert.strictEqual(Object.keys(surface).length, 0);
 }); // ValidateGitignoreBlockFn has the required deps surface
 
 /** Contract: ValidateGitignoreBlockFn params parameter has an empty required key surface. */
 test("ValidateGitignoreBlockFn has the required params surface", () => {
-  const surface: Record<keyof Parameters<ValidateGitignoreBlockFn>[1], true> = {};
+  const surface: Record<keyof Parameters<ValidateGitignoreBlockFn>[1], true> =
+    {};
   assert.strictEqual(Object.keys(surface).length, 0);
 }); // ValidateGitignoreBlockFn has the required params surface
 

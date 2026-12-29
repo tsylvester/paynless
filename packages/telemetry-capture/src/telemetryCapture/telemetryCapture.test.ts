@@ -127,7 +127,9 @@ test("dispose and Symbol.dispose disarm capture and clear recorded state", () =>
   const capture = new InMemoryTelemetryCapture({
     clock: buildSteppingTelemetryClock(1_000, 5),
   });
-  const firstGuard = capture.arm(buildTelemetryCaptureArmOptions({ maxRecords: 4 }));
+  const firstGuard = capture.arm(
+    buildTelemetryCaptureArmOptions({ maxRecords: 4 }),
+  );
   const firstSpan = capture.startSpan(buildTelemetrySpanStartInput());
   capture.recordEvent(buildTelemetryEventInput());
 
@@ -143,7 +145,9 @@ test("dispose and Symbol.dispose disarm capture and clear recorded state", () =>
   });
 
   // Arrange (Symbol.dispose path)
-  const secondGuard = capture.arm(buildTelemetryCaptureArmOptions({ maxRecords: 4 }));
+  const secondGuard = capture.arm(
+    buildTelemetryCaptureArmOptions({ maxRecords: 4 }),
+  );
   capture.recordEvent(buildTelemetryEventInput({ name: "second.event" }));
 
   // Act
@@ -169,10 +173,16 @@ test("dispose is idempotent and stale guards do not affect subsequent armed sess
   const capture = new InMemoryTelemetryCapture({
     clock: buildSteppingTelemetryClock(),
   });
-  const firstGuard = capture.arm(buildTelemetryCaptureArmOptions({ maxRecords: 4 }));
+  const firstGuard = capture.arm(
+    buildTelemetryCaptureArmOptions({ maxRecords: 4 }),
+  );
   firstGuard.dispose();
-  const secondGuard = capture.arm(buildTelemetryCaptureArmOptions({ maxRecords: 4 }));
-  capture.recordEvent(buildTelemetryEventInput({ name: "active.session.event" }));
+  const secondGuard = capture.arm(
+    buildTelemetryCaptureArmOptions({ maxRecords: 4 }),
+  );
+  capture.recordEvent(
+    buildTelemetryEventInput({ name: "active.session.event" }),
+  );
 
   // Act
   firstGuard.dispose();

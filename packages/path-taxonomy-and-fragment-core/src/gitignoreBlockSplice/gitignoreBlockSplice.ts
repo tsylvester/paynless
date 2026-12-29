@@ -178,7 +178,9 @@ function scanMarkers(normalizedContent: string): MarkerScanResult {
   return { lines, hasMalformed, startIndices, endIndices };
 }
 
-function checkMarkerErrors(scan: MarkerScanResult): GitignoreBlockSpliceError | null {
+function checkMarkerErrors(
+  scan: MarkerScanResult,
+): GitignoreBlockSpliceError | null {
   if (scan.hasMalformed) {
     return makeRefusal(
       "malformedMarker",
@@ -268,7 +270,8 @@ export function spliceGitignoreBlock(
     return { ok: false, error: scanError };
   }
 
-  const blockInnerLines = normalizedManaged === "" ? [] : normalizedManaged.split("\n");
+  const blockInnerLines =
+    normalizedManaged === "" ? [] : normalizedManaged.split("\n");
 
   if (scan.startIndices.length === 0 && scan.endIndices.length === 0) {
     const prefixLines =

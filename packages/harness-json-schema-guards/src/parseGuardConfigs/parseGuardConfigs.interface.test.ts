@@ -30,7 +30,9 @@ test("AllowlistConfigKind admits both allowlist kinds", () => {
 
 /** Covers: REQ-M1-SCH-01, REQ-M1-SCH-05 | Contract: ScopePolicyConfigKind admits scope-guard policy.json and is assignable to HarnessGuardConfigKind. */
 test("ScopePolicyConfigKind admits scope-guard policy kind", () => {
-  const kinds: readonly ScopePolicyConfigKind[] = [".agent/scope-guard/policy.json"];
+  const kinds: readonly ScopePolicyConfigKind[] = [
+    ".agent/scope-guard/policy.json",
+  ];
   const guardKinds: readonly HarnessGuardConfigKind[] = kinds;
   assert.strictEqual(guardKinds.length, 1);
 }); // ScopePolicyConfigKind admits scope-guard policy kind
@@ -98,13 +100,26 @@ test("OrchestrateSettingsGuardConfig has the required surface", () => {
 }); // OrchestrateSettingsGuardConfig has the required surface
 
 type AssertAssignable<From, To> = From extends To ? true : never;
-type AssertExact<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
+type AssertExact<A, B> = [A] extends [B]
+  ? [B] extends [A]
+    ? true
+    : never
+  : never;
 
 /** Covers: REQ-M1-SCH-05 | Contract: ParsedGuardConfig admits AllowlistGuardConfig, ScopePolicyGuardConfig, and OrchestrateSettingsGuardConfig. */
 test("ParsedGuardConfig admits all three config record flavors", () => {
-  const allowlistMember: AssertAssignable<AllowlistGuardConfig, ParsedGuardConfig> = true;
-  const policyMember: AssertAssignable<ScopePolicyGuardConfig, ParsedGuardConfig> = true;
-  const settingsMember: AssertAssignable<OrchestrateSettingsGuardConfig, ParsedGuardConfig> = true;
+  const allowlistMember: AssertAssignable<
+    AllowlistGuardConfig,
+    ParsedGuardConfig
+  > = true;
+  const policyMember: AssertAssignable<
+    ScopePolicyGuardConfig,
+    ParsedGuardConfig
+  > = true;
+  const settingsMember: AssertAssignable<
+    OrchestrateSettingsGuardConfig,
+    ParsedGuardConfig
+  > = true;
   assert.strictEqual(allowlistMember && policyMember && settingsMember, true);
 }); // ParsedGuardConfig admits all three config record flavors
 
@@ -114,7 +129,10 @@ test("ParseGuardConfigSuccessReturn has the required surface and belongs to Pars
     ok: true,
     config: true,
   };
-  const member: AssertAssignable<ParseGuardConfigSuccessReturn, ParseGuardConfigReturn> = true;
+  const member: AssertAssignable<
+    ParseGuardConfigSuccessReturn,
+    ParseGuardConfigReturn
+  > = true;
   assert.strictEqual(Object.keys(surface).length, 2);
   assert.strictEqual(member, true);
 }); // ParseGuardConfigSuccessReturn has the required surface and belongs to ParseGuardConfigReturn
@@ -125,7 +143,10 @@ test("ParseGuardConfigErrorReturn has the required surface and belongs to ParseG
     ok: true,
     error: true,
   };
-  const member: AssertAssignable<ParseGuardConfigErrorReturn, ParseGuardConfigReturn> = true;
+  const member: AssertAssignable<
+    ParseGuardConfigErrorReturn,
+    ParseGuardConfigReturn
+  > = true;
   assert.strictEqual(Object.keys(surface).length, 2);
   assert.strictEqual(member, true);
 }); // ParseGuardConfigErrorReturn has the required surface and belongs to ParseGuardConfigReturn
@@ -136,9 +157,16 @@ test("ParseGuardConfigFn has the validating four-slot standalone signature", () 
   const paramsSurface: Record<keyof Parameters<ParseGuardConfigFn>[1], true> = {
     kind: true,
   };
-  const depsExact: AssertExact<Parameters<ParseGuardConfigFn>[0], ParseGuardConfigDeps> = true;
-  const paramsExact: AssertExact<Parameters<ParseGuardConfigFn>[1], ParseGuardConfigParams> = true;
-  const payloadExact: AssertExact<Parameters<ParseGuardConfigFn>[2], unknown> = true;
+  const depsExact: AssertExact<
+    Parameters<ParseGuardConfigFn>[0],
+    ParseGuardConfigDeps
+  > = true;
+  const paramsExact: AssertExact<
+    Parameters<ParseGuardConfigFn>[1],
+    ParseGuardConfigParams
+  > = true;
+  const payloadExact: AssertExact<Parameters<ParseGuardConfigFn>[2], unknown> =
+    true;
   const successReturn: AssertAssignable<
     ParseGuardConfigSuccessReturn,
     ReturnType<ParseGuardConfigFn>
@@ -147,11 +175,19 @@ test("ParseGuardConfigFn has the validating four-slot standalone signature", () 
     ParseGuardConfigErrorReturn,
     ReturnType<ParseGuardConfigFn>
   > = true;
-  const returnExact: AssertExact<ReturnType<ParseGuardConfigFn>, ParseGuardConfigReturn> = true;
+  const returnExact: AssertExact<
+    ReturnType<ParseGuardConfigFn>,
+    ParseGuardConfigReturn
+  > = true;
   assert.strictEqual(Object.keys(depsSurface).length, 0);
   assert.strictEqual(Object.keys(paramsSurface).length, 1);
   assert.strictEqual(
-    depsExact && paramsExact && payloadExact && successReturn && errorReturn && returnExact,
+    depsExact &&
+      paramsExact &&
+      payloadExact &&
+      successReturn &&
+      errorReturn &&
+      returnExact,
     true,
   );
 }); // ParseGuardConfigFn has the validating four-slot standalone signature

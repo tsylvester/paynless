@@ -125,7 +125,8 @@ test("isGitignoreBlockSpliceError rejects each corrupted property", () => {
 
 /** Contract: case 5 — isGitignoreBlockSpliceError rejects each omitted required property. */
 test("isGitignoreBlockSpliceError rejects each omitted required property", () => {
-  const { disposition: _d, ...missingDisposition } = buildGitignoreBlockSpliceError();
+  const { disposition: _d, ...missingDisposition } =
+    buildGitignoreBlockSpliceError();
   void _d;
   assert(!isGitignoreBlockSpliceError(missingDisposition));
   const { reason: _r, ...missingReason } = buildGitignoreBlockSpliceError();
@@ -161,7 +162,10 @@ test("isSpliceGitignoreBlockPayload accepts the valid default", () => {
 test("isSpliceGitignoreBlockPayload accepts valid overrides", () => {
   assert(
     isSpliceGitignoreBlockPayload(
-      buildSpliceGitignoreBlockPayload({ existingContent: "", managedBlock: "" }),
+      buildSpliceGitignoreBlockPayload({
+        existingContent: "",
+        managedBlock: "",
+      }),
     ),
   );
 }); // isSpliceGitignoreBlockPayload accepts valid overrides
@@ -187,10 +191,12 @@ test("isSpliceGitignoreBlockPayload rejects each corrupted property", () => {
 
 /** Contract: case 5 — isSpliceGitignoreBlockPayload rejects each omitted required property. */
 test("isSpliceGitignoreBlockPayload rejects each omitted required property", () => {
-  const { existingContent: _e, ...missingExisting } = buildSpliceGitignoreBlockPayload();
+  const { existingContent: _e, ...missingExisting } =
+    buildSpliceGitignoreBlockPayload();
   void _e;
   assert(!isSpliceGitignoreBlockPayload(missingExisting));
-  const { managedBlock: _m, ...missingManaged } = buildSpliceGitignoreBlockPayload();
+  const { managedBlock: _m, ...missingManaged } =
+    buildSpliceGitignoreBlockPayload();
   void _m;
   assert(!isSpliceGitignoreBlockPayload(missingManaged));
 }); // isSpliceGitignoreBlockPayload rejects each omitted required property
@@ -252,7 +258,11 @@ test("isSpliceGitignoreBlockValue rejects each omitted required property", () =>
 
 /** Contract: cases 1-5 — isSpliceGitignoreBlockSuccessReturn validates ok=true and value. */
 test("isSpliceGitignoreBlockSuccessReturn enforces all five cases", () => {
-  assert(isSpliceGitignoreBlockSuccessReturn(buildSpliceGitignoreBlockSuccessReturn()));
+  assert(
+    isSpliceGitignoreBlockSuccessReturn(
+      buildSpliceGitignoreBlockSuccessReturn(),
+    ),
+  );
   assert(
     isSpliceGitignoreBlockSuccessReturn(
       buildSpliceGitignoreBlockSuccessReturn({
@@ -276,14 +286,17 @@ test("isSpliceGitignoreBlockSuccessReturn enforces all five cases", () => {
   const { ok: _o, ...missingOk } = buildSpliceGitignoreBlockSuccessReturn();
   void _o;
   assert(!isSpliceGitignoreBlockSuccessReturn(missingOk));
-  const { value: _v, ...missingValue } = buildSpliceGitignoreBlockSuccessReturn();
+  const { value: _v, ...missingValue } =
+    buildSpliceGitignoreBlockSuccessReturn();
   void _v;
   assert(!isSpliceGitignoreBlockSuccessReturn(missingValue));
 }); // isSpliceGitignoreBlockSuccessReturn enforces all five cases
 
 /** Contract: cases 1-5 — isSpliceGitignoreBlockErrorReturn validates ok=false and error. */
 test("isSpliceGitignoreBlockErrorReturn enforces all five cases", () => {
-  assert(isSpliceGitignoreBlockErrorReturn(buildSpliceGitignoreBlockErrorReturn()));
+  assert(
+    isSpliceGitignoreBlockErrorReturn(buildSpliceGitignoreBlockErrorReturn()),
+  );
   assert(
     isSpliceGitignoreBlockErrorReturn(
       buildSpliceGitignoreBlockErrorReturn({
@@ -314,7 +327,9 @@ test("isSpliceGitignoreBlockErrorReturn enforces all five cases", () => {
 
 /** Contract: isSpliceGitignoreBlockReturn accepts either arm and rejects invalid shapes. */
 test("isSpliceGitignoreBlockReturn accepts both arms and rejects invalid values", () => {
-  assert(isSpliceGitignoreBlockReturn(buildSpliceGitignoreBlockSuccessReturn()));
+  assert(
+    isSpliceGitignoreBlockReturn(buildSpliceGitignoreBlockSuccessReturn()),
+  );
   assert(isSpliceGitignoreBlockReturn(buildSpliceGitignoreBlockErrorReturn()));
   for (const x of [...NON_OBJECTS, { ok: true }, { ok: false }]) {
     assert(!isSpliceGitignoreBlockReturn(x));
@@ -359,7 +374,8 @@ test("isValidateGitignoreBlockPayload enforces all five cases", () => {
       invalidateValidateGitignoreBlockPayload({ content: 123 }),
     ),
   );
-  const { content: _c, ...missingContent } = buildValidateGitignoreBlockPayload();
+  const { content: _c, ...missingContent } =
+    buildValidateGitignoreBlockPayload();
   void _c;
   assert(!isValidateGitignoreBlockPayload(missingContent));
 }); // isValidateGitignoreBlockPayload enforces all five cases
@@ -402,13 +418,16 @@ test("isValidateGitignoreBlockValue enforces all five cases and line-order invar
       invalidateValidateGitignoreBlockValue({ endLineIndex: "3" }),
     ),
   );
-  const { managedBlock: _m, ...missingManaged } = buildValidateGitignoreBlockValue();
+  const { managedBlock: _m, ...missingManaged } =
+    buildValidateGitignoreBlockValue();
   void _m;
   assert(!isValidateGitignoreBlockValue(missingManaged));
-  const { startLineIndex: _s, ...missingStart } = buildValidateGitignoreBlockValue();
+  const { startLineIndex: _s, ...missingStart } =
+    buildValidateGitignoreBlockValue();
   void _s;
   assert(!isValidateGitignoreBlockValue(missingStart));
-  const { endLineIndex: _e, ...missingEnd } = buildValidateGitignoreBlockValue();
+  const { endLineIndex: _e, ...missingEnd } =
+    buildValidateGitignoreBlockValue();
   void _e;
   assert(!isValidateGitignoreBlockValue(missingEnd));
 }); // isValidateGitignoreBlockValue enforces all five cases and line-order invariant
@@ -416,7 +435,9 @@ test("isValidateGitignoreBlockValue enforces all five cases and line-order invar
 /** Contract: cases 1-5 — isValidateGitignoreBlockSuccessReturn validates ok=true and value. */
 test("isValidateGitignoreBlockSuccessReturn enforces all five cases", () => {
   assert(
-    isValidateGitignoreBlockSuccessReturn(buildValidateGitignoreBlockSuccessReturn()),
+    isValidateGitignoreBlockSuccessReturn(
+      buildValidateGitignoreBlockSuccessReturn(),
+    ),
   );
   assert(
     isValidateGitignoreBlockSuccessReturn(
@@ -429,7 +450,8 @@ test("isValidateGitignoreBlockSuccessReturn enforces all five cases", () => {
       }),
     ),
   );
-  for (const x of NON_OBJECTS) assert(!isValidateGitignoreBlockSuccessReturn(x));
+  for (const x of NON_OBJECTS)
+    assert(!isValidateGitignoreBlockSuccessReturn(x));
   assert(
     !isValidateGitignoreBlockSuccessReturn(
       invalidateValidateGitignoreBlockSuccessReturn({ ok: false }),
@@ -445,14 +467,19 @@ test("isValidateGitignoreBlockSuccessReturn enforces all five cases", () => {
   const { ok: _o, ...missingOk } = buildValidateGitignoreBlockSuccessReturn();
   void _o;
   assert(!isValidateGitignoreBlockSuccessReturn(missingOk));
-  const { value: _v, ...missingValue } = buildValidateGitignoreBlockSuccessReturn();
+  const { value: _v, ...missingValue } =
+    buildValidateGitignoreBlockSuccessReturn();
   void _v;
   assert(!isValidateGitignoreBlockSuccessReturn(missingValue));
 }); // isValidateGitignoreBlockSuccessReturn enforces all five cases
 
 /** Contract: cases 1-5 — isValidateGitignoreBlockErrorReturn validates ok=false and error. */
 test("isValidateGitignoreBlockErrorReturn enforces all five cases", () => {
-  assert(isValidateGitignoreBlockErrorReturn(buildValidateGitignoreBlockErrorReturn()));
+  assert(
+    isValidateGitignoreBlockErrorReturn(
+      buildValidateGitignoreBlockErrorReturn(),
+    ),
+  );
   assert(
     isValidateGitignoreBlockErrorReturn(
       buildValidateGitignoreBlockErrorReturn({
@@ -476,15 +503,20 @@ test("isValidateGitignoreBlockErrorReturn enforces all five cases", () => {
   const { ok: _o, ...missingOk } = buildValidateGitignoreBlockErrorReturn();
   void _o;
   assert(!isValidateGitignoreBlockErrorReturn(missingOk));
-  const { error: _e, ...missingError } = buildValidateGitignoreBlockErrorReturn();
+  const { error: _e, ...missingError } =
+    buildValidateGitignoreBlockErrorReturn();
   void _e;
   assert(!isValidateGitignoreBlockErrorReturn(missingError));
 }); // isValidateGitignoreBlockErrorReturn enforces all five cases
 
 /** Contract: isValidateGitignoreBlockReturn accepts either arm and rejects invalid shapes. */
 test("isValidateGitignoreBlockReturn accepts both arms and rejects invalid values", () => {
-  assert(isValidateGitignoreBlockReturn(buildValidateGitignoreBlockSuccessReturn()));
-  assert(isValidateGitignoreBlockReturn(buildValidateGitignoreBlockErrorReturn()));
+  assert(
+    isValidateGitignoreBlockReturn(buildValidateGitignoreBlockSuccessReturn()),
+  );
+  assert(
+    isValidateGitignoreBlockReturn(buildValidateGitignoreBlockErrorReturn()),
+  );
   for (const x of [...NON_OBJECTS, { ok: true }, { ok: false }]) {
     assert(!isValidateGitignoreBlockReturn(x));
   }

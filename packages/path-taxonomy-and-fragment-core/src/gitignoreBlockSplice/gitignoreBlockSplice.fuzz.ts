@@ -25,11 +25,12 @@ export interface GitignoreBlockSpliceFuzzConfig {
   readonly seed: number;
 }
 
-export const GITIGNORE_BLOCK_SPLICE_FUZZ_CONFIG: GitignoreBlockSpliceFuzzConfig = {
-  maxInputLength: 4096,
-  maxRuns: 1000,
-  seed: 0x5f3759df,
-};
+export const GITIGNORE_BLOCK_SPLICE_FUZZ_CONFIG: GitignoreBlockSpliceFuzzConfig =
+  {
+    maxInputLength: 4096,
+    maxRuns: 1000,
+    seed: 0x5f3759df,
+  };
 
 const FUZZ_TOKENS: readonly string[] = [
   "# >>> paynless managed",
@@ -91,7 +92,11 @@ export function runGitignoreBlockSpliceFuzz(
   }
 
   for (const seedPayload of generateMalformedValidatePayloads()) {
-    const res = validateGitignoreBlock(validateDeps, validateParams, seedPayload);
+    const res = validateGitignoreBlock(
+      validateDeps,
+      validateParams,
+      seedPayload,
+    );
     assert(isValidateGitignoreBlockReturn(res));
     assert.strictEqual(res.ok, false);
   }
@@ -99,7 +104,10 @@ export function runGitignoreBlockSpliceFuzz(
   let state = config.seed >>> 0;
   for (let run = 0; run < config.maxRuns; run += 1) {
     const existingGen = buildMutatedString(state, config.maxInputLength);
-    const managedGen = buildMutatedString(existingGen.state, config.maxInputLength);
+    const managedGen = buildMutatedString(
+      existingGen.state,
+      config.maxInputLength,
+    );
     state = managedGen.state;
 
     const spliceResult = spliceGitignoreBlock(spliceDeps, spliceParams, {
@@ -116,14 +124,20 @@ export function runGitignoreBlockSpliceFuzz(
       assert(isValidateGitignoreBlockReturn(roundTrip));
       assert.strictEqual(roundTrip.ok, true);
       if (roundTrip.ok) {
-        const expectedLf = managedGen.value.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+        const expectedLf = managedGen.value
+          .replace(/\r\n/g, "\n")
+          .replace(/\r/g, "\n");
         assert.strictEqual(roundTrip.value.managedBlock, expectedLf);
       }
     }
 
-    const validateResult = validateGitignoreBlock(validateDeps, validateParams, {
-      content: existingGen.value,
-    });
+    const validateResult = validateGitignoreBlock(
+      validateDeps,
+      validateParams,
+      {
+        content: existingGen.value,
+      },
+    );
     assert(isValidateGitignoreBlockReturn(validateResult));
   }
 }

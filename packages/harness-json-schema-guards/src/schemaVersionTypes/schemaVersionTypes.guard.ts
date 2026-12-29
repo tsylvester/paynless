@@ -22,19 +22,18 @@ import type {
   VendorIdeJsonExclusionPredicateParams,
 } from "./schemaVersionTypes.interface.ts";
 
-const HARNESS_OWNED_JSON_KIND_SET: ReadonlySet<string> = new Set<string>(HARNESS_OWNED_JSON_KINDS);
+const HARNESS_OWNED_JSON_KIND_SET: ReadonlySet<string> = new Set<string>(
+  HARNESS_OWNED_JSON_KINDS,
+);
 const HARNESS_GUARD_CONFIG_KIND_SET: ReadonlySet<string> = new Set<string>(
   HARNESS_GUARD_CONFIG_KINDS,
 );
-const EXCLUDED_VENDOR_IDE_JSON_PATTERN_SET: ReadonlySet<string> = new Set<string>(
-  EXCLUDED_VENDOR_IDE_JSON_PATTERNS,
-);
-const HARNESS_SCHEMA_GUARD_DISPOSITION_SET: ReadonlySet<string> = new Set<string>(
-  HARNESS_SCHEMA_GUARD_DISPOSITIONS,
-);
-const HARNESS_SCHEMA_GUARD_REFUSAL_DETAIL_SET: ReadonlySet<string> = new Set<string>(
-  HARNESS_SCHEMA_GUARD_REFUSAL_DETAILS,
-);
+const EXCLUDED_VENDOR_IDE_JSON_PATTERN_SET: ReadonlySet<string> =
+  new Set<string>(EXCLUDED_VENDOR_IDE_JSON_PATTERNS);
+const HARNESS_SCHEMA_GUARD_DISPOSITION_SET: ReadonlySet<string> =
+  new Set<string>(HARNESS_SCHEMA_GUARD_DISPOSITIONS);
+const HARNESS_SCHEMA_GUARD_REFUSAL_DETAIL_SET: ReadonlySet<string> =
+  new Set<string>(HARNESS_SCHEMA_GUARD_REFUSAL_DETAILS);
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -60,14 +59,18 @@ export function isSupportedHarnessSchemaVersion(
 /**
  * Runtime type guard for {@link HarnessOwnedJsonKind}.
  */
-export function isHarnessOwnedJsonKind(value: unknown): value is HarnessOwnedJsonKind {
+export function isHarnessOwnedJsonKind(
+  value: unknown,
+): value is HarnessOwnedJsonKind {
   return typeof value === "string" && HARNESS_OWNED_JSON_KIND_SET.has(value);
 }
 
 /**
  * Runtime type guard for {@link HarnessGuardConfigKind}.
  */
-export function isHarnessGuardConfigKind(value: unknown): value is HarnessGuardConfigKind {
+export function isHarnessGuardConfigKind(
+  value: unknown,
+): value is HarnessGuardConfigKind {
   return typeof value === "string" && HARNESS_GUARD_CONFIG_KIND_SET.has(value);
 }
 
@@ -77,7 +80,9 @@ export function isHarnessGuardConfigKind(value: unknown): value is HarnessGuardC
 export function isExcludedVendorIdeJsonPattern(
   value: unknown,
 ): value is ExcludedVendorIdeJsonPattern {
-  return typeof value === "string" && EXCLUDED_VENDOR_IDE_JSON_PATTERN_SET.has(value);
+  return (
+    typeof value === "string" && EXCLUDED_VENDOR_IDE_JSON_PATTERN_SET.has(value)
+  );
 }
 
 /**
@@ -89,7 +94,10 @@ export function isVendorIdeJsonExclusionPredicateParams(
   if (!isPlainObject(value)) {
     return false;
   }
-  return typeof value["normalizedPath"] === "string" && value["normalizedPath"].length > 0;
+  return (
+    typeof value["normalizedPath"] === "string" &&
+    value["normalizedPath"].length > 0
+  );
 }
 
 /**
@@ -107,7 +115,9 @@ export function isVendorIdeJsonExclusionPredicate(
 export function isHarnessSchemaGuardDisposition(
   value: unknown,
 ): value is HarnessSchemaGuardDisposition {
-  return typeof value === "string" && HARNESS_SCHEMA_GUARD_DISPOSITION_SET.has(value);
+  return (
+    typeof value === "string" && HARNESS_SCHEMA_GUARD_DISPOSITION_SET.has(value)
+  );
 }
 
 /**
@@ -116,13 +126,18 @@ export function isHarnessSchemaGuardDisposition(
 export function isHarnessSchemaGuardRefusalDetail(
   value: unknown,
 ): value is HarnessSchemaGuardRefusalDetail {
-  return typeof value === "string" && HARNESS_SCHEMA_GUARD_REFUSAL_DETAIL_SET.has(value);
+  return (
+    typeof value === "string" &&
+    HARNESS_SCHEMA_GUARD_REFUSAL_DETAIL_SET.has(value)
+  );
 }
 
 /**
  * Runtime type guard for {@link HarnessSchemaGuardError}.
  */
-export function isHarnessSchemaGuardError(value: unknown): value is HarnessSchemaGuardError {
+export function isHarnessSchemaGuardError(
+  value: unknown,
+): value is HarnessSchemaGuardError {
   if (!isPlainObject(value)) {
     return false;
   }
@@ -147,7 +162,9 @@ export function isHarnessSchemaGuardError(value: unknown): value is HarnessSchem
 /**
  * Runtime type guard for {@link DeclarativeJsonPrimitive}.
  */
-export function isDeclarativeJsonPrimitive(value: unknown): value is DeclarativeJsonPrimitive {
+export function isDeclarativeJsonPrimitive(
+  value: unknown,
+): value is DeclarativeJsonPrimitive {
   if (value === null) {
     return true;
   }
@@ -207,20 +224,26 @@ function isDeclarativeJsonValueInternal(
 /**
  * Runtime type guard for {@link DeclarativeJsonArray}.
  */
-export function isDeclarativeJsonArray(value: unknown): value is DeclarativeJsonArray {
+export function isDeclarativeJsonArray(
+  value: unknown,
+): value is DeclarativeJsonArray {
   return isDeclarativeJsonArrayInternal(value, new WeakSet<object>());
 }
 
 /**
  * Runtime type guard for {@link DeclarativeJsonObject}.
  */
-export function isDeclarativeJsonObject(value: unknown): value is DeclarativeJsonObject {
+export function isDeclarativeJsonObject(
+  value: unknown,
+): value is DeclarativeJsonObject {
   return isDeclarativeJsonObjectInternal(value, new WeakSet<object>());
 }
 
 /**
  * Runtime type guard for {@link DeclarativeJsonValue}.
  */
-export function isDeclarativeJsonValue(value: unknown): value is DeclarativeJsonValue {
+export function isDeclarativeJsonValue(
+  value: unknown,
+): value is DeclarativeJsonValue {
   return isDeclarativeJsonValueInternal(value, new WeakSet<object>());
 }

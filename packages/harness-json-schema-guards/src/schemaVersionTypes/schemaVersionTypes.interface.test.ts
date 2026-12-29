@@ -70,7 +70,10 @@ test("VendorIdeJsonExclusionPredicateParams has the required surface", () => {
 
 /** Covers: REQ-M1-SCH-02 | Contract: VendorIdeJsonExclusionPredicate parameter 0 requires exactly normalizedPath. */
 test("VendorIdeJsonExclusionPredicate has the required params surface", () => {
-  const surface: Record<keyof Parameters<VendorIdeJsonExclusionPredicate>[0], true> = {
+  const surface: Record<
+    keyof Parameters<VendorIdeJsonExclusionPredicate>[0],
+    true
+  > = {
     normalizedPath: true,
   };
   assert.strictEqual(Object.keys(surface).length, 1);
@@ -121,7 +124,10 @@ test("DeclarativeJsonPrimitive admits all four primitive members", () => {
   const count: DeclarativeJsonPrimitive = 1;
   const flag: DeclarativeJsonPrimitive = false;
   const empty: DeclarativeJsonPrimitive = null;
-  assert.deepStrictEqual([text, count, flag, empty], ["declarative", 1, false, null]);
+  assert.deepStrictEqual(
+    [text, count, flag, empty],
+    ["declarative", 1, false, null],
+  );
 }); // DeclarativeJsonPrimitive admits all four primitive members
 
 /** Covers: REQ-M1-SCH-06 | Contract: DeclarativeJsonArray is a member of DeclarativeJsonValue. */

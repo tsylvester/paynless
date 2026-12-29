@@ -20,8 +20,8 @@ import type {
   FilesystemPortWriteTextAtomicFn,
 } from "./filesystemPort.interface.ts";
 
-export const mockFilesystemPortReadText: FilesystemPortReadTextFn =
-  async () => buildFilesystemReadTextOutput();
+export const mockFilesystemPortReadText: FilesystemPortReadTextFn = async () =>
+  buildFilesystemReadTextOutput();
 
 export const mockFilesystemPortReadBinary: FilesystemPortReadBinaryFn =
   async () => buildFilesystemReadBinaryOutput();

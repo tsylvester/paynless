@@ -1,7 +1,12 @@
 /**
  * Canonical ordered tuple of the four mutually exclusive Paynless repository path classes.
  */
-export const PATH_CLASSES = ["class-a", "class-b", "class-c", "class-d"] as const;
+export const PATH_CLASSES = [
+  "class-a",
+  "class-b",
+  "class-c",
+  "class-d",
+] as const;
 
 /**
  * Closed-set identifier for a Paynless repository path class:
@@ -16,7 +21,10 @@ export type PathClass = (typeof PATH_CLASSES)[number];
  * Canonical ordered tuple of evaluation contexts distinguishing Paynless staging
  * from consumer repositories for deterministic precedence over mixed-class prefixes (`CF-01`).
  */
-export const PATH_EVALUATION_CONTEXTS = ["paynless-staging", "consumer-repo"] as const;
+export const PATH_EVALUATION_CONTEXTS = [
+  "paynless-staging",
+  "consumer-repo",
+] as const;
 
 /**
  * Closed-set evaluation context distinguishing Paynless staging from consumer repositories.
@@ -26,7 +34,11 @@ export type PathEvaluationContext = (typeof PATH_EVALUATION_CONTEXTS)[number];
 /**
  * Canonical ordered tuple of Class B (Managed Fragment / Seed-Once) management sub-strategies.
  */
-export const CLASS_B_STRATEGIES = ["managed-block", "layered-baseline", "seed-once"] as const;
+export const CLASS_B_STRATEGIES = [
+  "managed-block",
+  "layered-baseline",
+  "seed-once",
+] as const;
 
 /**
  * Closed-set sub-strategy for Class B managed fragments and seed-once files.

@@ -115,7 +115,9 @@ test("isParseGuardConfigParams accepts the valid default", () => {
 test("isParseGuardConfigParams accepts valid overrides", () => {
   assert(
     isParseGuardConfigParams(
-      buildParseGuardConfigParams({ kind: ".agent/orchestrate/settings.local.json" }),
+      buildParseGuardConfigParams({
+        kind: ".agent/orchestrate/settings.local.json",
+      }),
     ),
   );
 }); // isParseGuardConfigParams accepts valid overrides
@@ -129,8 +131,14 @@ test("isParseGuardConfigParams rejects non-objects", () => {
 
 /** Contract: case 4 — isParseGuardConfigParams rejects each corrupted property. */
 test("isParseGuardConfigParams rejects corrupted kind", () => {
-  assert(!isParseGuardConfigParams(invalidateParseGuardConfigParams({ kind: "paynless-manifest.json" })));
-  assert(!isParseGuardConfigParams(invalidateParseGuardConfigParams({ kind: 42 })));
+  assert(
+    !isParseGuardConfigParams(
+      invalidateParseGuardConfigParams({ kind: "paynless-manifest.json" }),
+    ),
+  );
+  assert(
+    !isParseGuardConfigParams(invalidateParseGuardConfigParams({ kind: 42 })),
+  );
 }); // isParseGuardConfigParams rejects corrupted kind
 
 /** Contract: case 5 — isParseGuardConfigParams rejects omitted required properties. */
@@ -147,7 +155,9 @@ test("isParseGuardConfigPayload accepts the valid default", () => {
 
 /** Contract: case 2 — isParseGuardConfigPayload accepts valid overrides. */
 test("isParseGuardConfigPayload accepts valid overrides", () => {
-  assert(isParseGuardConfigPayload(buildParseGuardConfigPayload({ rawJson: "{}" })));
+  assert(
+    isParseGuardConfigPayload(buildParseGuardConfigPayload({ rawJson: "{}" })),
+  );
 }); // isParseGuardConfigPayload accepts valid overrides
 
 /** Contract: case 3 — isParseGuardConfigPayload rejects null, undefined, primitives, and arrays. */
@@ -159,13 +169,22 @@ test("isParseGuardConfigPayload rejects non-objects", () => {
 
 /** Contract: case 4 — isParseGuardConfigPayload rejects each corrupted property. */
 test("isParseGuardConfigPayload rejects corrupted rawJson", () => {
-  assert(!isParseGuardConfigPayload(invalidateParseGuardConfigPayload({ rawJson: 123 })));
-  assert(!isParseGuardConfigPayload(invalidateParseGuardConfigPayload({ rawJson: null })));
+  assert(
+    !isParseGuardConfigPayload(
+      invalidateParseGuardConfigPayload({ rawJson: 123 }),
+    ),
+  );
+  assert(
+    !isParseGuardConfigPayload(
+      invalidateParseGuardConfigPayload({ rawJson: null }),
+    ),
+  );
 }); // isParseGuardConfigPayload rejects corrupted rawJson
 
 /** Contract: case 5 — isParseGuardConfigPayload rejects omitted required properties. */
 test("isParseGuardConfigPayload rejects omitted rawJson", () => {
-  const { rawJson: _rawJson, ...missingRawJson } = buildParseGuardConfigPayload();
+  const { rawJson: _rawJson, ...missingRawJson } =
+    buildParseGuardConfigPayload();
   void _rawJson;
   assert(!isParseGuardConfigPayload(missingRawJson));
 }); // isParseGuardConfigPayload rejects omitted rawJson
@@ -179,7 +198,9 @@ test("isAllowlistGuardConfig accepts the valid default", () => {
 test("isAllowlistGuardConfig accepts valid overrides", () => {
   assert(
     isAllowlistGuardConfig(
-      buildAllowlistGuardConfig({ kind: ".agent/terminal-guard/allowlist.local.json" }),
+      buildAllowlistGuardConfig({
+        kind: ".agent/terminal-guard/allowlist.local.json",
+      }),
     ),
   );
 }); // isAllowlistGuardConfig accepts valid overrides
@@ -193,9 +214,21 @@ test("isAllowlistGuardConfig rejects non-objects", () => {
 
 /** Contract: case 4 — isAllowlistGuardConfig rejects each corrupted property. */
 test("isAllowlistGuardConfig rejects each corrupted property", () => {
-  assert(!isAllowlistGuardConfig(invalidateAllowlistGuardConfig({ kind: ".agent/scope-guard/policy.json" })));
-  assert(!isAllowlistGuardConfig(invalidateAllowlistGuardConfig({ schema_version: 2 })));
-  assert(!isAllowlistGuardConfig(invalidateAllowlistGuardConfig({ fields: null })));
+  assert(
+    !isAllowlistGuardConfig(
+      invalidateAllowlistGuardConfig({
+        kind: ".agent/scope-guard/policy.json",
+      }),
+    ),
+  );
+  assert(
+    !isAllowlistGuardConfig(
+      invalidateAllowlistGuardConfig({ schema_version: 2 }),
+    ),
+  );
+  assert(
+    !isAllowlistGuardConfig(invalidateAllowlistGuardConfig({ fields: null })),
+  );
 }); // isAllowlistGuardConfig rejects each corrupted property
 
 /** Contract: case 5 — isAllowlistGuardConfig rejects each omitted required property. */
@@ -234,15 +267,28 @@ test("isScopePolicyGuardConfig rejects non-objects", () => {
 
 /** Contract: case 4 — isScopePolicyGuardConfig rejects each corrupted property. */
 test("isScopePolicyGuardConfig rejects each corrupted property", () => {
-  assert(!isScopePolicyGuardConfig(invalidateScopePolicyGuardConfig({ kind: ".agent/orchestrate/settings.json" })));
-  assert(!isScopePolicyGuardConfig(invalidateScopePolicyGuardConfig({ schema_version: "1" })));
-  assert(!isScopePolicyGuardConfig(invalidateScopePolicyGuardConfig({ fields: [] })));
+  assert(
+    !isScopePolicyGuardConfig(
+      invalidateScopePolicyGuardConfig({
+        kind: ".agent/orchestrate/settings.json",
+      }),
+    ),
+  );
+  assert(
+    !isScopePolicyGuardConfig(
+      invalidateScopePolicyGuardConfig({ schema_version: "1" }),
+    ),
+  );
+  assert(
+    !isScopePolicyGuardConfig(invalidateScopePolicyGuardConfig({ fields: [] })),
+  );
 }); // isScopePolicyGuardConfig rejects each corrupted property
 
 /** Contract: case 5 — isScopePolicyGuardConfig rejects each omitted required property. */
 test("isScopePolicyGuardConfig rejects omitted required properties", () => {
   const { kind: _k, ...missingKind } = buildScopePolicyGuardConfig();
-  const { schema_version: _v, ...missingVersion } = buildScopePolicyGuardConfig();
+  const { schema_version: _v, ...missingVersion } =
+    buildScopePolicyGuardConfig();
   const { fields: _f, ...missingFields } = buildScopePolicyGuardConfig();
   void _k;
   void _v;
@@ -254,14 +300,18 @@ test("isScopePolicyGuardConfig rejects omitted required properties", () => {
 
 /** Contract: case 1 — isOrchestrateSettingsGuardConfig accepts the builder's valid default. */
 test("isOrchestrateSettingsGuardConfig accepts the valid default", () => {
-  assert(isOrchestrateSettingsGuardConfig(buildOrchestrateSettingsGuardConfig()));
+  assert(
+    isOrchestrateSettingsGuardConfig(buildOrchestrateSettingsGuardConfig()),
+  );
 }); // isOrchestrateSettingsGuardConfig accepts the valid default
 
 /** Contract: case 2 — isOrchestrateSettingsGuardConfig accepts valid overrides. */
 test("isOrchestrateSettingsGuardConfig accepts valid overrides", () => {
   assert(
     isOrchestrateSettingsGuardConfig(
-      buildOrchestrateSettingsGuardConfig({ kind: ".agent/orchestrate/settings.local.json" }),
+      buildOrchestrateSettingsGuardConfig({
+        kind: ".agent/orchestrate/settings.local.json",
+      }),
     ),
   );
 }); // isOrchestrateSettingsGuardConfig accepts valid overrides
@@ -275,16 +325,32 @@ test("isOrchestrateSettingsGuardConfig rejects non-objects", () => {
 
 /** Contract: case 4 — isOrchestrateSettingsGuardConfig rejects each corrupted property. */
 test("isOrchestrateSettingsGuardConfig rejects each corrupted property", () => {
-  assert(!isOrchestrateSettingsGuardConfig(invalidateOrchestrateSettingsGuardConfig({ kind: ".agent/scope-guard/policy.json" })));
-  assert(!isOrchestrateSettingsGuardConfig(invalidateOrchestrateSettingsGuardConfig({ schema_version: 0 })));
-  assert(!isOrchestrateSettingsGuardConfig(invalidateOrchestrateSettingsGuardConfig({ fields: "bad" })));
+  assert(
+    !isOrchestrateSettingsGuardConfig(
+      invalidateOrchestrateSettingsGuardConfig({
+        kind: ".agent/scope-guard/policy.json",
+      }),
+    ),
+  );
+  assert(
+    !isOrchestrateSettingsGuardConfig(
+      invalidateOrchestrateSettingsGuardConfig({ schema_version: 0 }),
+    ),
+  );
+  assert(
+    !isOrchestrateSettingsGuardConfig(
+      invalidateOrchestrateSettingsGuardConfig({ fields: "bad" }),
+    ),
+  );
 }); // isOrchestrateSettingsGuardConfig rejects each corrupted property
 
 /** Contract: case 5 — isOrchestrateSettingsGuardConfig rejects each omitted required property. */
 test("isOrchestrateSettingsGuardConfig rejects omitted required properties", () => {
   const { kind: _k, ...missingKind } = buildOrchestrateSettingsGuardConfig();
-  const { schema_version: _v, ...missingVersion } = buildOrchestrateSettingsGuardConfig();
-  const { fields: _f, ...missingFields } = buildOrchestrateSettingsGuardConfig();
+  const { schema_version: _v, ...missingVersion } =
+    buildOrchestrateSettingsGuardConfig();
+  const { fields: _f, ...missingFields } =
+    buildOrchestrateSettingsGuardConfig();
   void _k;
   void _v;
   void _f;
@@ -308,16 +374,27 @@ test("isParseGuardConfigSuccessReturn validates all cases", () => {
   assert(isParseGuardConfigSuccessReturn(buildParseGuardConfigSuccessReturn()));
   assert(
     isParseGuardConfigSuccessReturn(
-      buildParseGuardConfigSuccessReturn({ config: buildScopePolicyGuardConfig() }),
+      buildParseGuardConfigSuccessReturn({
+        config: buildScopePolicyGuardConfig(),
+      }),
     ),
   );
   for (const invalid of [null, undefined, 7, "x", []]) {
     assert(!isParseGuardConfigSuccessReturn(invalid));
   }
-  assert(!isParseGuardConfigSuccessReturn(invalidateParseGuardConfigSuccessReturn({ ok: false })));
-  assert(!isParseGuardConfigSuccessReturn(invalidateParseGuardConfigSuccessReturn({ config: null })));
+  assert(
+    !isParseGuardConfigSuccessReturn(
+      invalidateParseGuardConfigSuccessReturn({ ok: false }),
+    ),
+  );
+  assert(
+    !isParseGuardConfigSuccessReturn(
+      invalidateParseGuardConfigSuccessReturn({ config: null }),
+    ),
+  );
   const { ok: _ok, ...missingOk } = buildParseGuardConfigSuccessReturn();
-  const { config: _config, ...missingConfig } = buildParseGuardConfigSuccessReturn();
+  const { config: _config, ...missingConfig } =
+    buildParseGuardConfigSuccessReturn();
   void _ok;
   void _config;
   assert(!isParseGuardConfigSuccessReturn(missingOk));
@@ -341,8 +418,16 @@ test("isParseGuardConfigErrorReturn validates all cases", () => {
   for (const invalid of [null, undefined, 7, "x", []]) {
     assert(!isParseGuardConfigErrorReturn(invalid));
   }
-  assert(!isParseGuardConfigErrorReturn(invalidateParseGuardConfigErrorReturn({ ok: true })));
-  assert(!isParseGuardConfigErrorReturn(invalidateParseGuardConfigErrorReturn({ error: "bad" })));
+  assert(
+    !isParseGuardConfigErrorReturn(
+      invalidateParseGuardConfigErrorReturn({ ok: true }),
+    ),
+  );
+  assert(
+    !isParseGuardConfigErrorReturn(
+      invalidateParseGuardConfigErrorReturn({ error: "bad" }),
+    ),
+  );
   const { ok: _ok, ...missingOk } = buildParseGuardConfigErrorReturn();
   const { error: _error, ...missingError } = buildParseGuardConfigErrorReturn();
   void _ok;

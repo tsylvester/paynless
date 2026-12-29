@@ -26,27 +26,39 @@ function isNonEmptyString(value: unknown): value is string {
  * Runtime type guard verifying whether `value` is a closed-set `PathClass`.
  */
 export function isPathClass(value: unknown): value is PathClass {
-  return typeof value === "string" && PATH_CLASSES.some((member) => member === value);
+  return (
+    typeof value === "string" && PATH_CLASSES.some((member) => member === value)
+  );
 }
 
 /**
  * Runtime type guard verifying whether `value` is a closed-set `PathEvaluationContext`.
  */
-export function isPathEvaluationContext(value: unknown): value is PathEvaluationContext {
-  return typeof value === "string" && PATH_EVALUATION_CONTEXTS.some((member) => member === value);
+export function isPathEvaluationContext(
+  value: unknown,
+): value is PathEvaluationContext {
+  return (
+    typeof value === "string" &&
+    PATH_EVALUATION_CONTEXTS.some((member) => member === value)
+  );
 }
 
 /**
  * Runtime type guard verifying whether `value` is a closed-set `ClassBStrategy`.
  */
 export function isClassBStrategy(value: unknown): value is ClassBStrategy {
-  return typeof value === "string" && CLASS_B_STRATEGIES.some((member) => member === value);
+  return (
+    typeof value === "string" &&
+    CLASS_B_STRATEGIES.some((member) => member === value)
+  );
 }
 
 /**
  * Runtime type guard verifying whether `value` is a valid `ClassAClassification`.
  */
-export function isClassAClassification(value: unknown): value is ClassAClassification {
+export function isClassAClassification(
+  value: unknown,
+): value is ClassAClassification {
   if (!isPlainRecord(value)) {
     return false;
   }
@@ -61,7 +73,9 @@ export function isClassAClassification(value: unknown): value is ClassAClassific
 /**
  * Runtime type guard verifying whether `value` is a valid `ClassBClassification`.
  */
-export function isClassBClassification(value: unknown): value is ClassBClassification {
+export function isClassBClassification(
+  value: unknown,
+): value is ClassBClassification {
   if (!isPlainRecord(value)) {
     return false;
   }
@@ -76,7 +90,9 @@ export function isClassBClassification(value: unknown): value is ClassBClassific
 /**
  * Runtime type guard verifying whether `value` is a valid `ClassCClassification`.
  */
-export function isClassCClassification(value: unknown): value is ClassCClassification {
+export function isClassCClassification(
+  value: unknown,
+): value is ClassCClassification {
   if (!isPlainRecord(value)) {
     return false;
   }
@@ -91,7 +107,9 @@ export function isClassCClassification(value: unknown): value is ClassCClassific
 /**
  * Runtime type guard verifying whether `value` is a valid `ClassDClassification`.
  */
-export function isClassDClassification(value: unknown): value is ClassDClassification {
+export function isClassDClassification(
+  value: unknown,
+): value is ClassDClassification {
   if (!isPlainRecord(value)) {
     return false;
   }
@@ -106,7 +124,9 @@ export function isClassDClassification(value: unknown): value is ClassDClassific
 /**
  * Runtime type guard verifying whether `value` is a valid `PathClassification`.
  */
-export function isPathClassification(value: unknown): value is PathClassification {
+export function isPathClassification(
+  value: unknown,
+): value is PathClassification {
   return (
     isClassAClassification(value) ||
     isClassBClassification(value) ||

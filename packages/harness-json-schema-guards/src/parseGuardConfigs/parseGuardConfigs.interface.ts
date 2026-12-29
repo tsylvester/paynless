@@ -23,7 +23,9 @@ export type AllowlistConfigKind = (typeof ALLOWLIST_CONFIG_KINDS)[number];
  * Canonical ordered tuple of scope-guard policy config kinds handled by
  * {@link ParseGuardConfigFn} (`REQ-M1-SCH-01`, `REQ-M1-SCH-05`).
  */
-export const SCOPE_POLICY_CONFIG_KINDS = [".agent/scope-guard/policy.json"] as const;
+export const SCOPE_POLICY_CONFIG_KINDS = [
+  ".agent/scope-guard/policy.json",
+] as const;
 
 /**
  * Closed set of scope-guard policy config kinds.
@@ -42,7 +44,8 @@ export const ORCHESTRATE_SETTINGS_CONFIG_KINDS = [
 /**
  * Closed set of orchestrator settings config kinds.
  */
-export type OrchestrateSettingsConfigKind = (typeof ORCHESTRATE_SETTINGS_CONFIG_KINDS)[number];
+export type OrchestrateSettingsConfigKind =
+  (typeof ORCHESTRATE_SETTINGS_CONFIG_KINDS)[number];
 
 /**
  * Dependency slot for {@link ParseGuardConfigFn}. Pure JSON narrowing performs
@@ -141,7 +144,8 @@ export interface ParseGuardConfigErrorReturn {
 /**
  * Two-arm return union for {@link ParseGuardConfigFn}.
  */
-export type ParseGuardConfigReturn = ParseGuardConfigSuccessReturn | ParseGuardConfigErrorReturn;
+export type ParseGuardConfigReturn =
+  ParseGuardConfigSuccessReturn | ParseGuardConfigErrorReturn;
 
 /**
  * Validating four-slot standalone function type for parsing and narrowing one

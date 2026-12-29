@@ -98,7 +98,8 @@ test("startSpan throws capacityExceeded when total records reach maxRecords", ()
   // Act & Assert
   try {
     assert.throws(
-      () => capture.startSpan(buildTelemetrySpanStartInput({ name: "span.two" })),
+      () =>
+        capture.startSpan(buildTelemetrySpanStartInput({ name: "span.two" })),
       (err: unknown): boolean =>
         err instanceof TelemetryCaptureError &&
         err.code === "capacityExceeded" &&
@@ -182,11 +183,15 @@ test("endSpan ignores inert, stale, and unarmed handles without mutation", () =>
   const capture = new InMemoryTelemetryCapture({
     clock: buildSteppingTelemetryClock(3_000, 10),
   });
-  const staleGuard = capture.arm(buildTelemetryCaptureArmOptions({ maxRecords: 2 }));
+  const staleGuard = capture.arm(
+    buildTelemetryCaptureArmOptions({ maxRecords: 2 }),
+  );
   const staleHandle = capture.startSpan(buildTelemetrySpanStartInput());
   staleGuard.dispose();
 
-  const activeGuard = capture.arm(buildTelemetryCaptureArmOptions({ maxRecords: 2 }));
+  const activeGuard = capture.arm(
+    buildTelemetryCaptureArmOptions({ maxRecords: 2 }),
+  );
   capture.startSpan(buildTelemetrySpanStartInput({ name: "fs.active" }));
 
   // Act
@@ -221,7 +226,9 @@ test("endSpan updates endedAtMs from clock and increments exitCount", () => {
     clock: buildSteppingTelemetryClock(4_000, 35),
   });
   const guard = capture.arm(buildTelemetryCaptureArmOptions({ maxRecords: 4 }));
-  const handle = capture.startSpan(buildTelemetrySpanStartInput({ name: "fs.read" }));
+  const handle = capture.startSpan(
+    buildTelemetrySpanStartInput({ name: "fs.read" }),
+  );
 
   // Act
   try {

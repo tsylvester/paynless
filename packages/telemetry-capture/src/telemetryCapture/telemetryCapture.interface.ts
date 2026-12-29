@@ -22,9 +22,7 @@ export type TelemetryClock = () => number;
  * Closed set of failure codes thrown by `TelemetryCaptureError`.
  */
 export type TelemetryCaptureErrorCode =
-  | "invalidArmOptions"
-  | "alreadyArmed"
-  | "capacityExceeded";
+  "invalidArmOptions" | "alreadyArmed" | "capacityExceeded";
 
 /**
  * Constructor parameters for `TelemetryCaptureError`.
@@ -73,8 +71,7 @@ export interface ActiveTelemetrySpanHandle {
  * Discriminated union of inert and active telemetry span handles.
  */
 export type TelemetrySpanHandle =
-  | InertTelemetrySpanHandle
-  | ActiveTelemetrySpanHandle;
+  InertTelemetrySpanHandle | ActiveTelemetrySpanHandle;
 
 /**
  * Immutable snapshot record of a captured telemetry span.

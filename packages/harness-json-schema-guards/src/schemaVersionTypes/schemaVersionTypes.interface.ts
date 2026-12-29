@@ -9,7 +9,8 @@ export const SUPPORTED_HARNESS_SCHEMA_VERSION = 1 as const;
  * Closed integer literal type representing the sole supported harness JSON
  * schema version (`1`).
  */
-export type SupportedHarnessSchemaVersion = typeof SUPPORTED_HARNESS_SCHEMA_VERSION;
+export type SupportedHarnessSchemaVersion =
+  typeof SUPPORTED_HARNESS_SCHEMA_VERSION;
 
 /**
  * Canonical ordered tuple of the eight enumerated `ITEM-05` harness-owned JSON
@@ -48,7 +49,8 @@ export const HARNESS_GUARD_CONFIG_KINDS = [
  * Closed subset of {@link HarnessOwnedJsonKind} covering guard and
  * orchestrator JSON config files.
  */
-export type HarnessGuardConfigKind = (typeof HARNESS_GUARD_CONFIG_KINDS)[number];
+export type HarnessGuardConfigKind =
+  (typeof HARNESS_GUARD_CONFIG_KINDS)[number];
 
 /**
  * Canonical ordered tuple of excluded native vendor IDE JSON path descriptors
@@ -63,7 +65,8 @@ export const EXCLUDED_VENDOR_IDE_JSON_PATTERNS = [
 /**
  * Closed set of excluded native vendor IDE JSON path descriptors.
  */
-export type ExcludedVendorIdeJsonPattern = (typeof EXCLUDED_VENDOR_IDE_JSON_PATTERNS)[number];
+export type ExcludedVendorIdeJsonPattern =
+  (typeof EXCLUDED_VENDOR_IDE_JSON_PATTERNS)[number];
 
 /**
  * Parameter object for {@link VendorIdeJsonExclusionPredicate}.
@@ -91,7 +94,8 @@ export const HARNESS_SCHEMA_GUARD_DISPOSITIONS = ["valueRefusal"] as const;
 /**
  * Closed failure disposition set for `@paynless/harness-json-schema-guards`.
  */
-export type HarnessSchemaGuardDisposition = (typeof HARNESS_SCHEMA_GUARD_DISPOSITIONS)[number];
+export type HarnessSchemaGuardDisposition =
+  (typeof HARNESS_SCHEMA_GUARD_DISPOSITIONS)[number];
 
 /**
  * Canonical ordered tuple of closed refusal details for schema-guard failures
@@ -153,6 +157,4 @@ export interface DeclarativeJsonObject {
  * Closed recursive union of strictly declarative JSON values (`REQ-M1-SCH-06`).
  */
 export type DeclarativeJsonValue =
-  | DeclarativeJsonPrimitive
-  | DeclarativeJsonArray
-  | DeclarativeJsonObject;
+  DeclarativeJsonPrimitive | DeclarativeJsonArray | DeclarativeJsonObject;

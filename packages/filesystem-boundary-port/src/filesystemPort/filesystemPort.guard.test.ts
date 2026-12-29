@@ -117,7 +117,9 @@ test("isFilesystemPort handles optional evaluationContext", () => {
     true,
   );
   assert.equal(
-    isFilesystemPort(invalidateFilesystemPort({ evaluationContext: undefined })),
+    isFilesystemPort(
+      invalidateFilesystemPort({ evaluationContext: undefined }),
+    ),
     false,
   );
 }); // isFilesystemPort handles optional evaluationContext

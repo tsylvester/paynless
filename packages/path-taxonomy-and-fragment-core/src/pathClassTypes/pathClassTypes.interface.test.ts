@@ -19,7 +19,12 @@ import type {
  * Contract: PATH_CLASSES declares the four mutually exclusive path classes in canonical order.
  */
 test("PATH_CLASSES declares the four path classes in canonical order", () => {
-  const ordered: typeof PATH_CLASSES = ["class-a", "class-b", "class-c", "class-d"];
+  const ordered: typeof PATH_CLASSES = [
+    "class-a",
+    "class-b",
+    "class-c",
+    "class-d",
+  ];
   assert.equal(ordered.length, 4);
 }); // PATH_CLASSES declares the four path classes in canonical order
 
@@ -32,7 +37,10 @@ test("PathClass admits all four path classes", () => {
   const classB: PathClass = "class-b";
   const classC: PathClass = "class-c";
   const classD: PathClass = "class-d";
-  assert.deepEqual([classA, classB, classC, classD], ["class-a", "class-b", "class-c", "class-d"]);
+  assert.deepEqual(
+    [classA, classB, classC, classD],
+    ["class-a", "class-b", "class-c", "class-d"],
+  );
 }); // PathClass admits all four path classes
 
 /**
@@ -40,7 +48,10 @@ test("PathClass admits all four path classes", () => {
  * Contract: PATH_EVALUATION_CONTEXTS declares staging and consumer contexts in canonical order.
  */
 test("PATH_EVALUATION_CONTEXTS declares staging and consumer contexts in canonical order", () => {
-  const ordered: typeof PATH_EVALUATION_CONTEXTS = ["paynless-staging", "consumer-repo"];
+  const ordered: typeof PATH_EVALUATION_CONTEXTS = [
+    "paynless-staging",
+    "consumer-repo",
+  ];
   assert.equal(ordered.length, 2);
 }); // PATH_EVALUATION_CONTEXTS declares staging and consumer contexts in canonical order
 
@@ -59,7 +70,11 @@ test("PathEvaluationContext admits both evaluation contexts", () => {
  * Contract: CLASS_B_STRATEGIES declares the three Class B sub-strategies in canonical order.
  */
 test("CLASS_B_STRATEGIES declares the three Class B sub-strategies in canonical order", () => {
-  const ordered: typeof CLASS_B_STRATEGIES = ["managed-block", "layered-baseline", "seed-once"];
+  const ordered: typeof CLASS_B_STRATEGIES = [
+    "managed-block",
+    "layered-baseline",
+    "seed-once",
+  ];
   assert.equal(ordered.length, 3);
 }); // CLASS_B_STRATEGIES declares the three Class B sub-strategies in canonical order
 

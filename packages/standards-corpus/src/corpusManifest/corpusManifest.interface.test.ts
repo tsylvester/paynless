@@ -21,11 +21,10 @@ test("Item04AmendmentRequirementId admits its declared requirement identifiers",
   const std01: Item04AmendmentRequirementId = "REQ-M1-STD-01";
   const std02: Item04AmendmentRequirementId = "REQ-M1-STD-02";
   const std03: Item04AmendmentRequirementId = "REQ-M1-STD-03";
-  assert.deepEqual([std01, std02, std03], [
-    "REQ-M1-STD-01",
-    "REQ-M1-STD-02",
-    "REQ-M1-STD-03",
-  ]);
+  assert.deepEqual(
+    [std01, std02, std03],
+    ["REQ-M1-STD-01", "REQ-M1-STD-02", "REQ-M1-STD-03"],
+  );
 }); // Item04AmendmentRequirementId admits its declared requirement identifiers
 
 /**

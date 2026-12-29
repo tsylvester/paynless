@@ -164,7 +164,8 @@ test("spliceGitignoreBlock refuses unclosed or orphan markers", () => {
   const deps = buildSpliceGitignoreBlockDeps();
   const params = buildSpliceGitignoreBlockParams();
   const onlyStart = buildSpliceGitignoreBlockPayload({
-    existingContent: "node_modules/\n# >>> paynless managed\n.agent/worktrees/\n",
+    existingContent:
+      "node_modules/\n# >>> paynless managed\n.agent/worktrees/\n",
   });
   const onlyEnd = buildSpliceGitignoreBlockPayload({
     existingContent: "node_modules/\n# <<< paynless managed\n",
@@ -372,7 +373,8 @@ test("validateGitignoreBlock refuses malformed marker lines", () => {
   const deps = buildValidateGitignoreBlockDeps();
   const params = buildValidateGitignoreBlockParams();
   const payload = buildValidateGitignoreBlockPayload({
-    content: "# >>> paynless managed # extra\n.agent/worktrees/\n# <<< paynless managed\n",
+    content:
+      "# >>> paynless managed # extra\n.agent/worktrees/\n# <<< paynless managed\n",
   });
   const expectedError = buildGitignoreBlockSpliceError({
     disposition: "valueRefusal",
