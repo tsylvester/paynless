@@ -1,4 +1,5 @@
 {
+  "schema_version": 1,
   "description": [
     "Terminal commands the terminal guard permits. DENY BY DEFAULT: a command no entry admits is blocked.",
     "Rationale and the two-gate test: docs/agents/process/terminal-policy.md.",
@@ -15,32 +16,7 @@
     "A command beginning 'git -C <worktree>', where <worktree> lies beneath the 'worktreeRoot' of .agent/orchestrate/settings.json, is judged without that location, and a receipt suffix may name the mapped receipt file beneath such a worktree.",
     "A command under such a prefix may end with the receipt suffix ' 2>&1 | Tee-Object <file>' or ' 2>&1 | tee <file>' naming the file mapped to that prefix; the guard removes an admitted suffix before its metacharacter and prefix checks."
   ],
-  "toolchains": {
-    "rust": {
-      "typecheck": ["cargo check"],
-      "lint": ["cargo clippy"],
-      "format-check": ["cargo fmt --check"],
-      "format": ["cargo fmt -p"],
-      "doc": ["cargo doc"],
-      "test": ["cargo test", "cargo nextest run"],
-      "bench": ["cargo bench"],
-      "advisory": ["cargo audit"],
-      "fuzz": ["cargo +nightly fuzz run"]
-    },
-    "solidity": {
-      "typecheck": ["forge build"],
-      "format-check": ["forge fmt --check"],
-      "test": ["forge test"]
-    },
-    "typescript": {
-      "typecheck": ["tsc --noEmit"],
-      "lint": ["eslint"],
-      "format-check": ["prettier --check"],
-      "format": ["prettier --write"],
-      "doc": ["typedoc"],
-      "test": ["node --test"]
-    }
-  },
+  "toolchains": {},
   "allow": ["@typecheck", "@lint", "@format-check", "@doc"],
   "root": [
     "node --test",

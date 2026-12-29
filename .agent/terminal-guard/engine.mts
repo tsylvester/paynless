@@ -5,7 +5,11 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { createOrchestratorLoaderEntrypoint } from "@paynless/guard-and-orchestrator-entrypoints/orchestrator-loader-entrypoint";
+import { loadTerminalGuardConfig } from "@paynless/guard-and-orchestrator-entrypoints/terminal-and-scope-guard-entrypoints";
+import type { TerminalGuardEntrypointId } from "@paynless/guard-and-orchestrator-entrypoints/terminal-and-scope-guard-entrypoints";
+import { isOverlayMergeError } from "@paynless/overlay-merge-core/overlay-merge-types/guard";
 
 export interface Allowlist {
   allow: string[];
@@ -29,6 +33,7 @@ const GIT_LOCATION = /^git -C (\S+) (.+)$/;
 const PATH_ROLE = "run-git";
 const ALLOWLIST_URL = new URL("./allowlist.json", import.meta.url);
 const SETTINGS_URL = new URL("../orchestrate/settings.json", import.meta.url);
+const DEFAULT_REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
 export const DENIAL =
   "Terminal commands are blocked by the repo's terminal guard. Allowed: only the " +
@@ -285,6 +290,23 @@ export function readSettingsFile(): string | null {
   } catch {
     return null;
   }
+}
+
+export async function loadMergedAllowlistText(
+  targetRoot: string = DEFAULT_REPO_ROOT,
+  entrypoint: TerminalGuardEntrypointId = ".agent/terminal-guard/engine.mts",
+): Promise<string | null> {
+  const result = await loadTerminalGuardConfig({ entrypoint, targetRoot });
+  if (isOverlayMergeError(result)) return null;
+  return JSON.stringify(result.fields);
+}
+
+export async function loadMergedSettingsText(targetRoot: string = DEFAULT_REPO_ROOT): Promise<string | null> {
+  const loader = createOrchestratorLoaderEntrypoint({ entrypoint: ".agent/orchestrate/probe.mts", targetRoot });
+  if (isOverlayMergeError(loader)) return null;
+  const settings = await loader.loadOrchestratorSettings();
+  if (isOverlayMergeError(settings)) return null;
+  return JSON.stringify(settings.fields);
 }
 
 // `import.meta.main` exists from Node 24.2; earlier Node compares the module URL with the entry script.

@@ -9,11 +9,11 @@ import {
   decide,
   isEntry,
   isPlainObject,
+  loadMergedAllowlistText,
+  loadMergedSettingsText,
   parseAllowlist,
   parseRecord,
   parseWorktreeRoot,
-  readAllowlistFile,
-  readSettingsFile,
   readStdin,
 } from "../../.agent/terminal-guard/engine.mts";
 
@@ -44,8 +44,16 @@ export function evaluate(raw: string, allowlistText: string | null, settingsText
   return responseBody(decide(allowlist, worktreeRoot, null, command));
 }
 
+export async function evaluateForRoot(raw: string, targetRoot?: string): Promise<ResponseBody> {
+  const [allowlistText, settingsText] = await Promise.all([
+    loadMergedAllowlistText(targetRoot, ".cursor/terminal-guard/guard.mts"),
+    loadMergedSettingsText(targetRoot),
+  ]);
+  return evaluate(raw, allowlistText, settingsText);
+}
+
 async function main(): Promise<void> {
-  process.stdout.write(JSON.stringify(evaluate(await readStdin(), readAllowlistFile(), readSettingsFile())));
+  process.stdout.write(JSON.stringify(await evaluateForRoot(await readStdin())));
   process.exit(0);
 }
 

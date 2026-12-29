@@ -9,9 +9,9 @@ import {
   denialMessage,
   isEntry,
   isPlainObject,
+  loadOrchestratorSettingsText,
+  loadScopePolicyText,
   parseRecord,
-  readPolicyFile,
-  readSettingsFile,
   readStdin,
   roleOf,
 } from "../../.agent/scope-guard/engine.mts";
@@ -92,7 +92,19 @@ export function evaluate(
 }
 
 async function main(): Promise<void> {
-  const body = evaluate(await readStdin(), process.env, readPolicyFile, readSettingsFile, process.platform);
+  const raw = await readStdin();
+  const role = roleOf(process.env.AGENT_ROLE);
+  const record = parseRecord(raw);
+  const projectDir = record === null ? "" : projectDirOf(record, process.env);
+  let policyText: string | null = null;
+  let settingsText: string | null = null;
+  if (role !== null && projectDir !== "") {
+    [policyText, settingsText] = await Promise.all([
+      loadScopePolicyText(projectDir),
+      loadOrchestratorSettingsText(projectDir),
+    ]);
+  }
+  const body = evaluate(raw, process.env, () => policyText, () => settingsText, process.platform);
   process.stdout.write(JSON.stringify(body));
   process.exit(0);
 }

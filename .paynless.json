@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "version": "0.1.0",
+  "chmodReadonly": false,
+  "toolchains": {
+    "rust": {
+      "typecheck": ["cargo check"],
+      "lint": ["cargo clippy"],
+      "format-check": ["cargo fmt --check"],
+      "format": ["cargo fmt -p"],
+      "doc": ["cargo doc"],
+      "test": ["cargo test", "cargo nextest run"],
+      "bench": ["cargo bench"],
+      "advisory": ["cargo audit"],
+      "fuzz": ["cargo +nightly fuzz run"]
+    },
+    "solidity": {
+      "typecheck": ["forge build"],
+      "format-check": ["forge fmt --check"],
+      "test": ["forge test"]
+    },
+    "typescript": {
+      "typecheck": ["tsc --noEmit"],
+      "lint": ["eslint"],
+      "format-check": ["prettier --check"],
+      "format": ["prettier --write"],
+      "doc": ["typedoc"],
+      "test": ["node --test"]
+    }
+  }
+}

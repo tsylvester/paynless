@@ -1,4 +1,5 @@
 { 
+    "schema_version": 1,
     "loopBound": 3, 
     "pollTimeoutSeconds": 15, 
     "worktreeRoot": ".agent/worktrees", 

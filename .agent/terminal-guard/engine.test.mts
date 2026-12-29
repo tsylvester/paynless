@@ -12,6 +12,7 @@ import {
   expandEntries,
   isEntry,
   isPlainObject,
+  loadMergedAllowlistText,
   matches,
   matchesPath,
   parseAllowlist,
@@ -750,9 +751,9 @@ test("rewritesLockfile holds for a locked command outside a worktree", () => {
  * Act:     decide on each, for the root session and the implement role.
  * Assert:  false, false, true, true for both.
  */
-test("decide refuses a build that could rewrite the main checkout's lockfile", () => {
+test("decide refuses a build that could rewrite the main checkout's lockfile", async () => {
   // Arrange
-  const text = readAllowlistFile();
+  const text = await loadMergedAllowlistText();
   const allowlist = text === null ? null : parseAllowlist(text);
   const commands = [
     "cargo check -p domain",

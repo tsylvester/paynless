@@ -8,7 +8,10 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { isEntry, parseRecord } from "../scope-guard/engine.mts";
+import { createOrchestratorLoaderEntrypoint } from "@paynless/guard-and-orchestrator-entrypoints/orchestrator-loader-entrypoint";
+import { loadTerminalGuardConfig } from "@paynless/guard-and-orchestrator-entrypoints/terminal-and-scope-guard-entrypoints";
+import { isOverlayMergeError } from "@paynless/overlay-merge-core/overlay-merge-types/guard";
+import { isEntry } from "../scope-guard/engine.mts";
 
 export const LOCKFILES: ReadonlySet<string> = new Set([
   "Cargo.lock",
@@ -221,24 +224,45 @@ function readReceiptFile(absolutePath: string): ReceiptFile | null {
   return { modified: statSync(absolutePath).mtime, text: readFileSync(absolutePath, "utf8") };
 }
 
-function readJson(file: string): Record<string, unknown> {
-  const record = parseRecord(readFileSync(file, "utf8"));
-  if (record === null) throw new Error(`${file} is not a JSON object`);
-  return record;
+export async function loadProbeConfig(
+  root: string,
+): Promise<{ readonly worktreeRoot: string; readonly receipts: readonly string[] }> {
+  const loader = createOrchestratorLoaderEntrypoint({
+    entrypoint: ".agent/orchestrate/probe.mts",
+    targetRoot: root,
+  });
+  if (isOverlayMergeError(loader)) {
+    throw new Error(`Failed to initialize orchestrator loader: ${loader.message}`);
+  }
+  const settings = await loader.loadOrchestratorSettings();
+  if (isOverlayMergeError(settings)) {
+    throw new Error(`Failed to load orchestrator settings: ${settings.message}`);
+  }
+  const worktreeRoot = settings.fields["worktreeRoot"];
+  if (typeof worktreeRoot !== "string") {
+    throw new Error("worktreeRoot is not set in .agent/orchestrate/settings.json");
+  }
+  const allowlist = await loadTerminalGuardConfig({
+    entrypoint: ".agent/terminal-guard/engine.mts",
+    targetRoot: root,
+  });
+  if (isOverlayMergeError(allowlist)) {
+    throw new Error(`Failed to load terminal guard allowlist: ${allowlist.message}`);
+  }
+  const receiptMap = allowlist.fields["receipts"];
+  const receipts =
+    receiptMap !== null && typeof receiptMap === "object" && !Array.isArray(receiptMap)
+      ? [...new Set(Object.values(receiptMap).filter((value): value is string => typeof value === "string"))]
+      : [];
+  return { worktreeRoot, receipts };
 }
 
-function main(): void {
+async function main(): Promise<void> {
   try {
     const top = gitIn(process.cwd())(["rev-parse", "--show-toplevel"]);
     if (!top.ok) throw new Error("not inside a git repository");
     const root = top.stdout.trim();
-    const worktreeRoot = readJson(path.join(root, ".agent", "orchestrate", "settings.json")).worktreeRoot;
-    if (typeof worktreeRoot !== "string") throw new Error("worktreeRoot is not set in .agent/orchestrate/settings.json");
-    const receiptMap = readJson(path.join(root, ".agent", "terminal-guard", "allowlist.json")).receipts;
-    const receipts =
-      receiptMap !== null && typeof receiptMap === "object"
-        ? [...new Set(Object.values(receiptMap).filter((value): value is string => typeof value === "string"))]
-        : [];
+    const { worktreeRoot, receipts } = await loadProbeConfig(root);
     const report = probe(root, worktreeRoot, receipts, process.argv.slice(2), gitIn(root), readReceiptFile);
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
     process.exitCode = 0;
