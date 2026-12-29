@@ -17,6 +17,9 @@
   },
   "exports": {
     "./node-fs-settings": "./src/nodeFsSettings/nodeFsSettings.ts",
+    "./node-fs-settings/interface": "./src/nodeFsSettings/nodeFsSettings.interface.ts",
+    "./node-fs-settings/guard": "./src/nodeFsSettings/nodeFsSettings.guard.ts",
+    "./node-fs-settings/test-support": "./src/nodeFsSettings/nodeFsSettings.mock.ts",
     "./node-filesystem-adapter": "./src/nodeFilesystemAdapter/nodeFilesystemAdapter.ts"
   }
 }

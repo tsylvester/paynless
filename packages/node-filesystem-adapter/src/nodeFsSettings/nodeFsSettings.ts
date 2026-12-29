@@ -64,3 +64,139 @@
  *   constructs the immutable `NodeFsSettings` record. Dependency: none.
  *   Outcome: returns `{ ok: true, value }` carrying admitted `NodeFsSettings`.
  */
+
+export type {
+  AdmitNodeFsSettings,
+  AdmitNodeFsSettingsFailure,
+  AdmitNodeFsSettingsResult,
+  AdmitNodeFsSettingsSuccess,
+  NodeFsAdapterDeclaration,
+  NodeFsSettings,
+  NodeFsSettingsConfigurationError,
+  NodeFsSettingsConfigurationErrorKind,
+  NodeFsSettingsErrorField,
+  NodeFsSettingsInput,
+} from "./nodeFsSettings.interface.ts";
+
+export {
+  isAdmitNodeFsSettingsFailure,
+  isAdmitNodeFsSettingsResult,
+  isAdmitNodeFsSettingsSuccess,
+  isNodeFsAdapterDeclaration,
+  isNodeFsSettings,
+  isNodeFsSettingsConfigurationError,
+  isNodeFsSettingsConfigurationErrorKind,
+  isNodeFsSettingsErrorField,
+  isNodeFsSettingsInput,
+} from "./nodeFsSettings.guard.ts";
+
+import {
+  isNodeFsSettingsInput,
+  normalizeNodeFsTargetRoot,
+} from "./nodeFsSettings.guard.ts";
+import type {
+  AdmitNodeFsSettingsResult,
+  NodeFsAdapterDeclaration,
+  NodeFsSettings,
+} from "./nodeFsSettings.interface.ts";
+
+/** Default `chmodReadonly` setting (`false` per `LIMIT-02`, `REQ-M1-NFA-02`). */
+export const DEFAULT_CHMOD_READONLY = false;
+
+/** Minimum allowed `maxFileBytes` bound (1 byte). */
+export const MIN_MAX_FILE_BYTES = 1;
+
+/** Default `maxFileBytes` bound (4 MiB). */
+export const DEFAULT_MAX_FILE_BYTES = 4_194_304;
+
+/** Maximum allowed `maxFileBytes` bound (16 MiB). */
+export const MAX_MAX_FILE_BYTES = 16_777_216;
+
+/** Static adapter declaration for `@paynless/node-filesystem-adapter`. */
+export const NODE_FS_ADAPTER_DECLARATION: NodeFsAdapterDeclaration =
+  Object.freeze({
+    adapterId: "node-filesystem-adapter",
+    portName: "FilesystemPort",
+    packageName: "@paynless/node-filesystem-adapter",
+    minNodeVersion: "22.18.0",
+    runtimeThirdPartyDependencies: 0,
+    defaultChmodReadonly: DEFAULT_CHMOD_READONLY,
+    minMaxFileBytes: MIN_MAX_FILE_BYTES,
+    defaultMaxFileBytes: DEFAULT_MAX_FILE_BYTES,
+    maxMaxFileBytes: MAX_MAX_FILE_BYTES,
+  });
+
+/**
+ * Pure pre-fold settings admission for `@paynless/node-filesystem-adapter`.
+ * Narrows untrusted `unknown` input via `isNodeFsSettingsInput` before
+ * validating `targetRoot` and `maxFileBytes` bounds and applying shipped
+ * defaults (`chmodReadonly: false`, `maxFileBytes: 4_194_304`).
+ *
+ * @example
+ * ```ts
+ * // Covers: REQ-M1-NFA-01, REQ-M1-NFA-02, BRANCH-ADMIT-SETTINGS-SUCCESS
+ * const admitted = admitNodeFsSettings({ targetRoot: "/workspace/repo/" });
+ * if (admitted.ok) {
+ *   // admitted.value.targetRoot === "/workspace/repo"
+ *   // admitted.value.chmodReadonly === false
+ *   // admitted.value.maxFileBytes === 4_194_304
+ * }
+ * ```
+ */
+export function admitNodeFsSettings(
+  rawSettings: unknown,
+): AdmitNodeFsSettingsResult {
+  if (!isNodeFsSettingsInput(rawSettings)) {
+    return {
+      ok: false,
+      error: Object.freeze({
+        kind: "invalidSettingsDocument",
+        field: "settings",
+        message:
+          "rawSettings must be a plain object with string targetRoot, optional boolean chmodReadonly, optional number maxFileBytes, and no undeclared keys.",
+      }),
+    };
+  }
+
+  const normalizedRoot = normalizeNodeFsTargetRoot(rawSettings.targetRoot);
+  if (normalizedRoot === null) {
+    return {
+      ok: false,
+      error: Object.freeze({
+        kind: "invalidTargetRoot",
+        field: "targetRoot",
+        message:
+          "targetRoot must be a non-empty absolute POSIX, Windows drive, or UNC path without NUL bytes or '.'/'..' traversal segments.",
+      }),
+    };
+  }
+
+  const rawMaxFileBytes = rawSettings.maxFileBytes;
+  if (
+    rawMaxFileBytes !== undefined &&
+    (!Number.isFinite(rawMaxFileBytes) ||
+      !Number.isInteger(rawMaxFileBytes) ||
+      rawMaxFileBytes < MIN_MAX_FILE_BYTES ||
+      rawMaxFileBytes > MAX_MAX_FILE_BYTES)
+  ) {
+    return {
+      ok: false,
+      error: Object.freeze({
+        kind: "invalidMaxFileBytes",
+        field: "maxFileBytes",
+        message: "maxFileBytes must be a finite integer within [1, 16777216].",
+      }),
+    };
+  }
+
+  const admitted: NodeFsSettings = Object.freeze({
+    targetRoot: normalizedRoot,
+    chmodReadonly: rawSettings.chmodReadonly ?? DEFAULT_CHMOD_READONLY,
+    maxFileBytes: rawMaxFileBytes ?? DEFAULT_MAX_FILE_BYTES,
+  });
+
+  return {
+    ok: true,
+    value: admitted,
+  };
+}
