@@ -311,7 +311,7 @@ Conformance-verified, drift-free, non-transitive Phase 1 harness delivery and sy
 | Axis | Order | Rule |
 | --- | --- | --- |
 | Development-harness tier (`L-DEV`) | Orthogonal to application and protocol runtime graphs | Only dev-time standards, templates, role prompts, guards, and sync/lint tooling; no `Paynless` file enters a production graph or `.crate` (`CHECK-03`, `SM-06`). |
-| Downstream repository layers (`ITEM-04`) | `Foundation` < `Protocol Core` < `Host Platform` < `Product` / `Operated Service` | `rank(dep) <= rank(pkg)`; sibling cores share only through `Foundation`; cross-core bridges at `Host Platform` or above; no upward production or cycle-inducing `[dev-dependencies]`. |
+| Downstream repository layers (`ITEM-04`) | `Foundation` < `Domain Core` < `Host Platform` < `Product` / `Operated Service` | `rank(dep) <= rank(pkg)`; sibling cores share only through `Foundation`; cross-core bridges at `Host Platform` or above; no upward production or cycle-inducing `[dev-dependencies]`. |
 | File ownership (`ITEM-01`, `ITEM-05`) | Class A, then B, then C or D | One mutually exclusive class per path from `PathTaxonomyPort`. Class A JSON carries empty repo-specific `"toolchains"`; Class C supplies overlays; Class D never ships. |
 
 Principles, each realized in the design:

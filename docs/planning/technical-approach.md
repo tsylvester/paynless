@@ -25,7 +25,7 @@
 | Layer Context | Layer Structure | Architectural Rule |
 | --- | --- | --- |
 | Harness Tier (`Paynless`) | Orthogonal `L-DEV` tier | Sits outside all runtime dependency graphs; never enters production binaries, runtime crates, or downstream `.crate` archives (`CHECK-03`, `SM-06`, `NONGOAL-01`, `NONGOAL-02`). |
-| Downstream Repo Layer Hierarchy (`ITEM-04`, `AC-06C`) | `Foundation` < `Protocol Core` < `Host Platform` < `Product` / `Operated Service` | Enforced via amended `placement.md` (9th bullet `Layer boundary`) and `boundaries.md` (`## Precedence`): `rank(dep) <= rank(pkg)`, sibling cores share only via `Foundation`, cross-core bridges live at `Host Platform`+, and no upward production or cycle-inducing `[dev-dependencies]` are allowed. |
+| Downstream Repo Layer Hierarchy (`ITEM-04`, `AC-06C`) | `Foundation` < `Domain Core` < `Host Platform` < `Product` / `Operated Service` | Enforced via amended `placement.md` (9th bullet `Layer boundary`) and `boundaries.md` (`## Precedence`): `rank(dep) <= rank(pkg)`, sibling cores share only via `Foundation`, cross-core bridges live at `Host Platform`+, and no upward production or cycle-inducing `[dev-dependencies]` are allowed. |
 | Harness Config Layering (`ITEM-05`, `AC-07`) | Class A baseline JSON -> Class B managed/seeded baseline -> Class C repo-local overlays | Mandatory integer `"schema_version": 1` fail-closed loading; repo-local `.paynless.json` `"toolchains"` and `*.local.json` files overlay Class A/B baselines without mutating Class A files. |
 
 ## Boundaries
