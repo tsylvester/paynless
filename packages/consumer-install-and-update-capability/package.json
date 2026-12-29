@@ -1,0 +1,20 @@
+{
+  "name": "@paynless/consumer-install-and-update-capability",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Shared-product package providing manifest-driven Paynless consumer install and update lifecycle capability over injected boundary ports, enforcing pre-mutation Git cleanliness, fail-closed schema_version: 1 and zero Class D manifest validation, pre-update drift gating, delimited .gitignore splicing, seed-once preservation, and strict Class C protection.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "dependencies": {
+    "@paynless/consumer-verify-capability": "0.1.0",
+    "@paynless/filesystem-boundary-port": "0.1.0",
+    "@paynless/git-metadata-boundary-port": "0.1.0",
+    "@paynless/harness-json-schema-guards": "0.1.0",
+    "@paynless/path-taxonomy-and-fragment-core": "0.1.0",
+    "@paynless/tarball-archive-boundary-port": "0.1.0"
+  },
+  "exports": {}
+}
