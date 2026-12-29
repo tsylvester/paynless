@@ -32,7 +32,8 @@
  *   missing, non-integer, or unsupported `schema_version`, malformed or
  *   non-declarative JSON (rejecting executable JS config or Node
  *   module-resolution coupling per `LIMIT-01` and `SEAM-01`), schema-shape
- *   violations, and forbidden Class D or `*site*` paths.
+ *   violations, invalid repo-relative paths (`invalid-path`), and forbidden
+ *   Class D or `*site*` paths.
  *
  * Rationale: Pure JSON narrowing performs no irreversible side effects, so
  * refusal records carry only `valueRefusal` rather than post-effect or
@@ -42,4 +43,3 @@
  * types, closed-set constants, and interfaces (proved through tagged in-folder
  * unit and guard tests).
  */
-
