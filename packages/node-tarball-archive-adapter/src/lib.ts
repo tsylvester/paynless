@@ -6,7 +6,7 @@
  * on Node.js `>= 22.18.0` ESM (`node:zlib`, `node:fs/promises`, `node:path`)
  * using a pure TypeScript ustar/PAX tar codec with zero runtime third-party
  * dependencies and zero shell or external `tar` subprocesses (`OPTION-03(A)`,
- * `D-01`, `LIMIT-01`), exporting `NodeTarballArchiveAdapterPort` once planned.
+ * `D-01`, `LIMIT-01`), exporting `NodeTarballArchiveAdapterPort`.
  *
  * Admits bounded adapter settings (`allowedRoot`, positive bounded
  * `maxEntryCount`, `maxEntryBytes`, and `maxTotalUncompressedBytes`) once at
