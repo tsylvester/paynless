@@ -13,6 +13,7 @@
     "packages/node-filesystem-adapter",
     "packages/overlay-merge-core",
     "packages/path-taxonomy-and-fragment-core",
+    "packages/self-verify-capability",
     "packages/standards-corpus",
     "packages/telemetry-capture"
   ],

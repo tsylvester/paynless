@@ -1,0 +1,19 @@
+{
+  "name": "@paynless/self-verify-capability",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Shared-product package providing pure read-only deterministic Paynless repository self-verification of Class A/B baseline paths, fail-closed schema_version: 1 JSON files, .gitignore managed-block integrity, zero Class D manifest entries, and docs/agents/** markdown links.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "dependencies": {
+    "@paynless/filesystem-boundary-port": "0.1.0",
+    "@paynless/harness-json-schema-guards": "0.1.0",
+    "@paynless/overlay-merge-core": "0.1.0",
+    "@paynless/path-taxonomy-and-fragment-core": "0.1.0",
+    "@paynless/standards-corpus": "0.1.0"
+  },
+  "exports": {}
+}
