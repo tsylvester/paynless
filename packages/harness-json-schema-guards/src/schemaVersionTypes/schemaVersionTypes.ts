@@ -43,3 +43,44 @@
  * types, closed-set constants, and interfaces (proved through tagged in-folder
  * unit and guard tests).
  */
+
+export {
+  EXCLUDED_VENDOR_IDE_JSON_PATTERNS,
+  HARNESS_GUARD_CONFIG_KINDS,
+  HARNESS_OWNED_JSON_KINDS,
+  HARNESS_SCHEMA_GUARD_DISPOSITIONS,
+  HARNESS_SCHEMA_GUARD_REFUSAL_DETAILS,
+  SUPPORTED_HARNESS_SCHEMA_VERSION,
+} from "./schemaVersionTypes.interface.ts";
+
+export type {
+  DeclarativeJsonArray,
+  DeclarativeJsonObject,
+  DeclarativeJsonPrimitive,
+  DeclarativeJsonValue,
+  ExcludedVendorIdeJsonPattern,
+  HarnessGuardConfigKind,
+  HarnessOwnedJsonKind,
+  HarnessSchemaGuardDisposition,
+  HarnessSchemaGuardError,
+  HarnessSchemaGuardRefusalDetail,
+  SupportedHarnessSchemaVersion,
+  VendorIdeJsonExclusionPredicate,
+  VendorIdeJsonExclusionPredicateParams,
+} from "./schemaVersionTypes.interface.ts";
+
+export {
+  isDeclarativeJsonArray,
+  isDeclarativeJsonObject,
+  isDeclarativeJsonPrimitive,
+  isDeclarativeJsonValue,
+  isExcludedVendorIdeJsonPattern,
+  isHarnessGuardConfigKind,
+  isHarnessOwnedJsonKind,
+  isHarnessSchemaGuardDisposition,
+  isHarnessSchemaGuardError,
+  isHarnessSchemaGuardRefusalDetail,
+  isSupportedHarnessSchemaVersion,
+  isVendorIdeJsonExclusionPredicate,
+  isVendorIdeJsonExclusionPredicateParams,
+} from "./schemaVersionTypes.guard.ts";

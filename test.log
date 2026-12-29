@@ -1,32 +1,50 @@
-   Compiling nextest-measure v0.1.0 (I:\Coding\paynless\.agent\nextest-measure)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.53s
-     Running unittests src\main.rs (.agent\nextest-measure\target\debug\deps\nextest_measure-62f611d8a8b6d7dd.exe)
-
-running 13 tests
-test test::line_keeps_each_record_on_one_line ... ok
-test test::find_root_returns_the_nearest_folder_holding_the_settings ... ok
-test test::line_writes_the_fields_in_column_order ... ok
-test test::memory_cap_mib_is_none_without_a_whole_number_above_zero ... ok
-test test::memory_cap_mib_reads_the_whole_number_value ... ok
-test test::find_root_is_none_without_settings_above ... ok
-test test::child_does_what_its_parent_asks ... ok
-test test::path_places_the_receipt_beneath_the_target_dir ... ok
-test test::name_from_args_finds_the_test_name ... ok
-test test::append_creates_the_file_and_adds_each_line ... ok
-
-running 1 test
-test test::child_does_what_its_parent_asks ... test test::run_returns_the_test_exit_status ... ok
-
-running 1 test
-test test::child_does_what_its_parent_asks ... 
-running 1 test
-memory allocation of 67108864 bytes failed
-test test::child_does_what_its_parent_asks ... ok
-
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.04s
-
-test test::run_measures_the_peak_memory_of_the_test ... ok
-test test::run_ends_a_test_that_reaches_the_cap ... ok
-
-test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.90s
-
+✔ isSupportedHarnessSchemaVersion accepts 1 and rejects non-1 values (1.1112ms)
+✔ isHarnessOwnedJsonKind accepts all eight kinds and rejects others (0.1996ms)
+✔ isHarnessGuardConfigKind accepts all five guard config kinds and rejects others (0.1505ms)
+✔ isExcludedVendorIdeJsonPattern accepts all three descriptors and rejects others (0.1416ms)
+✔ isVendorIdeJsonExclusionPredicateParams accepts the valid default (0.213ms)
+✔ isVendorIdeJsonExclusionPredicateParams accepts valid overrides (0.1104ms)
+✔ isVendorIdeJsonExclusionPredicateParams rejects non-objects (0.143ms)
+✔ isVendorIdeJsonExclusionPredicateParams rejects corrupted normalizedPath (0.1236ms)
+✔ isVendorIdeJsonExclusionPredicateParams rejects omitted normalizedPath (0.1249ms)
+✔ isVendorIdeJsonExclusionPredicate accepts functions and rejects non-functions (0.2683ms)
+✔ isHarnessSchemaGuardDisposition accepts valueRefusal and rejects others (0.1931ms)
+✔ isHarnessSchemaGuardRefusalDetail accepts all seven details and rejects others (0.1466ms)
+✔ isHarnessSchemaGuardError accepts the valid default (0.1623ms)
+✔ isHarnessSchemaGuardError accepts valid overrides (0.1133ms)
+✔ isHarnessSchemaGuardError rejects non-objects (0.1105ms)
+✔ isHarnessSchemaGuardError rejects each corrupted property (0.1561ms)
+✔ isHarnessSchemaGuardError rejects each omitted required property (0.0988ms)
+✔ isHarnessSchemaGuardError accepts absent optional properties and rejects corrupted ones (0.151ms)
+✔ isDeclarativeJsonPrimitive accepts JSON primitives and rejects non-JSON values (0.189ms)
+✔ isDeclarativeJsonArray accepts declarative arrays and rejects invalid arrays (0.9873ms)
+✔ isDeclarativeJsonObject accepts declarative plain objects and rejects invalid objects (0.2161ms)
+✔ isDeclarativeJsonValue accepts declarative values and rejects non-declarative values (0.128ms)
+✔ SupportedHarnessSchemaVersion admits integer literal 1 (0.8722ms)
+✔ HarnessOwnedJsonKind admits all eight harness-owned JSON kinds (0.1274ms)
+✔ HarnessGuardConfigKind admits all five guard config kinds (0.1081ms)
+✔ ExcludedVendorIdeJsonPattern admits all three vendor IDE JSON descriptors (0.1065ms)
+✔ VendorIdeJsonExclusionPredicateParams has the required surface (0.1188ms)
+✔ VendorIdeJsonExclusionPredicate has the required params surface (0.1006ms)
+✔ VendorIdeJsonExclusionPredicate returns boolean (0.1044ms)
+✔ HarnessSchemaGuardDisposition admits valueRefusal (0.0989ms)
+✔ HarnessSchemaGuardRefusalDetail admits all seven refusal details (0.1171ms)
+✔ HarnessSchemaGuardError has the required surface (0.6688ms)
+✔ DeclarativeJsonPrimitive admits all four primitive members (0.611ms)
+✔ DeclarativeJsonArray is a member of DeclarativeJsonValue (0.0901ms)
+✔ DeclarativeJsonObject is a member of DeclarativeJsonValue (0.0875ms)
+✔ DeclarativeJsonPrimitive is a member of DeclarativeJsonValue (0.0686ms)
+✔ SUPPORTED_HARNESS_SCHEMA_VERSION is closed integer 1 (0.7446ms)
+✔ HARNESS_OWNED_JSON_KINDS enumerates all eight ITEM-05 kinds without duplicates (0.6153ms)
+✔ HARNESS_GUARD_CONFIG_KINDS is a duplicate-free five-kind subset of HARNESS_OWNED_JSON_KINDS (0.1502ms)
+✔ EXCLUDED_VENDOR_IDE_JSON_PATTERNS enumerates vendor IDE exclusions disjoint from harness kinds (0.1374ms)
+✔ HARNESS_SCHEMA_GUARD_DISPOSITIONS contains only valueRefusal (0.1425ms)
+✔ HARNESS_SCHEMA_GUARD_REFUSAL_DETAILS enumerates all seven closed refusal details without duplicates (0.1629ms)
+ℹ tests 42
+ℹ suites 0
+ℹ pass 42
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 132.4762
