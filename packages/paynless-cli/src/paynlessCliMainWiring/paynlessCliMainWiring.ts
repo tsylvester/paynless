@@ -343,13 +343,31 @@ async function dispatchWiredCapability(
 ): Promise<PaynlessCliInvocationOutcome> {
   switch (wiring.kind) {
     case "self-verify": {
+      const guardConfigAssetsPort =
+        wiring.createGuardConfigAssetsPort !== undefined
+          ? wiring.createGuardConfigAssetsPort({
+              filesystemPort: boundFilesystemPort,
+              harnessSchemaGuardPort: deps.harnessSchemaGuardPort,
+            })
+          : wiring.guardConfigAssetsPort;
+      if (guardConfigAssetsPort === undefined) {
+        return {
+          exitCode: 2,
+          disposition: "valueRefusal",
+          command,
+          targetRoot,
+          summary:
+            "Self-verify capability wiring requires either createGuardConfigAssetsPort or guardConfigAssetsPort.",
+          refusalDetail: "missing-guard-config-assets-port",
+        };
+      }
       const capabilityPort = wiring.createSelfVerifyCapabilityPort({
         standardsCorpusPort: wiring.standardsCorpusPort,
         pathTaxonomyPort: deps.pathTaxonomyPort,
         digestAndFragmentPort: wiring.digestAndFragmentPort,
         harnessSchemaGuardPort: deps.harnessSchemaGuardPort,
         filesystemPort: boundFilesystemPort,
-        guardConfigAssetsPort: wiring.guardConfigAssetsPort,
+        guardConfigAssetsPort,
       });
       const verifyResult = await capabilityPort.verifySelf({}, {});
       if (isSelfVerifyOutcome(verifyResult)) {

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildFilesystemPort } from "@paynless/filesystem-boundary-port/filesystem-port/test-support";
 import { buildNodeFilesystemTelemetryObserver } from "@paynless/node-filesystem-adapter/node-filesystem-adapter/test-support";
+import { mockCreateGuardConfigAssetsPort } from "@paynless/overlay-merge-core/guard-config-assets-port/test-support";
 import { buildSelfVerifyFinding } from "@paynless/self-verify-capability/self-verify-types/test-support";
 import { buildWiredCliCapabilityDeclaration } from "../paynlessCliArgIntake/paynlessCliArgIntake.mock.ts";
 import {
@@ -131,19 +132,21 @@ test("closed-set literal guards accept declared members and reject non-members",
 
 /**
  * Covers: REQ-M2-CLI-02, REQ-M2-CLI-03
- * Contract: isPaynlessCliSelfVerifyWiring and isPaynlessCliCapabilityWiring satisfy cases 1-5 of the guard checklist.
- * Arrange: valid default, valid override, non-objects, corrupted fields, and omitted required fields.
+ * Contract: isPaynlessCliSelfVerifyWiring and isPaynlessCliCapabilityWiring satisfy cases 1-6 including optional guardConfigAssetsPort and createGuardConfigAssetsPort with at-least-one enforcement.
+ * Arrange: valid samples (only guardConfigAssetsPort, only createGuardConfigAssetsPort, both), non-objects, corrupted fields, omitted required fields, and neither guardConfigAssetsPort nor createGuardConfigAssetsPort defined.
  * Act:     evaluate isPaynlessCliSelfVerifyWiring and isPaynlessCliCapabilityWiring on each sample.
  * Assert:  valid samples return true and all invalid samples return false.
  */
 test("isPaynlessCliSelfVerifyWiring and isPaynlessCliCapabilityWiring enforce required surface", () => {
   // Arrange
-  const validDefault = buildPaynlessCliSelfVerifyWiring();
-  const validOverride = buildPaynlessCliSelfVerifyWiring({
+  const validOnlyGuardPort = buildPaynlessCliSelfVerifyWiring();
+  const validBoth = buildPaynlessCliSelfVerifyWiring({
     declaration: buildWiredCliCapabilityDeclaration({
       capabilityId: "self-verify-custom",
     }),
+    createGuardConfigAssetsPort: mockCreateGuardConfigAssetsPort,
   });
+  const validOnlyFactory = omitKey(validBoth, "guardConfigAssetsPort");
   const corruptedSamples: readonly unknown[] = [
     invalidatePaynlessCliSelfVerifyWiring({ kind: "unknown" }),
     invalidatePaynlessCliSelfVerifyWiring({ declaration: "bad" }),
@@ -151,21 +154,29 @@ test("isPaynlessCliSelfVerifyWiring and isPaynlessCliCapabilityWiring enforce re
     invalidatePaynlessCliSelfVerifyWiring({ digestAndFragmentPort: {} }),
     invalidatePaynlessCliSelfVerifyWiring({ guardConfigAssetsPort: {} }),
     invalidatePaynlessCliSelfVerifyWiring({
+      createGuardConfigAssetsPort: "not-a-fn",
+    }),
+    invalidatePaynlessCliSelfVerifyWiring({
       createSelfVerifyCapabilityPort: "not-a-fn",
     }),
+    invalidatePaynlessCliSelfVerifyWiring({
+      guardConfigAssetsPort: undefined,
+      createGuardConfigAssetsPort: undefined,
+    }),
+    omitKey(validOnlyGuardPort, "guardConfigAssetsPort"),
   ];
   const requiredKeys = [
     "kind",
     "declaration",
     "standardsCorpusPort",
     "digestAndFragmentPort",
-    "guardConfigAssetsPort",
     "createSelfVerifyCapabilityPort",
   ];
 
   // Act
-  const defaultOk = isPaynlessCliSelfVerifyWiring(validDefault);
-  const overrideOk = isPaynlessCliSelfVerifyWiring(validOverride);
+  const onlyGuardPortOk = isPaynlessCliSelfVerifyWiring(validOnlyGuardPort);
+  const onlyFactoryOk = isPaynlessCliSelfVerifyWiring(validOnlyFactory);
+  const bothOk = isPaynlessCliSelfVerifyWiring(validBoth);
   const unionOk = isPaynlessCliCapabilityWiring(
     buildPaynlessCliCapabilityWiring(),
   );
@@ -178,12 +189,13 @@ test("isPaynlessCliSelfVerifyWiring and isPaynlessCliCapabilityWiring enforce re
     isPaynlessCliSelfVerifyWiring(item),
   );
   const omittedResults = requiredKeys.map((key) =>
-    isPaynlessCliSelfVerifyWiring(omitKey(validDefault, key)),
+    isPaynlessCliSelfVerifyWiring(omitKey(validOnlyGuardPort, key)),
   );
 
   // Assert
-  assert.strictEqual(defaultOk, true);
-  assert.strictEqual(overrideOk, true);
+  assert.strictEqual(onlyGuardPortOk, true);
+  assert.strictEqual(onlyFactoryOk, true);
+  assert.strictEqual(bothOk, true);
   assert.strictEqual(unionOk, true);
   assert.strictEqual(
     nonObjectResults.every((r) => !r),

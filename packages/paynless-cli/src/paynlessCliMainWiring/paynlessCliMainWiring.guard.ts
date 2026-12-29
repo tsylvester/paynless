@@ -4,7 +4,10 @@ import {
   isCreateNodeFilesystemAdapterFn,
   isNodeFilesystemTelemetryObserver,
 } from "@paynless/node-filesystem-adapter/node-filesystem-adapter/guard";
-import { isGuardConfigAssetsPort } from "@paynless/overlay-merge-core/guard-config-assets-port/guard";
+import {
+  isCreateGuardConfigAssetsPortFn,
+  isGuardConfigAssetsPort,
+} from "@paynless/overlay-merge-core/guard-config-assets-port/guard";
 import { isPathTaxonomyPort } from "@paynless/path-taxonomy-and-fragment-core/classify-repo-path/guard";
 import { isDigestAndFragmentPort } from "@paynless/path-taxonomy-and-fragment-core/digest-and-fragment-port/guard";
 import { isCreateSelfVerifyCapabilityPortFn } from "@paynless/self-verify-capability/self-verify-capability-port/guard";
@@ -112,14 +115,36 @@ export function isPaynlessCliSelfVerifyWiring(
   if (!isPlainObject(value)) {
     return false;
   }
-  return (
-    value["kind"] === "self-verify" &&
-    isWiredCliCapabilityDeclaration(value["declaration"]) &&
-    isStandardsCorpusPort(value["standardsCorpusPort"]) &&
-    isDigestAndFragmentPort(value["digestAndFragmentPort"]) &&
-    isGuardConfigAssetsPort(value["guardConfigAssetsPort"]) &&
-    isCreateSelfVerifyCapabilityPortFn(value["createSelfVerifyCapabilityPort"])
-  );
+  if (
+    value["kind"] !== "self-verify" ||
+    !isWiredCliCapabilityDeclaration(value["declaration"]) ||
+    !isStandardsCorpusPort(value["standardsCorpusPort"]) ||
+    !isDigestAndFragmentPort(value["digestAndFragmentPort"]) ||
+    !isCreateSelfVerifyCapabilityPortFn(value["createSelfVerifyCapabilityPort"])
+  ) {
+    return false;
+  }
+  const guardConfigAssetsPort = value["guardConfigAssetsPort"];
+  const createGuardConfigAssetsPort = value["createGuardConfigAssetsPort"];
+  if (
+    guardConfigAssetsPort === undefined &&
+    createGuardConfigAssetsPort === undefined
+  ) {
+    return false;
+  }
+  if (
+    guardConfigAssetsPort !== undefined &&
+    !isGuardConfigAssetsPort(guardConfigAssetsPort)
+  ) {
+    return false;
+  }
+  if (
+    createGuardConfigAssetsPort !== undefined &&
+    !isCreateGuardConfigAssetsPortFn(createGuardConfigAssetsPort)
+  ) {
+    return false;
+  }
+  return true;
 }
 
 /** Runtime type guard for {@link PaynlessCliCapabilityWiring}. */

@@ -10,6 +10,8 @@ import {
   buildNodeFsSettings,
   buildNodeFsSettingsConfigurationError,
 } from "@paynless/node-filesystem-adapter/node-fs-settings/test-support";
+import type { GuardConfigAssetsPortDeps } from "@paynless/overlay-merge-core/guard-config-assets-port/interface";
+import { buildGuardConfigAssetsPort } from "@paynless/overlay-merge-core/guard-config-assets-port/test-support";
 import { buildSelfVerifyCapabilityPort } from "@paynless/self-verify-capability/self-verify-capability-port/test-support";
 import {
   buildSelfVerifyFailOutcome,
@@ -28,6 +30,10 @@ import {
   PAYNLESS_CLI_PORT_NAME,
   PAYNLESS_CLI_TELEMETRY_TARGET,
 } from "./paynlessCliMainWiring.interface.ts";
+import type {
+  PaynlessCliInvocationOutcome,
+  PaynlessCliSelfVerifyWiring,
+} from "./paynlessCliMainWiring.interface.ts";
 import {
   buildPaynlessCliBinaryPortDeps,
   buildPaynlessCliRunParams,
@@ -39,12 +45,96 @@ import {
   runPaynlessCli,
 } from "./paynlessCliMainWiring.ts";
 
-function createDeterministicClock(startMs = 1_000, stepMs = 25): () => number {
+async function withTelemetry(
+  startMs: number,
+  stepMs: number,
+  run: (capture: InMemoryTelemetryCapture) => Promise<void>,
+): Promise<void> {
   let current = startMs;
-  return () => {
-    const value = current;
-    current += stepMs;
-    return value;
+  const capture = new InMemoryTelemetryCapture({
+    clock: () => {
+      const value = current;
+      current += stepMs;
+      return value;
+    },
+  });
+  const guard = capture.arm({
+    maxRecords: 16,
+    targets: [PAYNLESS_CLI_TELEMETRY_TARGET],
+  });
+  try {
+    await run(capture);
+  } finally {
+    guard.dispose();
+  }
+}
+
+function assertOutcomeAndEvent(
+  capture: InMemoryTelemetryCapture,
+  outcome: PaynlessCliInvocationOutcome,
+  exitCode: number,
+  disposition: string,
+  refusalDetail: string | null,
+) {
+  assert.strictEqual(outcome.exitCode, exitCode);
+  assert.strictEqual(outcome.disposition, disposition);
+  if (refusalDetail !== null) {
+    assert.strictEqual(outcome.refusalDetail, refusalDetail);
+  }
+  const snapshot = capture.snapshot();
+  assert.strictEqual(snapshot.spans.length, 1);
+  assert.strictEqual(snapshot.events.length, 1);
+  const span = snapshot.spans[0];
+  const event = snapshot.events[0];
+  assert.ok(span !== undefined && event !== undefined);
+  assert.strictEqual(event.parentSpanId, span.spanId);
+  assert.strictEqual(event.fields["exitCode"], exitCode);
+  assert.strictEqual(event.fields["disposition"], disposition);
+  assert.strictEqual(event.fields["refusalDetail"], refusalDetail);
+  return { span, event };
+}
+
+function buildPassCapabilityPort(targetRoot: string) {
+  return buildSelfVerifyCapabilityPort({
+    verifySelf: async () =>
+      buildSelfVerifyPassOutcome({
+        report: buildSelfVerifyReport({ targetRoot, findings: [] }),
+      }),
+  });
+}
+
+function runVerifySelf(
+  deps: Parameters<typeof runPaynlessCli>[0],
+  defaultTargetRoot = "/repo/paynless",
+  argv: readonly string[] = ["verify", "--self"],
+) {
+  return runPaynlessCli(
+    deps,
+    buildPaynlessCliRunParams({ defaultTargetRoot }),
+    buildPaynlessCliRunPayload({ argv }),
+  );
+}
+
+function buildBareSelfVerifyWiring(
+  overrides: Partial<
+    Pick<
+      PaynlessCliSelfVerifyWiring,
+      "createGuardConfigAssetsPort" | "createSelfVerifyCapabilityPort"
+    >
+  >,
+): PaynlessCliSelfVerifyWiring {
+  const base = buildPaynlessCliSelfVerifyWiring();
+  return {
+    kind: base.kind,
+    declaration: base.declaration,
+    standardsCorpusPort: base.standardsCorpusPort,
+    digestAndFragmentPort: base.digestAndFragmentPort,
+    createSelfVerifyCapabilityPort:
+      overrides.createSelfVerifyCapabilityPort ??
+      base.createSelfVerifyCapabilityPort,
+    ...(overrides.createGuardConfigAssetsPort !== undefined
+      ? { createGuardConfigAssetsPort: overrides.createGuardConfigAssetsPort }
+      : {}),
   };
 }
 
@@ -85,49 +175,32 @@ test("createPaynlessCliBinaryPort binds edges and defaults telemetryObserver to 
  * Assert:  exitCode is 2, disposition is valueRefusal, refusalDetail is unsupportedFlag, adapter factory call count is 0, and span + outcome event are captured.
  */
 test("runPaynlessCli refuses invalid CLI intake fail-closed with telemetry and zero adapter calls", async () => {
-  // Arrange
-  const capture = new InMemoryTelemetryCapture({
-    clock: createDeterministicClock(2_000, 10),
-  });
-  const guard = capture.arm({
-    maxRecords: 16,
-    targets: [PAYNLESS_CLI_TELEMETRY_TARGET],
-  });
-  let adapterCalls = 0;
-  const deps = buildPaynlessCliBinaryPortDeps({
-    telemetryObserver: capture,
-    createNodeFilesystemAdapter: (rawSettings, options) => {
-      void rawSettings;
-      void options;
-      adapterCalls += 1;
-      return buildCreateNodeFilesystemAdapterSuccess();
-    },
-  });
-  const params = buildPaynlessCliRunParams({
-    defaultTargetRoot: "/workspace/paynless",
-  });
-
-  try {
+  await withTelemetry(2_000, 10, async (capture) => {
+    // Arrange
+    let adapterCalls = 0;
+    const deps = buildPaynlessCliBinaryPortDeps({
+      telemetryObserver: capture,
+      createNodeFilesystemAdapter: () => {
+        adapterCalls += 1;
+        return buildCreateNodeFilesystemAdapterSuccess();
+      },
+    });
     // Act
-    const outcome = await runPaynlessCli(
-      deps,
-      params,
-      buildPaynlessCliRunPayload({
-        argv: ["verify", "--self", "--tarball", "release.tgz"],
-      }),
-    );
-    const snapshot = capture.snapshot();
-
+    const outcome = await runVerifySelf(deps, "/workspace/paynless", [
+      "verify",
+      "--self",
+      "--tarball",
+      "release.tgz",
+    ]);
     // Assert
+    const { span, event } = assertOutcomeAndEvent(
+      capture,
+      outcome,
+      2,
+      "valueRefusal",
+      "unsupportedFlag",
+    );
     assert.strictEqual(adapterCalls, 0);
-    assert.strictEqual(outcome.exitCode, 2);
-    assert.strictEqual(outcome.disposition, "valueRefusal");
-    assert.strictEqual(outcome.refusalDetail, "unsupportedFlag");
-    assert.strictEqual(snapshot.spans.length, 1);
-    assert.strictEqual(snapshot.events.length, 1);
-    const span = snapshot.spans[0];
-    const event = snapshot.events[0];
-    assert.ok(span !== undefined && event !== undefined);
     assert.strictEqual(span.fields["port"], PAYNLESS_CLI_PORT_NAME);
     assert.strictEqual(span.fields["command"], "verify");
     assert.strictEqual(span.fields["targetRoot"], "/workspace/paynless");
@@ -135,14 +208,8 @@ test("runPaynlessCli refuses invalid CLI intake fail-closed with telemetry and z
     assert.strictEqual(span.exitCount, 1);
     assert.strictEqual(span.startedAtMs, 2_000);
     assert.strictEqual(span.endedAtMs, 2_020);
-    assert.strictEqual(event.parentSpanId, span.spanId);
     assert.strictEqual(event.timestampMs, 2_010);
-    assert.strictEqual(event.fields["exitCode"], 2);
-    assert.strictEqual(event.fields["disposition"], "valueRefusal");
-    assert.strictEqual(event.fields["refusalDetail"], "unsupportedFlag");
-  } finally {
-    guard.dispose();
-  }
+  });
 }); // runPaynlessCli refuses invalid CLI intake fail-closed with telemetry and zero adapter calls
 
 /**
@@ -153,64 +220,41 @@ test("runPaynlessCli refuses invalid CLI intake fail-closed with telemetry and z
  * Assert:  exitCode is 2, disposition is valueRefusal, refusalDetail names the unwired capability, adapter is never bound, and span + event are recorded.
  */
 test("runPaynlessCli refuses admitted subcommand with missing capability wiring edge", async () => {
-  // Arrange
-  const capture = new InMemoryTelemetryCapture({
-    clock: createDeterministicClock(3_000, 15),
-  });
-  const guard = capture.arm({
-    maxRecords: 16,
-    targets: [PAYNLESS_CLI_TELEMETRY_TARGET],
-  });
-  let adapterCalls = 0;
-  const unwiredDecl = buildWiredCliCapabilityDeclaration({
-    capabilityId: "future-deploy",
-    subcommand: "deploy",
-    flags: [],
-    maxPositionalArgs: 0,
-  });
-  const deps = buildPaynlessCliBinaryPortDeps({
-    telemetryObserver: capture,
-    intakeDeclarations: [unwiredDecl],
-    createNodeFilesystemAdapter: (rawSettings, options) => {
-      void rawSettings;
-      void options;
-      adapterCalls += 1;
-      return buildCreateNodeFilesystemAdapterSuccess();
-    },
-  });
+  await withTelemetry(3_000, 15, async (capture) => {
+    // Arrange
+    let adapterCalls = 0;
+    const unwiredDecl = buildWiredCliCapabilityDeclaration({
+      capabilityId: "future-deploy",
+      subcommand: "deploy",
+      flags: [],
+      maxPositionalArgs: 0,
+    });
+    const deps = buildPaynlessCliBinaryPortDeps({
+      telemetryObserver: capture,
+      intakeDeclarations: [unwiredDecl],
+      createNodeFilesystemAdapter: () => {
+        adapterCalls += 1;
+        return buildCreateNodeFilesystemAdapterSuccess();
+      },
+    });
 
-  try {
     // Act
-    const outcome = await runPaynlessCli(
-      deps,
-      buildPaynlessCliRunParams(),
-      buildPaynlessCliRunPayload({ argv: ["deploy"] }),
-    );
-    const snapshot = capture.snapshot();
+    const outcome = await runVerifySelf(deps, "/workspace/paynless", [
+      "deploy",
+    ]);
 
     // Assert
     assert.strictEqual(adapterCalls, 0);
-    assert.strictEqual(outcome.exitCode, 2);
-    assert.strictEqual(outcome.disposition, "valueRefusal");
     assert.strictEqual(outcome.command, "deploy");
-    assert.strictEqual(
-      outcome.refusalDetail,
-      "unwired-capability:future-deploy",
-    );
     assert.strictEqual(outcome.summary.includes("deploy"), true);
-    assert.strictEqual(snapshot.spans.length, 1);
-    assert.strictEqual(snapshot.events.length, 1);
-    assert.strictEqual(
-      snapshot.events[0]?.parentSpanId,
-      snapshot.spans[0]?.spanId,
-    );
-    assert.strictEqual(
-      snapshot.events[0]?.fields["refusalDetail"],
+    assertOutcomeAndEvent(
+      capture,
+      outcome,
+      2,
+      "valueRefusal",
       "unwired-capability:future-deploy",
     );
-  } finally {
-    guard.dispose();
-  }
+  });
 }); // runPaynlessCli refuses admitted subcommand with missing capability wiring edge
 
 /**
@@ -221,65 +265,47 @@ test("runPaynlessCli refuses admitted subcommand with missing capability wiring 
  * Assert:  exitCode is 1, disposition is preEffectFailure, refusalDetail is invalidTargetRoot:targetRoot, capability factory call count is 0, and telemetry records the error.
  */
 test("runPaynlessCli fails closed on target-root adapter settings refusal before capability dispatch", async () => {
-  // Arrange
-  const capture = new InMemoryTelemetryCapture({
-    clock: createDeterministicClock(4_000, 20),
-  });
-  const guard = capture.arm({
-    maxRecords: 16,
-    targets: [PAYNLESS_CLI_TELEMETRY_TARGET],
-  });
-  let capabilityCalls = 0;
-  const settingsError = buildNodeFsSettingsConfigurationError({
-    kind: "invalidTargetRoot",
-    field: "targetRoot",
-    message: "targetRoot must be an absolute normalized path.",
-  });
-  const deps = buildPaynlessCliBinaryPortDeps({
-    telemetryObserver: capture,
-    createNodeFilesystemAdapter: () =>
-      buildCreateNodeFilesystemAdapterFailure({ error: settingsError }),
-    capabilityWirings: [
-      buildPaynlessCliSelfVerifyWiring({
-        createSelfVerifyCapabilityPort: () => {
-          capabilityCalls += 1;
-          return buildSelfVerifyCapabilityPort();
-        },
-      }),
-    ],
-  });
+  await withTelemetry(4_000, 20, async (capture) => {
+    // Arrange
+    let capabilityCalls = 0;
+    const settingsError = buildNodeFsSettingsConfigurationError({
+      kind: "invalidTargetRoot",
+      field: "targetRoot",
+      message: "targetRoot must be an absolute normalized path.",
+    });
+    const deps = buildPaynlessCliBinaryPortDeps({
+      telemetryObserver: capture,
+      createNodeFilesystemAdapter: () =>
+        buildCreateNodeFilesystemAdapterFailure({ error: settingsError }),
+      capabilityWirings: [
+        buildPaynlessCliSelfVerifyWiring({
+          createSelfVerifyCapabilityPort: () => {
+            capabilityCalls += 1;
+            return buildSelfVerifyCapabilityPort();
+          },
+        }),
+      ],
+    });
 
-  try {
     // Act
-    const outcome = await runPaynlessCli(
-      deps,
-      buildPaynlessCliRunParams(),
-      buildPaynlessCliRunPayload({
-        argv: ["verify", "--self", "--target", "relative/path"],
-      }),
-    );
-    const snapshot = capture.snapshot();
+    const outcome = await runVerifySelf(deps, "/workspace/paynless", [
+      "verify",
+      "--self",
+      "--target",
+      "relative/path",
+    ]);
 
     // Assert
     assert.strictEqual(capabilityCalls, 0);
-    assert.strictEqual(outcome.exitCode, 1);
-    assert.strictEqual(outcome.disposition, "preEffectFailure");
-    assert.strictEqual(outcome.refusalDetail, "invalidTargetRoot:targetRoot");
     assert.strictEqual(outcome.summary, settingsError.message);
-    assert.strictEqual(snapshot.spans.length, 1);
-    assert.strictEqual(snapshot.events.length, 1);
-    assert.strictEqual(snapshot.events[0]?.fields["exitCode"], 1);
-    assert.strictEqual(
-      snapshot.events[0]?.fields["disposition"],
+    assertOutcomeAndEvent(
+      capture,
+      outcome,
+      1,
       "preEffectFailure",
-    );
-    assert.strictEqual(
-      snapshot.events[0]?.fields["refusalDetail"],
       "invalidTargetRoot:targetRoot",
     );
-  } finally {
-    guard.dispose();
-  }
+  });
 }); // runPaynlessCli fails closed on target-root adapter settings refusal before capability dispatch
 
 /**
@@ -290,46 +316,31 @@ test("runPaynlessCli fails closed on target-root adapter settings refusal before
  * Assert:  adapter receives { targetRoot: "/repo/paynless" }, capability receives all 6 injected ports, outcome has exitCode 0 and zero findings, and telemetry span + event match.
  */
 test("runPaynlessCli dispatches verify --self pass to exitCode 0 with full collaborator wiring and telemetry", async () => {
-  // Arrange
-  const capture = new InMemoryTelemetryCapture({
-    clock: createDeterministicClock(5_000, 25),
-  });
-  const guard = capture.arm({
-    maxRecords: 16,
-    targets: [PAYNLESS_CLI_TELEMETRY_TARGET],
-  });
-  let receivedRawSettings: unknown;
-  let receivedTargetRoot = "";
-  const adapterPort = buildNodeFilesystemAdapterPort({
-    settings: buildNodeFsSettings({ targetRoot: "/repo/paynless" }),
-    targetRoot: "/repo/paynless",
-  });
-  const deps = buildPaynlessCliBinaryPortDeps({
-    telemetryObserver: capture,
-    createNodeFilesystemAdapter: (rawSettings) => {
-      receivedRawSettings = rawSettings;
-      return buildCreateNodeFilesystemAdapterSuccess({ value: adapterPort });
-    },
-    capabilityWirings: [
-      buildPaynlessCliSelfVerifyWiring({
-        createSelfVerifyCapabilityPort: (verifyDeps) => {
-          receivedTargetRoot = verifyDeps.filesystemPort.targetRoot;
-          return buildSelfVerifyCapabilityPort({
-            verifySelf: async () =>
-              buildSelfVerifyPassOutcome({
-                report: buildSelfVerifyReport({
-                  targetRoot: "/repo/paynless",
-                  findings: [],
-                }),
-              }),
-          });
-        },
-      }),
-    ],
-  });
-  const port = createPaynlessCliBinaryPort(deps);
+  await withTelemetry(5_000, 25, async (capture) => {
+    // Arrange
+    let receivedRawSettings: unknown;
+    let receivedTargetRoot = "";
+    const adapterPort = buildNodeFilesystemAdapterPort({
+      settings: buildNodeFsSettings({ targetRoot: "/repo/paynless" }),
+      targetRoot: "/repo/paynless",
+    });
+    const deps = buildPaynlessCliBinaryPortDeps({
+      telemetryObserver: capture,
+      createNodeFilesystemAdapter: (rawSettings) => {
+        receivedRawSettings = rawSettings;
+        return buildCreateNodeFilesystemAdapterSuccess({ value: adapterPort });
+      },
+      capabilityWirings: [
+        buildPaynlessCliSelfVerifyWiring({
+          createSelfVerifyCapabilityPort: (verifyDeps) => {
+            receivedTargetRoot = verifyDeps.filesystemPort.targetRoot;
+            return buildPassCapabilityPort("/repo/paynless");
+          },
+        }),
+      ],
+    });
+    const port = createPaynlessCliBinaryPort(deps);
 
-  try {
     // Act
     const outcome = await port.run(
       buildPaynlessCliRunParams({ defaultTargetRoot: "/default/root" }),
@@ -337,35 +348,28 @@ test("runPaynlessCli dispatches verify --self pass to exitCode 0 with full colla
         argv: ["verify", "--self", "--target", "/repo/paynless"],
       }),
     );
-    const snapshot = capture.snapshot();
 
     // Assert
     assert.deepStrictEqual(receivedRawSettings, {
       targetRoot: "/repo/paynless",
     });
     assert.strictEqual(receivedTargetRoot, "/repo/paynless");
-    assert.strictEqual(outcome.exitCode, 0);
-    assert.strictEqual(outcome.disposition, "conformant");
     assert.strictEqual(outcome.command, "verify");
     assert.strictEqual(outcome.targetRoot, "/repo/paynless");
     assert.deepStrictEqual(outcome.findings, []);
-    assert.strictEqual(snapshot.spans.length, 1);
-    assert.strictEqual(snapshot.events.length, 1);
-    const span = snapshot.spans[0];
-    const event = snapshot.events[0];
-    assert.ok(span !== undefined && event !== undefined);
+    const { span } = assertOutcomeAndEvent(
+      capture,
+      outcome,
+      0,
+      "conformant",
+      null,
+    );
     assert.strictEqual(span.fields["command"], "verify");
     assert.strictEqual(span.fields["targetRoot"], "/repo/paynless");
     assert.strictEqual(span.fields["port"], PAYNLESS_CLI_PORT_NAME);
     assert.strictEqual(span.enterCount, 1);
     assert.strictEqual(span.exitCount, 1);
-    assert.strictEqual(event.parentSpanId, span.spanId);
-    assert.strictEqual(event.fields["exitCode"], 0);
-    assert.strictEqual(event.fields["disposition"], "conformant");
-    assert.strictEqual(event.fields["refusalDetail"], null);
-  } finally {
-    guard.dispose();
-  }
+  });
 }); // runPaynlessCli dispatches verify --self pass to exitCode 0 with full collaborator wiring and telemetry
 
 /**
@@ -376,89 +380,66 @@ test("runPaynlessCli dispatches verify --self pass to exitCode 0 with full colla
  * Assert:  exitCode is 1, disposition is verificationViolation, findings and summary preserve all 3 offending paths and broken linkTarget, and telemetry records the error.
  */
 test("runPaynlessCli fails closed on verify --self violations preserving all offending diagnostics", async () => {
-  // Arrange
-  const capture = new InMemoryTelemetryCapture({
-    clock: createDeterministicClock(6_000, 30),
-  });
-  const guard = capture.arm({
-    maxRecords: 16,
-    targets: [PAYNLESS_CLI_TELEMETRY_TARGET],
-  });
-  const findings = [
-    buildSelfVerifyFinding({
-      kind: "missing-required-baseline-path",
-      path: ".agent/scope-guard/policy.json",
-      message: "Required baseline path missing.",
-    }),
-    buildSelfVerifyFinding({
-      kind: "invalid-harness-json-schema",
-      path: ".agent/terminal-guard/allowlist.json",
-      message: "Missing integer schema_version: 1.",
-    }),
-    buildSelfVerifyFinding({
-      kind: "broken-or-escaping-docs-link",
-      path: "docs/agents/index.md",
-      message: "Broken markdown link target.",
-      linkTarget: "./missing-topic.md",
-    }),
-  ];
-  const deps = buildPaynlessCliBinaryPortDeps({
-    filesystemPort: buildFilesystemPort({ targetRoot: "/repo/paynless" }),
-    telemetryObserver: capture,
-    capabilityWirings: [
-      buildPaynlessCliSelfVerifyWiring({
-        createSelfVerifyCapabilityPort: () =>
-          buildSelfVerifyCapabilityPort({
-            verifySelf: async () =>
-              buildSelfVerifyFailOutcome({
-                report: buildSelfVerifyReport({
-                  targetRoot: "/repo/paynless",
-                  findings,
-                }),
-              }),
-          }),
+  await withTelemetry(6_000, 30, async (capture) => {
+    // Arrange
+    const findings = [
+      buildSelfVerifyFinding({
+        kind: "missing-required-baseline-path",
+        path: ".agent/scope-guard/policy.json",
+        message: "Required baseline path missing.",
       }),
-    ],
-  });
+      buildSelfVerifyFinding({
+        kind: "invalid-harness-json-schema",
+        path: ".agent/terminal-guard/allowlist.json",
+        message: "Missing integer schema_version: 1.",
+      }),
+      buildSelfVerifyFinding({
+        kind: "broken-or-escaping-docs-link",
+        path: "docs/agents/index.md",
+        message: "Broken markdown link target.",
+        linkTarget: "./missing-topic.md",
+      }),
+    ];
+    const deps = buildPaynlessCliBinaryPortDeps({
+      filesystemPort: buildFilesystemPort({ targetRoot: "/repo/paynless" }),
+      telemetryObserver: capture,
+      capabilityWirings: [
+        buildPaynlessCliSelfVerifyWiring({
+          createSelfVerifyCapabilityPort: () =>
+            buildSelfVerifyCapabilityPort({
+              verifySelf: async () =>
+                buildSelfVerifyFailOutcome({
+                  report: buildSelfVerifyReport({
+                    targetRoot: "/repo/paynless",
+                    findings,
+                  }),
+                }),
+            }),
+        }),
+      ],
+    });
 
-  try {
     // Act
-    const outcome = await runPaynlessCli(
-      deps,
-      buildPaynlessCliRunParams({ defaultTargetRoot: "/repo/paynless" }),
-      buildPaynlessCliRunPayload({ argv: ["verify", "--self"] }),
-    );
-    const snapshot = capture.snapshot();
+    const outcome = await runVerifySelf(deps);
 
     // Assert
-    assert.strictEqual(outcome.exitCode, 1);
-    assert.strictEqual(outcome.disposition, "verificationViolation");
-    assert.strictEqual(outcome.refusalDetail, "self-verify-violations:3");
     assert.deepStrictEqual(outcome.findings, findings);
-    assert.strictEqual(
-      outcome.summary.includes(".agent/scope-guard/policy.json"),
-      true,
-    );
-    assert.strictEqual(
-      outcome.summary.includes(".agent/terminal-guard/allowlist.json"),
-      true,
-    );
-    assert.strictEqual(outcome.summary.includes("docs/agents/index.md"), true);
-    assert.strictEqual(outcome.summary.includes("./missing-topic.md"), true);
-    assert.strictEqual(snapshot.spans.length, 1);
-    assert.strictEqual(snapshot.events.length, 1);
-    assert.strictEqual(snapshot.events[0]?.fields["exitCode"], 1);
-    assert.strictEqual(
-      snapshot.events[0]?.fields["disposition"],
+    for (const token of [
+      ".agent/scope-guard/policy.json",
+      ".agent/terminal-guard/allowlist.json",
+      "docs/agents/index.md",
+      "./missing-topic.md",
+    ]) {
+      assert.strictEqual(outcome.summary.includes(token), true);
+    }
+    assertOutcomeAndEvent(
+      capture,
+      outcome,
+      1,
       "verificationViolation",
-    );
-    assert.strictEqual(
-      snapshot.events[0]?.fields["refusalDetail"],
       "self-verify-violations:3",
     );
-  } finally {
-    guard.dispose();
-  }
+  });
 }); // runPaynlessCli fails closed on verify --self violations preserving all offending diagnostics
 
 /**
@@ -469,63 +450,41 @@ test("runPaynlessCli fails closed on verify --self violations preserving all off
  * Assert:  valueRefusal maps to exitCode 2, preEffectFailure maps to exitCode 1, and telemetry captures both closed spans and outcome events.
  */
 test("runPaynlessCli maps SelfVerifyRefusalError dispositions deterministically to exit codes and telemetry", async () => {
-  // Arrange
-  const capture = new InMemoryTelemetryCapture({
-    clock: createDeterministicClock(7_000, 10),
-  });
-  const guard = capture.arm({
-    maxRecords: 16,
-    targets: [PAYNLESS_CLI_TELEMETRY_TARGET],
-  });
-  const valueRefusalDeps = buildPaynlessCliBinaryPortDeps({
-    filesystemPort: buildFilesystemPort({ targetRoot: "/repo/paynless" }),
-    telemetryObserver: capture,
-    capabilityWirings: [
-      buildPaynlessCliSelfVerifyWiring({
-        createSelfVerifyCapabilityPort: () =>
-          buildSelfVerifyCapabilityPort({
-            verifySelf: async () =>
-              buildSelfVerifyRefusalError({
-                disposition: "valueRefusal",
-                detail: "invalid-or-escaping-target-root",
-                path: "../escape",
-                message: "Target root escapes repository boundary.",
-              }),
+  await withTelemetry(7_000, 10, async (capture) => {
+    // Arrange
+    const makeRefusalDeps = (
+      error: ReturnType<typeof buildSelfVerifyRefusalError>,
+    ) =>
+      buildPaynlessCliBinaryPortDeps({
+        filesystemPort: buildFilesystemPort({ targetRoot: "/repo/paynless" }),
+        telemetryObserver: capture,
+        capabilityWirings: [
+          buildPaynlessCliSelfVerifyWiring({
+            createSelfVerifyCapabilityPort: () =>
+              buildSelfVerifyCapabilityPort({ verifySelf: async () => error }),
           }),
+        ],
+      });
+    const valueRefusalDeps = makeRefusalDeps(
+      buildSelfVerifyRefusalError({
+        disposition: "valueRefusal",
+        detail: "invalid-or-escaping-target-root",
+        path: "../escape",
+        message: "Target root escapes repository boundary.",
       }),
-    ],
-  });
-  const preEffectDeps = buildPaynlessCliBinaryPortDeps({
-    filesystemPort: buildFilesystemPort({ targetRoot: "/repo/paynless" }),
-    telemetryObserver: capture,
-    capabilityWirings: [
-      buildPaynlessCliSelfVerifyWiring({
-        createSelfVerifyCapabilityPort: () =>
-          buildSelfVerifyCapabilityPort({
-            verifySelf: async () =>
-              buildSelfVerifyRefusalError({
-                disposition: "preEffectFailure",
-                detail: "unreadable-repository-root",
-                path: "/repo/paynless",
-                message: "Repository root cannot be read.",
-              }),
-          }),
+    );
+    const preEffectDeps = makeRefusalDeps(
+      buildSelfVerifyRefusalError({
+        disposition: "preEffectFailure",
+        detail: "unreadable-repository-root",
+        path: "/repo/paynless",
+        message: "Repository root cannot be read.",
       }),
-    ],
-  });
+    );
 
-  try {
     // Act
-    const valueOutcome = await runPaynlessCli(
-      valueRefusalDeps,
-      buildPaynlessCliRunParams(),
-      buildPaynlessCliRunPayload({ argv: ["verify", "--self"] }),
-    );
-    const preEffectOutcome = await runPaynlessCli(
-      preEffectDeps,
-      buildPaynlessCliRunParams(),
-      buildPaynlessCliRunPayload({ argv: ["verify", "--self"] }),
-    );
+    const valueOutcome = await runVerifySelf(valueRefusalDeps);
+    const preEffectOutcome = await runVerifySelf(preEffectDeps);
     const snapshot = capture.snapshot();
 
     // Assert
@@ -545,7 +504,95 @@ test("runPaynlessCli maps SelfVerifyRefusalError dispositions deterministically 
     assert.strictEqual(snapshot.events.length, 2);
     assert.strictEqual(snapshot.events[0]?.fields["exitCode"], 2);
     assert.strictEqual(snapshot.events[1]?.fields["exitCode"], 1);
-  } finally {
-    guard.dispose();
-  }
+  });
 }); // runPaynlessCli maps SelfVerifyRefusalError dispositions deterministically to exit codes and telemetry
+
+/**
+ * Covers: REQ-M2-CLI-02, REQ-M2-CLI-03, BRANCH-CLI-WIRING-SELF-VERIFY-PASS
+ * Contract: when --target <dir> is passed with createGuardConfigAssetsPort, the factory receives { filesystemPort: boundFilesystemPort, harnessSchemaGuardPort } and the created port is passed to createSelfVerifyCapabilityPort.
+ * Arrange: adapter factory returning a target-bound adapterPort, createGuardConfigAssetsPort spy returning createdGuardPort, and createSelfVerifyCapabilityPort spy capturing verifyDeps.
+ * Act:     invoke runPaynlessCli with ["verify", "--self", "--target", "/external/target"].
+ * Assert:  createGuardConfigAssetsPort receives boundFilesystemPort and deps.harnessSchemaGuardPort, createSelfVerifyCapabilityPort receives createdGuardPort, and outcome exits 0.
+ */
+test("runPaynlessCli binds per-invocation GuardConfigAssetsPort to boundFilesystemPort via createGuardConfigAssetsPort", async () => {
+  // Arrange
+  const adapterPort = buildNodeFilesystemAdapterPort({
+    settings: buildNodeFsSettings({ targetRoot: "/external/target" }),
+    targetRoot: "/external/target",
+  });
+  const createdGuardPort = buildGuardConfigAssetsPort();
+  let receivedGuardDeps: GuardConfigAssetsPortDeps | undefined;
+  let receivedGuardPort: unknown;
+  const deps = buildPaynlessCliBinaryPortDeps({
+    createNodeFilesystemAdapter: () =>
+      buildCreateNodeFilesystemAdapterSuccess({ value: adapterPort }),
+    capabilityWirings: [
+      buildBareSelfVerifyWiring({
+        createGuardConfigAssetsPort: (guardDeps) => {
+          receivedGuardDeps = guardDeps;
+          return createdGuardPort;
+        },
+        createSelfVerifyCapabilityPort: (verifyDeps) => {
+          receivedGuardPort = verifyDeps.guardConfigAssetsPort;
+          return buildPassCapabilityPort("/external/target");
+        },
+      }),
+    ],
+  });
+
+  // Act
+  const outcome = await runVerifySelf(deps, "/default/root", [
+    "verify",
+    "--self",
+    "--target",
+    "/external/target",
+  ]);
+
+  // Assert
+  assert.strictEqual(outcome.exitCode, 0);
+  assert.strictEqual(receivedGuardDeps?.filesystemPort, adapterPort);
+  assert.strictEqual(
+    receivedGuardDeps?.harnessSchemaGuardPort,
+    deps.harnessSchemaGuardPort,
+  );
+  assert.strictEqual(receivedGuardPort, createdGuardPort);
+}); // runPaynlessCli binds per-invocation GuardConfigAssetsPort to boundFilesystemPort via createGuardConfigAssetsPort
+
+/**
+ * Covers: REQ-M2-CLI-02, REQ-M2-CLI-03, REQ-M2-CLI-04, BRANCH-CLI-WIRING-SELF-VERIFY-FAIL
+ * Contract: omitting both createGuardConfigAssetsPort and guardConfigAssetsPort at runtime fails closed with exitCode 2, valueRefusal, and missing-guard-config-assets-port.
+ * Arrange: armed telemetry capture and self-verify wiring omitting both guardConfigAssetsPort and createGuardConfigAssetsPort.
+ * Act:     invoke runPaynlessCli with ["verify", "--self"].
+ * Assert:  exitCode is 2, disposition is valueRefusal, refusalDetail is missing-guard-config-assets-port, capability factory is never called, and telemetry records the refusal.
+ */
+test("runPaynlessCli fails closed with valueRefusal when both guardConfigAssetsPort and createGuardConfigAssetsPort are omitted", async () => {
+  await withTelemetry(8_000, 10, async (capture) => {
+    // Arrange
+    let capabilityCalls = 0;
+    const deps = buildPaynlessCliBinaryPortDeps({
+      filesystemPort: buildFilesystemPort({ targetRoot: "/repo/paynless" }),
+      telemetryObserver: capture,
+      capabilityWirings: [
+        buildBareSelfVerifyWiring({
+          createSelfVerifyCapabilityPort: () => {
+            capabilityCalls += 1;
+            return buildSelfVerifyCapabilityPort();
+          },
+        }),
+      ],
+    });
+
+    // Act
+    const outcome = await runVerifySelf(deps);
+
+    // Assert
+    assert.strictEqual(capabilityCalls, 0);
+    assertOutcomeAndEvent(
+      capture,
+      outcome,
+      2,
+      "valueRefusal",
+      "missing-guard-config-assets-port",
+    );
+  });
+}); // runPaynlessCli fails closed with valueRefusal when both guardConfigAssetsPort and createGuardConfigAssetsPort are omitted

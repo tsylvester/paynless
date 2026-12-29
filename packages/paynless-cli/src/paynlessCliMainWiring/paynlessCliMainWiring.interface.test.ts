@@ -128,10 +128,10 @@ test("PaynlessCliPortName and PaynlessCliTelemetryTarget match exported literal 
 
 /**
  * Covers: REQ-M2-CLI-02, REQ-M2-CLI-03
- * Contract: PaynlessCliSelfVerifyWiring declares its exact required property surface and is a member of PaynlessCliCapabilityWiring.
+ * Contract: PaynlessCliSelfVerifyWiring declares its exact required and optional property surface and is a member of PaynlessCliCapabilityWiring.
  * Arrange: exhaustive key surface map for PaynlessCliSelfVerifyWiring and exactness proof against PaynlessCliCapabilityWiring.
  * Act:     count keys and check compile-time union membership.
- * Assert:  surface has 6 keys and PaynlessCliSelfVerifyWiring is exact in PaynlessCliCapabilityWiring.
+ * Assert:  surface has 7 keys and PaynlessCliSelfVerifyWiring is exact in PaynlessCliCapabilityWiring.
  */
 test("PaynlessCliSelfVerifyWiring has the required surface and belongs to PaynlessCliCapabilityWiring", () => {
   // Arrange
@@ -141,6 +141,7 @@ test("PaynlessCliSelfVerifyWiring has the required surface and belongs to Paynle
     standardsCorpusPort: true,
     digestAndFragmentPort: true,
     guardConfigAssetsPort: true,
+    createGuardConfigAssetsPort: true,
     createSelfVerifyCapabilityPort: true,
   };
   const exactArm: IsExact<
@@ -152,7 +153,7 @@ test("PaynlessCliSelfVerifyWiring has the required surface and belongs to Paynle
   const keyCount = Object.keys(surface).length;
 
   // Assert
-  assert.strictEqual(keyCount, 6);
+  assert.strictEqual(keyCount, 7);
   assert.strictEqual(exactArm, true);
 }); // PaynlessCliSelfVerifyWiring has the required surface and belongs to PaynlessCliCapabilityWiring
 

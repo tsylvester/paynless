@@ -4,7 +4,10 @@ import type {
   CreateNodeFilesystemAdapterFn,
   NodeFilesystemTelemetryObserver,
 } from "@paynless/node-filesystem-adapter/node-filesystem-adapter/interface";
-import type { GuardConfigAssetsPort } from "@paynless/overlay-merge-core/guard-config-assets-port/interface";
+import type {
+  CreateGuardConfigAssetsPortFn,
+  GuardConfigAssetsPort,
+} from "@paynless/overlay-merge-core/guard-config-assets-port/interface";
 import type { PathTaxonomyPort } from "@paynless/path-taxonomy-and-fragment-core/classify-repo-path/interface";
 import type { DigestAndFragmentPort } from "@paynless/path-taxonomy-and-fragment-core/digest-and-fragment-port/interface";
 import type { CreateSelfVerifyCapabilityPortFn } from "@paynless/self-verify-capability/self-verify-capability-port/interface";
@@ -83,9 +86,11 @@ export type PaynlessCliTelemetryTarget = typeof PAYNLESS_CLI_TELEMETRY_TARGET;
 
 /**
  * Additive `wiring` registration binding `SelfVerifyCapabilityPort` together
- * with `StandardsCorpusPort`, `DigestAndFragmentPort`, and
- * `GuardConfigAssetsPort` for `verify --self [--target <dir>]`
- * (`REQ-M2-CLI-02`, `REQ-M2-CLI-03`).
+ * with `StandardsCorpusPort`, `DigestAndFragmentPort`, and either a
+ * per-invocation `CreateGuardConfigAssetsPortFn` factory (preferred so
+ * `--target <dir>` binds to the target-root `FilesystemPort`) or a
+ * pre-constructed `GuardConfigAssetsPort` for
+ * `verify --self [--target <dir>]` (`REQ-M2-CLI-02`, `REQ-M2-CLI-03`).
  */
 export interface PaynlessCliSelfVerifyWiring {
   /** Closed capability discriminator kind. */
@@ -96,8 +101,10 @@ export interface PaynlessCliSelfVerifyWiring {
   readonly standardsCorpusPort: StandardsCorpusPort;
   /** Injected `DigestAndFragmentPort` collaborator for `SelfVerifyCapabilityPort`. */
   readonly digestAndFragmentPort: DigestAndFragmentPort;
-  /** Injected `GuardConfigAssetsPort` collaborator for `SelfVerifyCapabilityPort`. */
-  readonly guardConfigAssetsPort: GuardConfigAssetsPort;
+  /** Optional pre-constructed `GuardConfigAssetsPort` collaborator for `SelfVerifyCapabilityPort` (used when `createGuardConfigAssetsPort` is omitted). */
+  readonly guardConfigAssetsPort?: GuardConfigAssetsPort;
+  /** Optional factory binding per-invocation `{ filesystemPort, harnessSchemaGuardPort }` into `GuardConfigAssetsPort` (takes precedence over `guardConfigAssetsPort`). */
+  readonly createGuardConfigAssetsPort?: CreateGuardConfigAssetsPortFn;
   /** Factory binding per-invocation `SelfVerifyCapabilityPortDeps` into `SelfVerifyCapabilityPort`. */
   readonly createSelfVerifyCapabilityPort: CreateSelfVerifyCapabilityPortFn;
 }
