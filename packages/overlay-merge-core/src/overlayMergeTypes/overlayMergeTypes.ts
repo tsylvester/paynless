@@ -72,4 +72,55 @@
  * branch contract because it holds only leaf merged-config types, closed-set
  * constants, and refusal interfaces (proved through tagged public executable
  * documentation examples and in-folder unit and guard tests).
+ *
+ * @example
+ * ```ts
+ * // Covers: REQ-M2-OMC-01, REQ-M2-OMC-04
+ * import {
+ *   OVERLAY_MANAGED_CONFIG_KINDS,
+ *   OVERLAY_MERGE_DISPOSITIONS,
+ *   isOverlayMergeError,
+ * } from "./overlayMergeTypes.ts";
+ *
+ * const managedCount = OVERLAY_MANAGED_CONFIG_KINDS.length;
+ * const dispositionCount = OVERLAY_MERGE_DISPOSITIONS.length;
+ * const validRefusal = isOverlayMergeError({
+ *   disposition: "valueRefusal",
+ *   detail: "missing-schema-version",
+ *   path: ".agent/terminal-guard/allowlist.json",
+ *   message: "Missing required integer schema_version: 1.",
+ * });
+ * void managedCount;
+ * void dispositionCount;
+ * void validRefusal;
+ * ```
  */
+
+export {
+  OVERLAY_MANAGED_CONFIG_KINDS,
+  OVERLAY_MERGE_DISPOSITIONS,
+  OVERLAY_MERGE_REFUSAL_DETAILS,
+  TERMINAL_ALLOWLIST_OVERLAY_KINDS,
+} from "./overlayMergeTypes.interface.ts";
+
+export type {
+  MergedOrchestratorSettings,
+  MergedTerminalAllowlist,
+  OverlayManagedConfigKind,
+  OverlayMergeDisposition,
+  OverlayMergeError,
+  OverlayMergeRefusalDetail,
+  TerminalAllowlistOverlayKind,
+  ValidatedScopeGuardPolicy,
+} from "./overlayMergeTypes.interface.ts";
+
+export {
+  isMergedOrchestratorSettings,
+  isMergedTerminalAllowlist,
+  isOverlayManagedConfigKind,
+  isOverlayMergeDisposition,
+  isOverlayMergeError,
+  isOverlayMergeRefusalDetail,
+  isTerminalAllowlistOverlayKind,
+  isValidatedScopeGuardPolicy,
+} from "./overlayMergeTypes.guard.ts";

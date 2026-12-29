@@ -14,6 +14,9 @@
   },
   "exports": {
     "./overlay-merge-types": "./src/overlayMergeTypes/overlayMergeTypes.ts",
+    "./overlay-merge-types/interface": "./src/overlayMergeTypes/overlayMergeTypes.interface.ts",
+    "./overlay-merge-types/guard": "./src/overlayMergeTypes/overlayMergeTypes.guard.ts",
+    "./overlay-merge-types/test-support": "./src/overlayMergeTypes/overlayMergeTypes.mock.ts",
     "./guard-overlay-config-port": "./src/guardOverlayConfigPort/guardOverlayConfigPort.ts",
     "./guard-config-assets-port": "./src/guardConfigAssetsPort/guardConfigAssetsPort.ts"
   }
