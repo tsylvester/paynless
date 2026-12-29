@@ -1,0 +1,15 @@
+{
+  "name": "@paynless/tarball-archive-boundary-port",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Family package declaring the target-root-confined, bounded, declarative .tgz TarballArchivePort contract for pack/unpack/list operations, its stateful in-memory substitute, and reusable node --test contract suite.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "dependencies": {
+    "@paynless/path-taxonomy-and-fragment-core": "0.1.0"
+  },
+  "exports": {}
+}
