@@ -201,4 +201,351 @@
  * substitute without OS adapter dependencies. Structured outcomes omit CLI
  * exit codes so process exit-code mapping stays exclusively at CLI
  * composition roots.
+ *
+ * @example
+ * ```ts
+ * // Covers: REQ-M2-SVC-05, BRANCH-SVC-PORT-BIND
+ * import { createSelfVerifyCapabilityPort } from "./selfVerifyCapabilityPort.ts";
+ * import type { SelfVerifyCapabilityPortDeps } from "./selfVerifyCapabilityPort.interface.ts";
+ *
+ * export function bindSelfVerifier(deps: SelfVerifyCapabilityPortDeps) {
+ *   return createSelfVerifyCapabilityPort(deps);
+ * }
+ * ```
  */
+
+import type { FilesystemPort } from "@paynless/filesystem-boundary-port/filesystem-port/interface";
+import type {
+  FilesystemFailure,
+  FilesystemFailureDisposition,
+} from "@paynless/filesystem-boundary-port/filesystem-types/interface";
+import type { GuardConfigAssetsPort } from "@paynless/overlay-merge-core/guard-config-assets-port/interface";
+import type { OverlayMergeError } from "@paynless/overlay-merge-core/overlay-merge-types/interface";
+import { verifyDocsAgentsLinkIntegrity } from "../docsAgentsLinkIntegrityVerifier/docsAgentsLinkIntegrityVerifier.ts";
+import { verifySelfSourceAndSchema } from "../selfSourceAndSchemaVerifier/selfSourceAndSchemaVerifier.ts";
+import type {
+  SelfVerifyFinding,
+  SelfVerifyRefusalError,
+} from "../selfVerifyTypes/selfVerifyTypes.interface.ts";
+import {
+  isVerifySelfParams,
+  isVerifySelfPayload,
+} from "./selfVerifyCapabilityPort.guard.ts";
+import type {
+  CreateSelfVerifyCapabilityPortFn,
+  SelfVerifyCapabilityPort,
+  SelfVerifyCapabilityPortDeps,
+  VerifySelfReturn,
+} from "./selfVerifyCapabilityPort.interface.ts";
+
+export type {
+  CreateSelfVerifyCapabilityPortFn,
+  SelfVerifyCapabilityPort,
+  SelfVerifyCapabilityPortDeps,
+  VerifySelfFn,
+  VerifySelfParams,
+  VerifySelfPayload,
+  VerifySelfReturn,
+} from "./selfVerifyCapabilityPort.interface.ts";
+
+export {
+  isCreateSelfVerifyCapabilityPortFn,
+  isSelfVerifyCapabilityPort,
+  isSelfVerifyCapabilityPortDeps,
+  isVerifySelfFn,
+  isVerifySelfParams,
+  isVerifySelfPayload,
+  isVerifySelfReturn,
+} from "./selfVerifyCapabilityPort.guard.ts";
+
+function compareCodeUnits(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+function compareFindings(a: SelfVerifyFinding, b: SelfVerifyFinding): number {
+  return (
+    compareCodeUnits(a.path, b.path) ||
+    compareCodeUnits(a.kind, b.kind) ||
+    compareCodeUnits(a.linkTarget ?? "", b.linkTarget ?? "") ||
+    compareCodeUnits(a.message, b.message)
+  );
+}
+
+function mapRootFilesystemFailure(
+  path: string,
+  failure: FilesystemFailure,
+): SelfVerifyRefusalError {
+  const disposition: FilesystemFailureDisposition = failure.disposition;
+  switch (disposition) {
+    case "path-escape":
+    case "invalid-path":
+      return Object.freeze({
+        disposition: "valueRefusal",
+        detail: "invalid-or-escaping-target-root",
+        path,
+        message: failure.message,
+        source: failure.source,
+      });
+    case "not-found":
+    case "permission-denied":
+    case "io-error":
+      return Object.freeze({
+        disposition: "preEffectFailure",
+        detail: "unreadable-repository-root",
+        path,
+        message: failure.message,
+        source: failure.source,
+      });
+  }
+  const exhaustive: never = disposition;
+  return exhaustive;
+}
+
+function mapPortReadFailure(
+  path: string,
+  failure: FilesystemFailure,
+): SelfVerifyRefusalError | null {
+  const disposition: FilesystemFailureDisposition = failure.disposition;
+  switch (disposition) {
+    case "not-found":
+      return null;
+    case "path-escape":
+    case "invalid-path":
+      return Object.freeze({
+        disposition: "valueRefusal",
+        detail: "invalid-or-escaping-target-root",
+        path,
+        message: failure.message,
+        source: failure.source,
+      });
+    case "permission-denied":
+    case "io-error":
+      return Object.freeze({
+        disposition: "preEffectFailure",
+        detail: "injected-port-pre-effect-failure",
+        path,
+        message: failure.message,
+        source: failure.source,
+      });
+  }
+  const exhaustive: never = disposition;
+  return exhaustive;
+}
+
+function mapOverlayRefusal(
+  error: OverlayMergeError,
+): SelfVerifyRefusalError | null {
+  switch (error.detail) {
+    case "unreadable-config-input":
+      return Object.freeze({
+        disposition: "preEffectFailure",
+        detail: "injected-port-pre-effect-failure",
+        path: error.path,
+        message: error.message,
+        ...(error.source !== undefined ? { source: error.source } : {}),
+      });
+    case "invalid-or-escaping-config-path":
+      return Object.freeze({
+        disposition: "valueRefusal",
+        detail: "invalid-or-escaping-target-root",
+        path: error.path,
+        message: error.message,
+        ...(error.source !== undefined ? { source: error.source } : {}),
+      });
+    case "missing-required-baseline":
+    case "malformed-or-non-declarative-json":
+    case "missing-schema-version":
+    case "non-integer-schema-version":
+    case "unsupported-schema-version":
+    case "schema-shape-violation":
+      return null;
+  }
+  const exhaustive: never = error.detail;
+  return exhaustive;
+}
+
+async function verifySelfImpl(
+  deps: SelfVerifyCapabilityPortDeps,
+  params: unknown,
+  payload: unknown,
+): Promise<VerifySelfReturn> {
+  if (!isVerifySelfParams(params)) {
+    return Object.freeze({
+      disposition: "valueRefusal",
+      detail: "invalid-or-escaping-target-root",
+      path: "params",
+      message:
+        "Invalid self-verification parameters: params must be a fieldless plain object.",
+    });
+  }
+  if (!isVerifySelfPayload(payload)) {
+    return Object.freeze({
+      disposition: "valueRefusal",
+      detail: "invalid-or-escaping-target-root",
+      path: "payload",
+      message:
+        "Invalid self-verification payload: payload must be a plain object with optional non-empty manifestPaths.",
+    });
+  }
+  const targetRoot = deps.filesystemPort.targetRoot;
+  if (targetRoot.trim().length === 0) {
+    return Object.freeze({
+      disposition: "valueRefusal",
+      detail: "invalid-or-escaping-target-root",
+      path: "<empty-target-root>",
+      message: "Declared filesystem targetRoot must be a non-empty path.",
+    });
+  }
+
+  const rootStat = await deps.filesystemPort.stat({ relativePath: "." });
+  if (!rootStat.ok) {
+    return mapRootFilesystemFailure(".", rootStat);
+  }
+
+  let capturedRefusal: SelfVerifyRefusalError | null = null;
+  const recordFsFailure = (path: string, failure: FilesystemFailure): void => {
+    if (capturedRefusal !== null) {
+      return;
+    }
+    const mapped = mapPortReadFailure(path, failure);
+    if (mapped !== null) {
+      capturedRefusal = mapped;
+    }
+  };
+
+  const observedFsPort: FilesystemPort = {
+    targetRoot: deps.filesystemPort.targetRoot,
+    maxFileBytes: deps.filesystemPort.maxFileBytes,
+    exists: async (input) => {
+      const outcome = await deps.filesystemPort.exists(input);
+      if (!outcome.ok) {
+        recordFsFailure(input.relativePath, outcome);
+      }
+      return outcome;
+    },
+    stat: async (input) => {
+      const outcome = await deps.filesystemPort.stat(input);
+      if (!outcome.ok) {
+        recordFsFailure(input.relativePath, outcome);
+      }
+      return outcome;
+    },
+    readText: async (input) => {
+      const outcome = await deps.filesystemPort.readText(input);
+      if (!outcome.ok) {
+        recordFsFailure(input.relativePath, outcome);
+      }
+      return outcome;
+    },
+    readBinary: async (input) => {
+      const outcome = await deps.filesystemPort.readBinary(input);
+      if (!outcome.ok) {
+        recordFsFailure(input.relativePath, outcome);
+      }
+      return outcome;
+    },
+    listDirectoryRecursive: async (input) => {
+      const outcome = await deps.filesystemPort.listDirectoryRecursive(input);
+      if (!outcome.ok) {
+        recordFsFailure(input.relativePath, outcome);
+      }
+      return outcome;
+    },
+    writeTextAtomic: deps.filesystemPort.writeTextAtomic,
+    deleteFile: deps.filesystemPort.deleteFile,
+    pruneEmptyDirectories: deps.filesystemPort.pruneEmptyDirectories,
+  };
+
+  const observedAssetsPort: GuardConfigAssetsPort = {
+    getBaselineInventory: () =>
+      deps.guardConfigAssetsPort.getBaselineInventory(),
+    validateBaselineAssets: async () => {
+      const outcome = await deps.guardConfigAssetsPort.validateBaselineAssets();
+      if ("disposition" in outcome && capturedRefusal === null) {
+        const mapped = mapOverlayRefusal(outcome);
+        if (mapped !== null) {
+          capturedRefusal = mapped;
+        }
+      }
+      return outcome;
+    },
+  };
+
+  const sourceAndSchemaOutcome = await verifySelfSourceAndSchema(
+    {
+      standardsCorpusPort: deps.standardsCorpusPort,
+      pathTaxonomyPort: deps.pathTaxonomyPort,
+      digestAndFragmentPort: deps.digestAndFragmentPort,
+      harnessSchemaGuardPort: deps.harnessSchemaGuardPort,
+      filesystemPort: observedFsPort,
+      guardConfigAssetsPort: observedAssetsPort,
+    },
+    params,
+    payload,
+  );
+  if (capturedRefusal !== null) {
+    return capturedRefusal;
+  }
+
+  const docsLinksOutcome = await verifyDocsAgentsLinkIntegrity(
+    {
+      standardsCorpusPort: deps.standardsCorpusPort,
+      filesystemPort: observedFsPort,
+    },
+    params,
+    {},
+  );
+  if (capturedRefusal !== null) {
+    return capturedRefusal;
+  }
+
+  const combinedFindings: SelfVerifyFinding[] = [];
+  for (const finding of [
+    ...sourceAndSchemaOutcome.report.findings,
+    ...docsLinksOutcome.report.findings,
+  ]) {
+    if (
+      !combinedFindings.some(
+        (existing) =>
+          existing.kind === finding.kind &&
+          existing.path === finding.path &&
+          existing.linkTarget === finding.linkTarget &&
+          existing.message === finding.message,
+      )
+    ) {
+      combinedFindings.push(finding);
+    }
+  }
+  combinedFindings.sort(compareFindings);
+
+  if (combinedFindings.length > 0) {
+    return Object.freeze({
+      status: "fail",
+      report: Object.freeze({
+        targetRoot,
+        findings: Object.freeze(combinedFindings),
+      }),
+    });
+  }
+  return Object.freeze({
+    status: "pass",
+    report: Object.freeze({
+      targetRoot,
+      findings: Object.freeze([]),
+    }),
+  });
+}
+
+/**
+ * Binds injected `StandardsCorpusPort`, `PathTaxonomyPort`,
+ * `DigestAndFragmentPort`, `HarnessSchemaGuardPort`, `FilesystemPort`, and
+ * `GuardConfigAssetsPort` collaborators into an immutable read-only
+ * {@link SelfVerifyCapabilityPort} handle with zero OS calls, zero adapter
+ * dependencies, and zero disk mutations (`REQ-M2-SVC-05`).
+ */
+export const createSelfVerifyCapabilityPort: CreateSelfVerifyCapabilityPortFn =
+  (deps: SelfVerifyCapabilityPortDeps): SelfVerifyCapabilityPort =>
+    Object.freeze({
+      verifySelf: (params: unknown, payload: unknown) =>
+        verifySelfImpl(deps, params, payload),
+    });
