@@ -61,3 +61,307 @@
  *   Decision: marker scan confirms well-formed delimiters and extracts the LF-normalized inner managed block between them. Dependency: none.
  *   Outcome: returns `{ ok: true, value }` carrying the extracted LF-normalized inner managed block and marker line bounds.
  */
+
+import {
+  isSpliceGitignoreBlockPayload,
+  isValidateGitignoreBlockPayload,
+} from "./gitignoreBlockSplice.guard.ts";
+import type {
+  GitignoreBlockSpliceError,
+  GitignoreBlockSpliceRefusalReason,
+  SpliceGitignoreBlockDeps,
+  SpliceGitignoreBlockParams,
+  SpliceGitignoreBlockReturn,
+  ValidateGitignoreBlockDeps,
+  ValidateGitignoreBlockParams,
+  ValidateGitignoreBlockReturn,
+} from "./gitignoreBlockSplice.interface.ts";
+
+export {
+  isGitignoreBlockSpliceDisposition,
+  isGitignoreBlockSpliceError,
+  isGitignoreBlockSpliceRefusalReason,
+  isSpliceGitignoreBlockAction,
+  isSpliceGitignoreBlockDeps,
+  isSpliceGitignoreBlockErrorReturn,
+  isSpliceGitignoreBlockFn,
+  isSpliceGitignoreBlockParams,
+  isSpliceGitignoreBlockPayload,
+  isSpliceGitignoreBlockReturn,
+  isSpliceGitignoreBlockSuccessReturn,
+  isSpliceGitignoreBlockValue,
+  isValidateGitignoreBlockDeps,
+  isValidateGitignoreBlockErrorReturn,
+  isValidateGitignoreBlockFn,
+  isValidateGitignoreBlockParams,
+  isValidateGitignoreBlockPayload,
+  isValidateGitignoreBlockReturn,
+  isValidateGitignoreBlockSuccessReturn,
+  isValidateGitignoreBlockValue,
+} from "./gitignoreBlockSplice.guard.ts";
+export {
+  GITIGNORE_BLOCK_SPLICE_DISPOSITIONS,
+  GITIGNORE_BLOCK_SPLICE_REFUSAL_REASONS,
+  SPLICE_GITIGNORE_BLOCK_ACTIONS,
+} from "./gitignoreBlockSplice.interface.ts";
+export type {
+  GitignoreBlockSpliceDisposition,
+  GitignoreBlockSpliceError,
+  GitignoreBlockSpliceRefusalReason,
+  SpliceGitignoreBlockAction,
+  SpliceGitignoreBlockDeps,
+  SpliceGitignoreBlockErrorReturn,
+  SpliceGitignoreBlockFn,
+  SpliceGitignoreBlockParams,
+  SpliceGitignoreBlockPayload,
+  SpliceGitignoreBlockReturn,
+  SpliceGitignoreBlockSuccessReturn,
+  SpliceGitignoreBlockValue,
+  ValidateGitignoreBlockDeps,
+  ValidateGitignoreBlockErrorReturn,
+  ValidateGitignoreBlockFn,
+  ValidateGitignoreBlockParams,
+  ValidateGitignoreBlockPayload,
+  ValidateGitignoreBlockReturn,
+  ValidateGitignoreBlockSuccessReturn,
+  ValidateGitignoreBlockValue,
+} from "./gitignoreBlockSplice.interface.ts";
+
+/** Exact opening marker line delimiting the Paynless managed `.gitignore` block. */
+export const GITIGNORE_MANAGED_START_MARKER = "# >>> paynless managed";
+
+/** Exact closing marker line delimiting the Paynless managed `.gitignore` block. */
+export const GITIGNORE_MANAGED_END_MARKER = "# <<< paynless managed";
+
+function normalizeLf(input: string): string {
+  return input.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+}
+
+function makeRefusal(
+  reason: GitignoreBlockSpliceRefusalReason,
+  message: string,
+): GitignoreBlockSpliceError {
+  return {
+    disposition: "valueRefusal",
+    reason,
+    message,
+  };
+}
+
+interface MarkerScanResult {
+  readonly lines: readonly string[];
+  readonly hasMalformed: boolean;
+  readonly startIndices: readonly number[];
+  readonly endIndices: readonly number[];
+}
+
+function scanMarkers(normalizedContent: string): MarkerScanResult {
+  const lines = normalizedContent.split("\n");
+  const startIndices: number[] = [];
+  const endIndices: number[] = [];
+  let hasMalformed = false;
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i] ?? "";
+    if (line === GITIGNORE_MANAGED_START_MARKER) {
+      startIndices.push(i);
+    } else if (line === GITIGNORE_MANAGED_END_MARKER) {
+      endIndices.push(i);
+    } else if (
+      line.includes(GITIGNORE_MANAGED_START_MARKER) ||
+      line.includes(GITIGNORE_MANAGED_END_MARKER)
+    ) {
+      hasMalformed = true;
+    }
+  }
+
+  return { lines, hasMalformed, startIndices, endIndices };
+}
+
+function checkMarkerErrors(scan: MarkerScanResult): GitignoreBlockSpliceError | null {
+  if (scan.hasMalformed) {
+    return makeRefusal(
+      "malformedMarker",
+      "Existing .gitignore contains a malformed paynless managed marker line with extra characters.",
+    );
+  }
+  if (scan.startIndices.length > 1 || scan.endIndices.length > 1) {
+    return makeRefusal(
+      "duplicateMarker",
+      "Existing .gitignore contains duplicate paynless managed marker lines.",
+    );
+  }
+  if (
+    (scan.startIndices.length === 1 && scan.endIndices.length === 0) ||
+    (scan.startIndices.length === 0 && scan.endIndices.length === 1)
+  ) {
+    return makeRefusal(
+      "unclosedMarker",
+      "Existing .gitignore contains an unclosed or orphan paynless managed marker.",
+    );
+  }
+  if (scan.startIndices.length === 1 && scan.endIndices.length === 1) {
+    const startIdx = scan.startIndices[0] ?? 0;
+    const endIdx = scan.endIndices[0] ?? 0;
+    if (endIdx < startIdx) {
+      return makeRefusal(
+        "invertedMarkers",
+        "Existing .gitignore has '# <<< paynless managed' before '# >>> paynless managed'.",
+      );
+    }
+  }
+  return null;
+}
+
+function containsEmbeddedMarker(normalizedManagedBlock: string): boolean {
+  const lines = normalizedManagedBlock.split("\n");
+  for (const line of lines) {
+    if (
+      line === GITIGNORE_MANAGED_START_MARKER ||
+      line === GITIGNORE_MANAGED_END_MARKER ||
+      line.includes(GITIGNORE_MANAGED_START_MARKER) ||
+      line.includes(GITIGNORE_MANAGED_END_MARKER)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Splices a Paynless managed block into `.gitignore` content, normalizing line
+ * endings to LF and preserving every line outside the managed markers.
+ */
+export function spliceGitignoreBlock(
+  deps: SpliceGitignoreBlockDeps,
+  params: SpliceGitignoreBlockParams,
+  payload: unknown,
+): SpliceGitignoreBlockReturn {
+  void deps;
+  void params;
+
+  if (!isSpliceGitignoreBlockPayload(payload)) {
+    return {
+      ok: false,
+      error: makeRefusal(
+        "invalidPayload",
+        "Splice payload must be an object with string existingContent and managedBlock fields.",
+      ),
+    };
+  }
+
+  const normalizedManaged = normalizeLf(payload.managedBlock);
+  if (containsEmbeddedMarker(normalizedManaged)) {
+    return {
+      ok: false,
+      error: makeRefusal(
+        "embeddedMarkerInManagedBlock",
+        "Managed block must not contain '# >>> paynless managed' or '# <<< paynless managed' marker lines.",
+      ),
+    };
+  }
+
+  const normalizedExisting = normalizeLf(payload.existingContent);
+  const scan = scanMarkers(normalizedExisting);
+  const scanError = checkMarkerErrors(scan);
+  if (scanError !== null) {
+    return { ok: false, error: scanError };
+  }
+
+  const blockInnerLines = normalizedManaged === "" ? [] : normalizedManaged.split("\n");
+
+  if (scan.startIndices.length === 0 && scan.endIndices.length === 0) {
+    const prefixLines =
+      normalizedExisting === ""
+        ? []
+        : normalizedExisting.endsWith("\n")
+          ? scan.lines.slice(0, -1)
+          : scan.lines;
+    const appendedLines = [
+      ...prefixLines,
+      GITIGNORE_MANAGED_START_MARKER,
+      ...blockInnerLines,
+      GITIGNORE_MANAGED_END_MARKER,
+      "",
+    ];
+    return {
+      ok: true,
+      value: {
+        content: appendedLines.join("\n"),
+        action: "appended",
+      },
+    };
+  }
+
+  const startIdx = scan.startIndices[0] ?? 0;
+  const endIdx = scan.endIndices[0] ?? 0;
+  const before = scan.lines.slice(0, startIdx);
+  const after = scan.lines.slice(endIdx + 1);
+  const replacedLines = [
+    ...before,
+    GITIGNORE_MANAGED_START_MARKER,
+    ...blockInnerLines,
+    GITIGNORE_MANAGED_END_MARKER,
+    ...after,
+  ];
+  return {
+    ok: true,
+    value: {
+      content: replacedLines.join("\n"),
+      action: "replaced",
+    },
+  };
+}
+
+/**
+ * Validates `.gitignore` content for one well-formed Paynless managed marker
+ * pair and extracts the LF-normalized inner block and marker line bounds.
+ */
+export function validateGitignoreBlock(
+  deps: ValidateGitignoreBlockDeps,
+  params: ValidateGitignoreBlockParams,
+  payload: unknown,
+): ValidateGitignoreBlockReturn {
+  void deps;
+  void params;
+
+  if (!isValidateGitignoreBlockPayload(payload)) {
+    return {
+      ok: false,
+      error: makeRefusal(
+        "invalidPayload",
+        "Validate payload must be an object with a string content field.",
+      ),
+    };
+  }
+
+  const normalizedContent = normalizeLf(payload.content);
+  const scan = scanMarkers(normalizedContent);
+  const scanError = checkMarkerErrors(scan);
+  if (scanError !== null) {
+    return { ok: false, error: scanError };
+  }
+
+  if (scan.startIndices.length === 0 && scan.endIndices.length === 0) {
+    return {
+      ok: false,
+      error: makeRefusal(
+        "missingMarkers",
+        "Content does not contain '# >>> paynless managed' and '# <<< paynless managed' markers.",
+      ),
+    };
+  }
+
+  const startIdx = scan.startIndices[0] ?? 0;
+  const endIdx = scan.endIndices[0] ?? 0;
+  const innerLines = scan.lines.slice(startIdx + 1, endIdx);
+
+  return {
+    ok: true,
+    value: {
+      managedBlock: innerLines.join("\n"),
+      startLineIndex: startIdx,
+      endLineIndex: endIdx,
+    },
+  };
+}
