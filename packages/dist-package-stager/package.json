@@ -23,5 +23,10 @@
   "devDependencies": {
     "@paynless/telemetry-capture": "0.1.0"
   },
-  "exports": {}
+  "exports": {
+    "./release-staging-types": "./src/releaseStagingTypes/releaseStagingTypes.ts",
+    "./release-staging-types/test-support": "./src/releaseStagingTypes/releaseStagingTypes.mock.ts",
+    "./staged-release-package-port": "./src/stagedReleasePackagePort/stagedReleasePackagePort.ts",
+    "./staged-release-package-port/test-support": "./src/stagedReleasePackagePort/stagedReleasePackagePort.mock.ts"
+  }
 }

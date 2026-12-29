@@ -38,7 +38,7 @@
  *   `@paynless/telemetry-capture/telemetry-capture/test-support`
  *   (`devDependencies`-only).
  *
- * Planned flat node folders will be exposed strictly through explicit
+ * Flat node folders are exposed strictly through explicit
  * `package.json` subpath exports with zero barrel re-exports:
  * - `releaseStagingTypes` (exported: `./release-staging-types`)
  * - `releaseManifestAndPayloadStager` (package-internal, omitted from `exports`)
