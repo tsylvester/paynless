@@ -1,0 +1,19 @@
+{
+  "name": "@paynless/node-tarball-archive-adapter",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Adapter package implementing TarballArchivePort on Node.js >= 22.18.0 with strict allowed-root confinement, pure node:zlib and TypeScript ustar/PAX .tgz pack/list/unpack without external tar subprocesses, fail-closed traversal/symlink/bound guards, and structured adapter telemetry.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "dependencies": {
+    "@paynless/path-taxonomy-and-fragment-core": "0.1.0",
+    "@paynless/tarball-archive-boundary-port": "0.1.0"
+  },
+  "devDependencies": {
+    "@paynless/telemetry-capture": "0.1.0"
+  },
+  "exports": {}
+}
