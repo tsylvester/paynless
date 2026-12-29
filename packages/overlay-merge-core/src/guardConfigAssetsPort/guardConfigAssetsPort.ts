@@ -119,4 +119,322 @@
  * performs zero disk mutations, refusals stay restricted to `valueRefusal`
  * and `preEffectFailure` and omit CLI exit codes so exit-code mapping stays
  * exclusively at CLI composition roots.
+ *
+ * @example
+ * ```ts
+ * // Covers: REQ-M2-GOE-04, BRANCH-ASSETS-PORT-BIND, BRANCH-ASSETS-INVENTORY-DESCRIBE
+ * import { createGuardConfigAssetsPort } from "./guardConfigAssetsPort.ts";
+ * import type { GuardConfigAssetsPortDeps } from "./guardConfigAssetsPort.interface.ts";
+ *
+ * export function describeAssets(deps: GuardConfigAssetsPortDeps) {
+ *   const port = createGuardConfigAssetsPort(deps);
+ *   return port.getBaselineInventory();
+ * }
+ * ```
  */
+
+import type { FilesystemFailure } from "@paynless/filesystem-boundary-port/filesystem-types/interface";
+import { isDeclarativeJsonObject } from "@paynless/harness-json-schema-guards/harness-schema-guard-port/guard";
+import {
+  EXCLUDED_VENDOR_IDE_JSON_PATTERNS,
+  SUPPORTED_HARNESS_SCHEMA_VERSION,
+} from "@paynless/harness-json-schema-guards/harness-schema-guard-port/interface";
+import type {
+  AllowlistGuardConfig,
+  HarnessSchemaGuardError,
+  OrchestrateSettingsGuardConfig,
+  ScopePolicyGuardConfig,
+} from "@paynless/harness-json-schema-guards/harness-schema-guard-port/interface";
+import type { OverlayMergeError } from "../overlayMergeTypes/overlayMergeTypes.interface.ts";
+import type {
+  BaselineGuardAssetDescriptor,
+  BaselineGuardAssetInventory,
+  BaselineGuardAssetKind,
+  CreateGuardConfigAssetsPortFn,
+  GuardConfigAssetsPort,
+  GuardConfigAssetsPortDeps,
+  ValidateBaselineAssetsReturn,
+} from "./guardConfigAssetsPort.interface.ts";
+
+export {
+  BASELINE_ASSET_OWNERSHIP_CLASSES,
+  BASELINE_GUARD_ASSET_KINDS,
+} from "./guardConfigAssetsPort.interface.ts";
+
+export type {
+  BaselineAssetOwnershipClass,
+  BaselineGuardAssetDescriptor,
+  BaselineGuardAssetInventory,
+  BaselineGuardAssetKind,
+  CreateGuardConfigAssetsPortFn,
+  GuardConfigAssetsPort,
+  GuardConfigAssetsPortDeps,
+  GuardConfigAssetsPortGetBaselineInventoryFn,
+  GuardConfigAssetsPortValidateBaselineAssetsFn,
+  ValidateBaselineAssetsReturn,
+  ValidatedBaselineGuardAssets,
+} from "./guardConfigAssetsPort.interface.ts";
+
+export {
+  isBaselineAssetOwnershipClass,
+  isBaselineGuardAssetDescriptor,
+  isBaselineGuardAssetInventory,
+  isBaselineGuardAssetKind,
+  isCreateGuardConfigAssetsPortFn,
+  isGuardConfigAssetsPort,
+  isGuardConfigAssetsPortDeps,
+  isGuardConfigAssetsPortGetBaselineInventoryFn,
+  isGuardConfigAssetsPortValidateBaselineAssetsFn,
+  isValidateBaselineAssetsReturn,
+  isValidatedBaselineGuardAssets,
+} from "./guardConfigAssetsPort.guard.ts";
+
+const ALLOWLIST_BASELINE_PATH = ".agent/terminal-guard/allowlist.json" as const;
+const SCOPE_POLICY_BASELINE_PATH = ".agent/scope-guard/policy.json" as const;
+const ORCHESTRATE_SETTINGS_BASELINE_PATH =
+  ".agent/orchestrate/settings.json" as const;
+
+const BASELINE_GUARD_ASSET_DESCRIPTORS: readonly BaselineGuardAssetDescriptor[] =
+  Object.freeze([
+    Object.freeze({
+      path: ALLOWLIST_BASELINE_PATH,
+      ownershipClass: "class-a" as const,
+      requiredSchemaVersion: SUPPORTED_HARNESS_SCHEMA_VERSION,
+      requiresEmptyToolchains: true,
+    }),
+    Object.freeze({
+      path: SCOPE_POLICY_BASELINE_PATH,
+      ownershipClass: "class-a" as const,
+      requiredSchemaVersion: SUPPORTED_HARNESS_SCHEMA_VERSION,
+      requiresEmptyToolchains: false,
+    }),
+    Object.freeze({
+      path: ORCHESTRATE_SETTINGS_BASELINE_PATH,
+      ownershipClass: "class-b-seed-once" as const,
+      requiredSchemaVersion: SUPPORTED_HARNESS_SCHEMA_VERSION,
+      requiresEmptyToolchains: false,
+    }),
+  ]);
+
+const BASELINE_GUARD_ASSET_INVENTORY: BaselineGuardAssetInventory =
+  Object.freeze({
+    requiredSchemaVersion: SUPPORTED_HARNESS_SCHEMA_VERSION,
+    assets: BASELINE_GUARD_ASSET_DESCRIPTORS,
+    emptyClassAAllowlistToolchains: true as const,
+    excludedVendorIdeJsonPatterns: Object.freeze([
+      ...EXCLUDED_VENDOR_IDE_JSON_PATTERNS,
+    ]),
+  });
+
+function mapFilesystemFailureToOverlayError(
+  assetPath: BaselineGuardAssetKind,
+  failure: FilesystemFailure,
+): OverlayMergeError {
+  switch (failure.disposition) {
+    case "not-found":
+      return {
+        disposition: "preEffectFailure",
+        detail: "missing-required-baseline",
+        path: assetPath,
+        message: `Required baseline asset is missing (${assetPath}): ${failure.message}`,
+        source: failure.source,
+      };
+    case "path-escape":
+    case "invalid-path":
+      return {
+        disposition: "valueRefusal",
+        detail: "invalid-or-escaping-config-path",
+        path: assetPath,
+        message: `Baseline asset path is invalid or escapes targetRoot (${assetPath}): ${failure.message}`,
+        source: failure.source,
+      };
+    case "permission-denied":
+    case "io-error":
+      return {
+        disposition: "preEffectFailure",
+        detail: "unreadable-config-input",
+        path: assetPath,
+        message: `Required baseline asset could not be read (${assetPath}): ${failure.message}`,
+        source: failure.source,
+      };
+  }
+  const exhaustive: never = failure.disposition;
+  return exhaustive;
+}
+
+function mapSchemaGuardErrorToOverlayError(
+  assetPath: BaselineGuardAssetKind,
+  schemaError: HarnessSchemaGuardError,
+): OverlayMergeError {
+  switch (schemaError.detail) {
+    case "missing-schema-version":
+      return {
+        disposition: "valueRefusal",
+        detail: "missing-schema-version",
+        path: assetPath,
+        message: `Baseline asset ${assetPath} is missing required integer schema_version: 1: ${schemaError.message}`,
+        schemaGuardError: schemaError,
+      };
+    case "non-integer-schema-version":
+      return {
+        disposition: "valueRefusal",
+        detail: "non-integer-schema-version",
+        path: assetPath,
+        message: `Baseline asset ${assetPath} has a non-integer schema_version: ${schemaError.message}`,
+        schemaGuardError: schemaError,
+      };
+    case "unsupported-schema-version":
+      return {
+        disposition: "valueRefusal",
+        detail: "unsupported-schema-version",
+        path: assetPath,
+        message: `Baseline asset ${assetPath} has an unsupported schema_version: ${schemaError.message}`,
+        schemaGuardError: schemaError,
+      };
+    case "malformed-or-non-declarative-json":
+      return {
+        disposition: "valueRefusal",
+        detail: "malformed-or-non-declarative-json",
+        path: assetPath,
+        message: `Baseline asset ${assetPath} contains malformed or non-declarative JSON: ${schemaError.message}`,
+        schemaGuardError: schemaError,
+      };
+    case "schema-shape-violation":
+      return {
+        disposition: "valueRefusal",
+        detail: "schema-shape-violation",
+        path: assetPath,
+        message: `Baseline asset ${assetPath} violates its expected schema shape: ${schemaError.message}`,
+        schemaGuardError: schemaError,
+      };
+    case "invalid-path":
+    case "forbidden-class-d-or-site-path":
+      return {
+        disposition: "valueRefusal",
+        detail: "invalid-or-escaping-config-path",
+        path: assetPath,
+        message: `Baseline asset ${assetPath} failed path validation: ${schemaError.message}`,
+        schemaGuardError: schemaError,
+      };
+  }
+  const exhaustive: never = schemaError.detail;
+  return exhaustive;
+}
+
+async function readAndParseBaselineAsset(
+  deps: GuardConfigAssetsPortDeps,
+  assetPath: BaselineGuardAssetKind,
+): Promise<
+  | AllowlistGuardConfig
+  | ScopePolicyGuardConfig
+  | OrchestrateSettingsGuardConfig
+  | OverlayMergeError
+> {
+  const readOutcome = await deps.filesystemPort.readText({
+    relativePath: assetPath,
+  });
+  if (!readOutcome.ok) {
+    return mapFilesystemFailureToOverlayError(assetPath, readOutcome);
+  }
+  const parsed = deps.harnessSchemaGuardPort.parseGuardConfig(
+    { kind: assetPath },
+    { rawJson: readOutcome.content },
+  );
+  if ("disposition" in parsed) {
+    return mapSchemaGuardErrorToOverlayError(assetPath, parsed);
+  }
+  if (parsed.kind !== assetPath) {
+    return {
+      disposition: "valueRefusal",
+      detail: "schema-shape-violation",
+      path: assetPath,
+      message: `Schema guard returned mismatched config kind ${parsed.kind} for baseline asset ${assetPath}.`,
+    };
+  }
+  return parsed;
+}
+
+async function validateBaselineAssetsImpl(
+  deps: GuardConfigAssetsPortDeps,
+): Promise<ValidateBaselineAssetsReturn> {
+  const allowlistResult = await readAndParseBaselineAsset(
+    deps,
+    ALLOWLIST_BASELINE_PATH,
+  );
+  if ("disposition" in allowlistResult) {
+    return allowlistResult;
+  }
+  if (allowlistResult.kind !== ALLOWLIST_BASELINE_PATH) {
+    return {
+      disposition: "valueRefusal",
+      detail: "schema-shape-violation",
+      path: ALLOWLIST_BASELINE_PATH,
+      message: `Expected Class A allowlist config for ${ALLOWLIST_BASELINE_PATH}.`,
+    };
+  }
+  const toolchains = allowlistResult.fields["toolchains"];
+  if (
+    !isDeclarativeJsonObject(toolchains) ||
+    Object.keys(toolchains).length > 0
+  ) {
+    return {
+      disposition: "valueRefusal",
+      detail: "schema-shape-violation",
+      path: ALLOWLIST_BASELINE_PATH,
+      message: `Class A baseline ${ALLOWLIST_BASELINE_PATH} must carry empty repo-specific "toolchains".`,
+    };
+  }
+
+  const scopePolicyResult = await readAndParseBaselineAsset(
+    deps,
+    SCOPE_POLICY_BASELINE_PATH,
+  );
+  if ("disposition" in scopePolicyResult) {
+    return scopePolicyResult;
+  }
+  if (scopePolicyResult.kind !== SCOPE_POLICY_BASELINE_PATH) {
+    return {
+      disposition: "valueRefusal",
+      detail: "schema-shape-violation",
+      path: SCOPE_POLICY_BASELINE_PATH,
+      message: `Expected Class A scope-guard policy config for ${SCOPE_POLICY_BASELINE_PATH}.`,
+    };
+  }
+
+  const settingsResult = await readAndParseBaselineAsset(
+    deps,
+    ORCHESTRATE_SETTINGS_BASELINE_PATH,
+  );
+  if ("disposition" in settingsResult) {
+    return settingsResult;
+  }
+  if (settingsResult.kind !== ORCHESTRATE_SETTINGS_BASELINE_PATH) {
+    return {
+      disposition: "valueRefusal",
+      detail: "schema-shape-violation",
+      path: ORCHESTRATE_SETTINGS_BASELINE_PATH,
+      message: `Expected Class B orchestrator settings config for ${ORCHESTRATE_SETTINGS_BASELINE_PATH}.`,
+    };
+  }
+
+  return Object.freeze({
+    inventory: BASELINE_GUARD_ASSET_INVENTORY,
+    emptyClassAAllowlistToolchainsAttested: true as const,
+    allowlist: allowlistResult,
+    scopePolicy: scopePolicyResult,
+    orchestrateSettings: settingsResult,
+  });
+}
+
+/**
+ * Binds injected `FilesystemPort` and `HarnessSchemaGuardPort` collaborators
+ * into an immutable {@link GuardConfigAssetsPort} handle without performing
+ * filesystem I/O, OS calls, or wired loader invocations (`REQ-M2-GOE-04`).
+ */
+export const createGuardConfigAssetsPort: CreateGuardConfigAssetsPortFn = (
+  deps: GuardConfigAssetsPortDeps,
+): GuardConfigAssetsPort =>
+  Object.freeze({
+    getBaselineInventory: () => BASELINE_GUARD_ASSET_INVENTORY,
+    validateBaselineAssets: () => validateBaselineAssetsImpl(deps),
+  });
