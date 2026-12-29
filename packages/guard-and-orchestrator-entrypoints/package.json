@@ -19,6 +19,9 @@
   },
   "exports": {
     "./terminal-and-scope-guard-entrypoints": "./src/terminalAndScopeGuardEntrypoints/terminalAndScopeGuardEntrypoints.ts",
+    "./terminal-and-scope-guard-entrypoints/interface": "./src/terminalAndScopeGuardEntrypoints/terminalAndScopeGuardEntrypoints.interface.ts",
+    "./terminal-and-scope-guard-entrypoints/guard": "./src/terminalAndScopeGuardEntrypoints/terminalAndScopeGuardEntrypoints.guard.ts",
+    "./terminal-and-scope-guard-entrypoints/test-support": "./src/terminalAndScopeGuardEntrypoints/terminalAndScopeGuardEntrypoints.mock.ts",
     "./orchestrator-loader-entrypoint": "./src/orchestratorLoaderEntrypoint/orchestratorLoaderEntrypoint.ts"
   }
 }

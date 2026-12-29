@@ -195,4 +195,404 @@
  * and `GuardOverlayConfigPort` fail-closed loading in one place without
  * coupling guard loaders to CLI exit codes, and isolates test telemetry
  * capture to `devDependencies`-only `@paynless/telemetry-capture`.
+ *
+ * @example
+ * ```ts
+ * // Covers: REQ-M2-GOE-01, REQ-M2-GOE-02, REQ-M2-GOE-05
+ * import {
+ *   loadScopeGuardConfig,
+ *   loadTerminalGuardConfig,
+ * } from "./terminalAndScopeGuardEntrypoints.ts";
+ *
+ * export function loadGuardConfigs(targetRoot: string) {
+ *   return Promise.all([
+ *     loadTerminalGuardConfig({
+ *       entrypoint: ".agent/terminal-guard/engine.mts",
+ *       targetRoot,
+ *     }),
+ *     loadScopeGuardConfig({
+ *       entrypoint: ".agent/scope-guard/engine.mts",
+ *       targetRoot,
+ *     }),
+ *   ]);
+ * }
+ * ```
  */
+
+import type { FilesystemPort } from "@paynless/filesystem-boundary-port/filesystem-port/interface";
+import { harnessSchemaGuardPort as defaultHarnessSchemaGuardPort } from "@paynless/harness-json-schema-guards/harness-schema-guard-port";
+import { createNodeFilesystemAdapter as defaultCreateNodeFilesystemAdapter } from "@paynless/node-filesystem-adapter/node-filesystem-adapter";
+import { isNodeFilesystemTelemetryObserver } from "@paynless/node-filesystem-adapter/node-filesystem-adapter/guard";
+import type {
+  NodeFilesystemTelemetryObserver,
+  NodeFsTelemetryFields,
+  NodeFsTelemetrySpanHandle,
+} from "@paynless/node-filesystem-adapter/node-filesystem-adapter/interface";
+import type { NodeFsSettingsConfigurationErrorKind } from "@paynless/node-filesystem-adapter/node-fs-settings/interface";
+import { createGuardOverlayConfigPort as defaultCreateGuardOverlayConfigPort } from "@paynless/overlay-merge-core/guard-overlay-config-port";
+import { isOverlayMergeError } from "@paynless/overlay-merge-core/overlay-merge-types/guard";
+import type {
+  OverlayMergeError,
+  OverlayMergeRefusalDetail,
+} from "@paynless/overlay-merge-core/overlay-merge-types/interface";
+import {
+  isGuardEntrypointDeps,
+  isLoadScopeGuardConfigParams,
+  isLoadTerminalGuardConfigParams,
+} from "./terminalAndScopeGuardEntrypoints.guard.ts";
+import type {
+  GuardEntrypointDeps,
+  LoadScopeGuardConfigFn,
+  LoadScopeGuardConfigReturn,
+  LoadTerminalGuardConfigFn,
+  LoadTerminalGuardConfigReturn,
+  ScopeGuardEntrypointId,
+  TerminalGuardEntrypointId,
+} from "./terminalAndScopeGuardEntrypoints.interface.ts";
+
+export {
+  SCOPE_GUARD_ENTRYPOINT_IDS,
+  TERMINAL_GUARD_ENTRYPOINT_IDS,
+} from "./terminalAndScopeGuardEntrypoints.interface.ts";
+
+export type {
+  GuardEntrypointDeps,
+  LoadScopeGuardConfigFn,
+  LoadScopeGuardConfigParams,
+  LoadScopeGuardConfigReturn,
+  LoadTerminalGuardConfigFn,
+  LoadTerminalGuardConfigParams,
+  LoadTerminalGuardConfigReturn,
+  ScopeGuardEntrypointId,
+  TerminalGuardEntrypointId,
+} from "./terminalAndScopeGuardEntrypoints.interface.ts";
+
+export {
+  isGuardEntrypointDeps,
+  isLoadScopeGuardConfigFn,
+  isLoadScopeGuardConfigParams,
+  isLoadScopeGuardConfigReturn,
+  isLoadTerminalGuardConfigFn,
+  isLoadTerminalGuardConfigParams,
+  isLoadTerminalGuardConfigReturn,
+  isScopeGuardEntrypointId,
+  isTerminalGuardEntrypointId,
+} from "./terminalAndScopeGuardEntrypoints.guard.ts";
+
+const TELEMETRY_TARGET = "terminal-and-scope-guard-entrypoints";
+const ALLOWLIST_BASELINE_PATH = ".agent/terminal-guard/allowlist.json";
+const SCOPE_POLICY_BASELINE_PATH = ".agent/scope-guard/policy.json";
+
+const NOOP_TELEMETRY_OBSERVER: NodeFilesystemTelemetryObserver = {
+  startSpan: () => ({ recorded: false }),
+  endSpan: () => undefined,
+  recordEvent: () => undefined,
+};
+
+function resolveTelemetryObserver(
+  deps: unknown,
+): NodeFilesystemTelemetryObserver {
+  if (typeof deps === "object" && deps !== null && !Array.isArray(deps)) {
+    const candidate: unknown = Reflect.get(deps, "telemetryObserver");
+    if (isNodeFilesystemTelemetryObserver(candidate)) {
+      return candidate;
+    }
+  }
+  return NOOP_TELEMETRY_OBSERVER;
+}
+
+function readRawStringField(
+  value: unknown,
+  key: string,
+  fallback: string,
+): string {
+  if (typeof value === "object" && value !== null && !Array.isArray(value)) {
+    const field: unknown = Reflect.get(value, key);
+    if (typeof field === "string" && field.length > 0) {
+      return field;
+    }
+  }
+  return fallback;
+}
+
+function mapSettingsErrorDetail(
+  kind: NodeFsSettingsConfigurationErrorKind,
+): OverlayMergeRefusalDetail {
+  switch (kind) {
+    case "invalidTargetRoot":
+      return "invalid-or-escaping-config-path";
+    case "invalidSettingsDocument":
+    case "invalidMaxFileBytes":
+      return "unreadable-config-input";
+  }
+  const exhaustive: never = kind;
+  return exhaustive;
+}
+
+function describeTerminalGuardHook(
+  entrypoint: TerminalGuardEntrypointId,
+): string {
+  switch (entrypoint) {
+    case ".agent/terminal-guard/engine.mts":
+      return "agent-terminal-guard-engine";
+    case ".claude/terminal-guard/guard.mts":
+      return "claude-terminal-guard";
+    case ".cursor/terminal-guard/guard.mts":
+      return "cursor-terminal-guard";
+  }
+  const exhaustive: never = entrypoint;
+  return exhaustive;
+}
+
+function describeScopeGuardHook(entrypoint: ScopeGuardEntrypointId): string {
+  switch (entrypoint) {
+    case ".agent/scope-guard/engine.mts":
+      return "agent-scope-guard-engine";
+  }
+  const exhaustive: never = entrypoint;
+  return exhaustive;
+}
+
+function recordOutcomeEvent(
+  observer: NodeFilesystemTelemetryObserver,
+  span: NodeFsTelemetrySpanHandle,
+  name: string,
+  level: "info" | "error",
+  fields: NodeFsTelemetryFields,
+): void {
+  observer.recordEvent({
+    name,
+    level,
+    target: TELEMETRY_TARGET,
+    fields,
+    ...(span.recorded ? { parentSpanId: span.spanId } : {}),
+  });
+}
+
+function recordRefusal(
+  observer: NodeFilesystemTelemetryObserver,
+  span: NodeFsTelemetrySpanHandle,
+  eventName: string,
+  baseFields: NodeFsTelemetryFields,
+  error: OverlayMergeError,
+): OverlayMergeError {
+  recordOutcomeEvent(observer, span, eventName, "error", {
+    ...baseFields,
+    outcome: "refused",
+    disposition: error.disposition,
+    detail: error.detail,
+    path: error.path,
+  });
+  return error;
+}
+
+function resolveFilesystemPort(
+  params: { readonly targetRoot: string; readonly maxFileBytes?: number },
+  deps: GuardEntrypointDeps | undefined,
+  observer: NodeFilesystemTelemetryObserver,
+  baselinePath: string,
+):
+  | { readonly ok: true; readonly port: FilesystemPort }
+  | { readonly ok: false; readonly error: OverlayMergeError } {
+  if (deps?.filesystemPort !== undefined) {
+    return { ok: true, port: deps.filesystemPort };
+  }
+  const createAdapter =
+    deps?.createNodeFilesystemAdapter ?? defaultCreateNodeFilesystemAdapter;
+  const rawSettings = {
+    targetRoot: params.targetRoot,
+    ...(params.maxFileBytes !== undefined
+      ? { maxFileBytes: params.maxFileBytes }
+      : {}),
+  };
+  const adapterResult = createAdapter(rawSettings, {
+    telemetryObserver: observer,
+  });
+  if (!adapterResult.ok) {
+    return {
+      ok: false,
+      error: {
+        disposition: "preEffectFailure",
+        detail: mapSettingsErrorDetail(adapterResult.error.kind),
+        path: baselinePath,
+        message: `NodeFilesystemAdapterPort settings refusal: ${adapterResult.error.message}`,
+        source: new Error(adapterResult.error.message, {
+          cause: adapterResult.error,
+        }),
+      },
+    };
+  }
+  return { ok: true, port: adapterResult.value };
+}
+
+async function runGuardLoader<TProduct>(options: {
+  readonly params: unknown;
+  readonly deps: GuardEntrypointDeps | undefined;
+  readonly spanName: string;
+  readonly baselinePath: string;
+  readonly validEntrypoint: string | null;
+  readonly validTargetRoot: string | null;
+  readonly validMaxFileBytes: number | undefined;
+  readonly hook: string;
+  readonly invalidParamsMessage: string;
+  readonly execute: (
+    port: FilesystemPort,
+  ) => Promise<TProduct | OverlayMergeError>;
+  readonly successFields: (product: TProduct) => NodeFsTelemetryFields;
+}): Promise<TProduct | OverlayMergeError> {
+  const observer = resolveTelemetryObserver(options.deps);
+  const depsValid =
+    options.deps === undefined || isGuardEntrypointDeps(options.deps);
+  const paramsValid =
+    options.validEntrypoint !== null && options.validTargetRoot !== null;
+  const port =
+    depsValid && options.deps?.filesystemPort !== undefined
+      ? "FilesystemPort"
+      : "NodeFilesystemAdapterPort";
+  const baseFields: NodeFsTelemetryFields = {
+    entrypoint:
+      options.validEntrypoint ??
+      readRawStringField(options.params, "entrypoint", "unknown"),
+    hook: options.hook,
+    targetRoot:
+      options.validTargetRoot ??
+      readRawStringField(options.params, "targetRoot", "unknown"),
+    port,
+  };
+  const refusedEvent = `${options.spanName}.refused`;
+  const span = observer.startSpan({
+    name: options.spanName,
+    level: "info",
+    target: TELEMETRY_TARGET,
+    fields: baseFields,
+  });
+
+  try {
+    if (!paramsValid || !depsValid) {
+      return recordRefusal(observer, span, refusedEvent, baseFields, {
+        disposition: "valueRefusal",
+        detail: "invalid-or-escaping-config-path",
+        path: options.baselinePath,
+        message: !paramsValid
+          ? options.invalidParamsMessage
+          : "Invalid guard entrypoint dependencies.",
+      });
+    }
+    const fsParams =
+      options.validMaxFileBytes !== undefined
+        ? {
+            targetRoot: options.validTargetRoot,
+            maxFileBytes: options.validMaxFileBytes,
+          }
+        : { targetRoot: options.validTargetRoot };
+    const fsResult = resolveFilesystemPort(
+      fsParams,
+      options.deps,
+      observer,
+      options.baselinePath,
+    );
+    if (!fsResult.ok) {
+      return recordRefusal(
+        observer,
+        span,
+        refusedEvent,
+        baseFields,
+        fsResult.error,
+      );
+    }
+    const outcome = await options.execute(fsResult.port);
+    if (isOverlayMergeError(outcome)) {
+      return recordRefusal(observer, span, refusedEvent, baseFields, outcome);
+    }
+    recordOutcomeEvent(observer, span, `${options.spanName}.loaded`, "info", {
+      ...baseFields,
+      ...options.successFields(outcome),
+    });
+    return outcome;
+  } finally {
+    observer.endSpan(span);
+  }
+}
+
+/**
+ * Loads and merges terminal-guard allowlist configuration in memory for
+ * `.agent/terminal-guard/engine.mts`, `.claude/terminal-guard/guard.mts`, or
+ * `.cursor/terminal-guard/guard.mts`, narrowing untrusted invocation
+ * parameters on entry, binding `NodeFilesystemAdapterPort` (or injected
+ * `FilesystemPort`), `HarnessSchemaGuardPort`, and `GuardOverlayConfigPort`,
+ * and recording a timestamped telemetry span and outcome event (`REQ-M2-GOE-01`,
+ * `REQ-M2-GOE-02`, `REQ-M2-GOE-05`).
+ */
+export const loadTerminalGuardConfig: LoadTerminalGuardConfigFn = async (
+  params: unknown,
+  deps?: GuardEntrypointDeps,
+): Promise<LoadTerminalGuardConfigReturn> => {
+  const valid = isLoadTerminalGuardConfigParams(params);
+  const createOverlayPort =
+    deps?.createGuardOverlayConfigPort ?? defaultCreateGuardOverlayConfigPort;
+  const harnessSchemaGuardPort =
+    deps?.harnessSchemaGuardPort ?? defaultHarnessSchemaGuardPort;
+  return runGuardLoader({
+    params,
+    deps,
+    spanName: "terminalAndScopeGuardEntrypoints.loadTerminalGuardConfig",
+    baselinePath: ALLOWLIST_BASELINE_PATH,
+    validEntrypoint: valid ? params.entrypoint : null,
+    validTargetRoot: valid ? params.targetRoot : null,
+    validMaxFileBytes: valid ? params.maxFileBytes : undefined,
+    hook: valid
+      ? describeTerminalGuardHook(params.entrypoint)
+      : "unknown-terminal-guard",
+    invalidParamsMessage:
+      "Invalid terminal-guard entrypoint identifier or invocation parameters.",
+    execute: (filesystemPort) =>
+      createOverlayPort({
+        filesystemPort,
+        harnessSchemaGuardPort,
+      }).loadMergedTerminalAllowlist(),
+    successFields: (product) => ({
+      outcome: "loaded",
+      appliedOverlays: product.appliedOverlays.join(","),
+      appliedOverlayCount: product.appliedOverlays.length,
+    }),
+  });
+};
+
+/**
+ * Loads and validates `.agent/scope-guard/policy.json` in memory for
+ * `.agent/scope-guard/engine.mts`, narrowing untrusted invocation parameters
+ * on entry, binding `NodeFilesystemAdapterPort` (or injected `FilesystemPort`),
+ * `HarnessSchemaGuardPort`, and `GuardOverlayConfigPort`, and recording a
+ * timestamped telemetry span and outcome event (`REQ-M2-GOE-01`,
+ * `REQ-M2-GOE-02`, `REQ-M2-GOE-05`).
+ */
+export const loadScopeGuardConfig: LoadScopeGuardConfigFn = async (
+  params: unknown,
+  deps?: GuardEntrypointDeps,
+): Promise<LoadScopeGuardConfigReturn> => {
+  const valid = isLoadScopeGuardConfigParams(params);
+  const createOverlayPort =
+    deps?.createGuardOverlayConfigPort ?? defaultCreateGuardOverlayConfigPort;
+  const harnessSchemaGuardPort =
+    deps?.harnessSchemaGuardPort ?? defaultHarnessSchemaGuardPort;
+  return runGuardLoader({
+    params,
+    deps,
+    spanName: "terminalAndScopeGuardEntrypoints.loadScopeGuardConfig",
+    baselinePath: SCOPE_POLICY_BASELINE_PATH,
+    validEntrypoint: valid ? params.entrypoint : null,
+    validTargetRoot: valid ? params.targetRoot : null,
+    validMaxFileBytes: valid ? params.maxFileBytes : undefined,
+    hook: valid
+      ? describeScopeGuardHook(params.entrypoint)
+      : "unknown-scope-guard",
+    invalidParamsMessage:
+      "Invalid scope-guard entrypoint identifier or invocation parameters.",
+    execute: (filesystemPort) =>
+      createOverlayPort({
+        filesystemPort,
+        harnessSchemaGuardPort,
+      }).loadScopePolicy(),
+    successFields: () => ({ outcome: "loaded" }),
+  });
+};
