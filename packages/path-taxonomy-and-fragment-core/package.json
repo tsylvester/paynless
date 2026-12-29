@@ -8,5 +8,9 @@
   "engines": {
     "node": ">=22.18.0"
   },
-  "exports": {}
+  "exports": {
+    "./path-class-types": "./src/pathClassTypes/pathClassTypes.ts",
+    "./classify-repo-path": "./src/classifyRepoPath/classifyRepoPath.ts",
+    "./digest-and-fragment-port": "./src/digestAndFragmentPort/digestAndFragmentPort.ts"
+  }
 }
