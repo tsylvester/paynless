@@ -19,5 +19,10 @@
   "devDependencies": {
     "@paynless/telemetry-capture": "0.1.0"
   },
-  "exports": {}
+  "exports": {
+    "./spec-linter-command-port": "./src/specLinterCommandPort/specLinterCommandPort.ts",
+    "./spec-linter-command-port/interface": "./src/specLinterCommandPort/specLinterCommandPort.interface.ts",
+    "./spec-linter-command-port/guard": "./src/specLinterCommandPort/specLinterCommandPort.guard.ts",
+    "./spec-linter-command-port/test-support": "./src/specLinterCommandPort/specLinterCommandPort.mock.ts"
+  }
 }
