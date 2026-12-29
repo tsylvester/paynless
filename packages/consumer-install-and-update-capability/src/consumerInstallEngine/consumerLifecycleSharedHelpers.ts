@@ -239,6 +239,17 @@ async function readManifestPayloadFile(
   payloadSubdir: "payload/class-a" | "payload/class-b",
   normalizedPath: string,
 ) {
+  if (payloadSubdir === "payload/class-b" && normalizedPath === ".gitignore") {
+    const template = await payloadFs.readText({
+      relativePath: joinRelative(
+        baseDir,
+        `${payloadSubdir}/gitignore.template`,
+      ),
+    });
+    if (template.ok || template.disposition !== "not-found") {
+      return template;
+    }
+  }
   const staged = await payloadFs.readText({
     relativePath: joinRelative(baseDir, `${payloadSubdir}/${normalizedPath}`),
   });

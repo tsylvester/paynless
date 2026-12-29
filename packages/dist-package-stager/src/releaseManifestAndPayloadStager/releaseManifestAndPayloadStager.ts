@@ -305,7 +305,10 @@ export const stageReleaseManifestAndPayload: StageReleaseManifestAndPayloadFn =
         {},
         { content: readRes.content },
       );
-      const stagedPath = `${RELEASE_PACKAGE_DIR_NAME}/payload/class-b/${relPath}`;
+      // npm pack/publish unconditionally strips or renames dotfiles named `.gitignore`.
+      const stagedRelPath =
+        relPath === ".gitignore" ? "gitignore.template" : relPath;
+      const stagedPath = `${RELEASE_PACKAGE_DIR_NAME}/payload/class-b/${stagedRelPath}`;
       pendingWrites.push({
         relativePath: stagedPath,
         content: digest.normalizedContent,

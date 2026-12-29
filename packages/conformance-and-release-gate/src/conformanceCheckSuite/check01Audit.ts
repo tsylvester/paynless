@@ -40,7 +40,8 @@ function stripStagingPrefixes(normPath: string): string {
     return stripped.slice("payload/class-a/".length);
   }
   if (stripped.startsWith("payload/class-b/")) {
-    return stripped.slice("payload/class-b/".length);
+    const classBRel = stripped.slice("payload/class-b/".length);
+    return classBRel === "gitignore.template" ? ".gitignore" : classBRel;
   }
   return stripped;
 }
