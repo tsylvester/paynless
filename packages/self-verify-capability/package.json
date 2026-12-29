@@ -17,6 +17,9 @@
   },
   "exports": {
     "./self-verify-types": "./src/selfVerifyTypes/selfVerifyTypes.ts",
+    "./self-verify-types/interface": "./src/selfVerifyTypes/selfVerifyTypes.interface.ts",
+    "./self-verify-types/guard": "./src/selfVerifyTypes/selfVerifyTypes.guard.ts",
+    "./self-verify-types/test-support": "./src/selfVerifyTypes/selfVerifyTypes.mock.ts",
     "./self-verify-capability-port": "./src/selfVerifyCapabilityPort/selfVerifyCapabilityPort.ts"
   }
 }
