@@ -21,7 +21,16 @@
     "@paynless/tarball-archive-boundary-port": "0.1.0"
   },
   "devDependencies": {
+    "@paynless/overlay-merge-core": "0.1.0",
+    "@paynless/standards-corpus": "0.1.0",
     "@paynless/telemetry-capture": "0.1.0"
   },
-  "exports": {}
+  "exports": {
+    "./conformance-gate-types": "./src/conformanceGateTypes/conformanceGateTypes.ts",
+    "./conformance-gate-types/test-support": "./src/conformanceGateTypes/conformanceGateTypes.mock.ts",
+    "./conformance-check-suite": "./src/conformanceCheckSuite/conformanceCheckSuite.ts",
+    "./conformance-check-suite/test-support": "./src/conformanceCheckSuite/conformanceCheckSuite.mock.ts",
+    "./release-publication-driver": "./src/releasePublicationDriver/releasePublicationDriver.ts",
+    "./release-publication-driver/test-support": "./src/releasePublicationDriver/releasePublicationDriver.mock.ts"
+  }
 }
