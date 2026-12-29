@@ -51,4 +51,119 @@
  * - `BRANCH-PORT-VALIDATE-SUCCESS`: Condition: untrusted `payload` passes validation input guard and LF-normalized `content` contains one valid `# >>> paynless managed` opening marker followed by one valid `# <<< paynless managed` closing marker with no malformed or duplicate markers.
  *   Decision: delegates to `validateGitignoreBlock` to confirm well-formed delimiters and extract the LF-normalized inner managed block and marker line bounds. Dependency: `validateGitignoreBlock` in {@link gitignoreBlockSplice}.
  *   Outcome: returns `{ ok: true, value }` carrying the extracted LF-normalized inner managed block and marker line bounds.
+ *
+ * @example
+ * ```ts
+ * // Covers: REQ-M1-DIG-01, REQ-M1-DIG-02
+ * import { digestAndFragmentPort } from "./digestAndFragmentPort.ts";
+ *
+ * const digest = digestAndFragmentPort.computeLfSha256({}, { content: "hello\r\n" });
+ * const spliced = digestAndFragmentPort.spliceGitignoreBlock(
+ *   {},
+ *   { existingContent: "node_modules/\n", managedBlock: ".agent/worktrees/" },
+ * );
+ * const validated = spliced.ok
+ *   ? digestAndFragmentPort.validateGitignoreBlock({}, { content: spliced.value.content })
+ *   : spliced;
+ * void digest;
+ * void validated;
+ * ```
  */
+
+import {
+  spliceGitignoreBlock,
+  validateGitignoreBlock,
+} from "../gitignoreBlockSplice/gitignoreBlockSplice.ts";
+import { lfSha256Digest } from "../lfSha256Digest/lfSha256Digest.ts";
+import type {
+  ComputeLfSha256Fn,
+  ComputeLfSha256Params,
+  ComputeLfSha256Payload,
+  DigestAndFragmentPort,
+  GitignoreBlockSpliceDisposition,
+  GitignoreBlockSpliceError,
+  GitignoreBlockSpliceRefusalReason,
+  LfSha256DigestReturn,
+  SpliceGitignoreBlockAction,
+  SpliceGitignoreBlockErrorReturn,
+  SpliceGitignoreBlockParams,
+  SpliceGitignoreBlockPayload,
+  SpliceGitignoreBlockPortFn,
+  SpliceGitignoreBlockReturn,
+  SpliceGitignoreBlockSuccessReturn,
+  SpliceGitignoreBlockValue,
+  ValidateGitignoreBlockErrorReturn,
+  ValidateGitignoreBlockParams,
+  ValidateGitignoreBlockPayload,
+  ValidateGitignoreBlockPortFn,
+  ValidateGitignoreBlockReturn,
+  ValidateGitignoreBlockSuccessReturn,
+  ValidateGitignoreBlockValue,
+} from "./digestAndFragmentPort.interface.ts";
+
+export {
+  isComputeLfSha256Fn,
+  isComputeLfSha256Params,
+  isComputeLfSha256Payload,
+  isDigestAndFragmentPort,
+  isSpliceGitignoreBlockPortFn,
+  isValidateGitignoreBlockPortFn,
+} from "./digestAndFragmentPort.guard.ts";
+
+export {
+  GITIGNORE_BLOCK_SPLICE_DISPOSITIONS,
+  GITIGNORE_BLOCK_SPLICE_REFUSAL_REASONS,
+  SPLICE_GITIGNORE_BLOCK_ACTIONS,
+} from "./digestAndFragmentPort.interface.ts";
+
+export type {
+  ComputeLfSha256Fn,
+  ComputeLfSha256Params,
+  ComputeLfSha256Payload,
+  DigestAndFragmentPort,
+  GitignoreBlockSpliceDisposition,
+  GitignoreBlockSpliceError,
+  GitignoreBlockSpliceRefusalReason,
+  LfSha256DigestReturn,
+  SpliceGitignoreBlockAction,
+  SpliceGitignoreBlockErrorReturn,
+  SpliceGitignoreBlockParams,
+  SpliceGitignoreBlockPayload,
+  SpliceGitignoreBlockPortFn,
+  SpliceGitignoreBlockReturn,
+  SpliceGitignoreBlockSuccessReturn,
+  SpliceGitignoreBlockValue,
+  ValidateGitignoreBlockErrorReturn,
+  ValidateGitignoreBlockParams,
+  ValidateGitignoreBlockPayload,
+  ValidateGitignoreBlockPortFn,
+  ValidateGitignoreBlockReturn,
+  ValidateGitignoreBlockSuccessReturn,
+  ValidateGitignoreBlockValue,
+};
+
+/**
+ * Stateless pure deterministic `DigestAndFragmentPort` binding delegating to
+ * `lfSha256Digest` and `gitignoreBlockSplice` with zero OS calls and zero
+ * runtime third-party dependencies.
+ */
+export const digestAndFragmentPort: DigestAndFragmentPort = Object.freeze({
+  computeLfSha256(
+    params: ComputeLfSha256Params,
+    payload: ComputeLfSha256Payload,
+  ): LfSha256DigestReturn {
+    return lfSha256Digest({}, params, payload);
+  },
+  spliceGitignoreBlock(
+    params: SpliceGitignoreBlockParams,
+    payload: unknown,
+  ): SpliceGitignoreBlockReturn {
+    return spliceGitignoreBlock({}, params, payload);
+  },
+  validateGitignoreBlock(
+    params: ValidateGitignoreBlockParams,
+    payload: unknown,
+  ): ValidateGitignoreBlockReturn {
+    return validateGitignoreBlock({}, params, payload);
+  },
+});

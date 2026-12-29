@@ -17,6 +17,9 @@
     "./classify-repo-path/interface": "./src/classifyRepoPath/classifyRepoPath.interface.ts",
     "./classify-repo-path/guard": "./src/classifyRepoPath/classifyRepoPath.guard.ts",
     "./classify-repo-path/test-support": "./src/classifyRepoPath/classifyRepoPath.mock.ts",
-    "./digest-and-fragment-port": "./src/digestAndFragmentPort/digestAndFragmentPort.ts"
+    "./digest-and-fragment-port": "./src/digestAndFragmentPort/digestAndFragmentPort.ts",
+    "./digest-and-fragment-port/interface": "./src/digestAndFragmentPort/digestAndFragmentPort.interface.ts",
+    "./digest-and-fragment-port/guard": "./src/digestAndFragmentPort/digestAndFragmentPort.guard.ts",
+    "./digest-and-fragment-port/test-support": "./src/digestAndFragmentPort/digestAndFragmentPort.mock.ts"
   }
 }
