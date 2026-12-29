@@ -16,5 +16,14 @@
     "@paynless/path-taxonomy-and-fragment-core": "0.1.0",
     "@paynless/tarball-archive-boundary-port": "0.1.0"
   },
-  "exports": {}
+  "exports": {
+    "./consumer-lifecycle-types": "./src/consumerLifecycleTypes/consumerLifecycleTypes.ts",
+    "./consumer-lifecycle-types/interface": "./src/consumerLifecycleTypes/consumerLifecycleTypes.interface.ts",
+    "./consumer-lifecycle-types/guard": "./src/consumerLifecycleTypes/consumerLifecycleTypes.guard.ts",
+    "./consumer-lifecycle-types/test-support": "./src/consumerLifecycleTypes/consumerLifecycleTypes.mock.ts",
+    "./consumer-install-update-capability-port": "./src/consumerInstallUpdateCapabilityPort/consumerInstallUpdateCapabilityPort.ts",
+    "./consumer-install-update-capability-port/interface": "./src/consumerInstallUpdateCapabilityPort/consumerInstallUpdateCapabilityPort.interface.ts",
+    "./consumer-install-update-capability-port/guard": "./src/consumerInstallUpdateCapabilityPort/consumerInstallUpdateCapabilityPort.guard.ts",
+    "./consumer-install-update-capability-port/test-support": "./src/consumerInstallUpdateCapabilityPort/consumerInstallUpdateCapabilityPort.mock.ts"
+  }
 }
