@@ -1,10 +1,15 @@
 {
   "name": "@paynless/workspace",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "license": "MIT",
   "engines": {
     "node": ">=22.18.0"
+  },
+  "scripts": {
+    "stage-release": "node scripts/stage-release.mjs",
+    "stage-release:check": "node scripts/stage-release.mjs --conformance"
   },
   "workspaces": [
     "packages/conformance-and-release-gate",
