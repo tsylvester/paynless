@@ -308,3 +308,65 @@ test("runConsumerInstall enforces Class A/B/C rules and preserves existing custo
   assert(isConsumerLifecycleRefusalError(malformed));
   assert.strictEqual(malformed.disposition, "valueRefusal");
 }); // runConsumerInstall enforces Class A/B/C rules and preserves existing custom files
+
+/** Covers: REQ-M4-CIU-02, REQ-M5-DPS-01 | Contract: install resolves staged payload/class-a and payload/class-b layouts matching dist/package. */
+test("runConsumerInstall resolves staged payload/class-a and payload/class-b layout", async () => {
+  const manifestJson = JSON.stringify({
+    schema_version: 1,
+    version: "0.1.0",
+    class_a: {
+      "docs/agents/index.md": sha(AGENT_INDEX),
+    },
+    class_b: {
+      ".gitignore": sha(GITIGNORE_BLOCK),
+      ".claude/settings.json": sha(CLAUDE_SETTINGS),
+      ".vscode/settings.json": sha(VSCODE_SEED),
+    },
+    class_c_protected_globs: ["src/**", ".paynless.json"],
+    class_d_forbidden_globs: ["apps/paynless-site/**", "*site*"],
+  });
+  const deps = buildDeps({
+    payloadEntries: [
+      {
+        kind: "text-file",
+        relativePath: "dist/package/paynless-manifest.json",
+        content: manifestJson,
+      },
+      {
+        kind: "text-file",
+        relativePath: "dist/package/payload/class-a/docs/agents/index.md",
+        content: AGENT_INDEX,
+      },
+      {
+        kind: "text-file",
+        relativePath: "dist/package/payload/class-b/.gitignore",
+        content: GITIGNORE_BLOCK,
+      },
+      {
+        kind: "text-file",
+        relativePath: "dist/package/payload/class-b/.claude/settings.json",
+        content: CLAUDE_SETTINGS,
+      },
+      {
+        kind: "text-file",
+        relativePath: "dist/package/payload/class-b/.vscode/settings.json",
+        content: VSCODE_SEED,
+      },
+    ],
+  });
+
+  const outcome = await runConsumerInstall(
+    deps,
+    {},
+    { payloadSource: { kind: "directory", relativeDirPath: "dist/package" } },
+  );
+  assert(isConsumerInstallSuccessOutcome(outcome));
+  assert.strictEqual(outcome.exitCode, 0);
+  assert.deepStrictEqual(outcome.report.writtenClassAFiles, [
+    "docs/agents/index.md",
+  ]);
+  const indexRead = await deps.filesystemPort.readText({
+    relativePath: "docs/agents/index.md",
+  });
+  assert(indexRead.ok && indexRead.content === AGENT_INDEX);
+}); // runConsumerInstall resolves staged payload/class-a and payload/class-b layout

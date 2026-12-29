@@ -233,6 +233,23 @@ function isForbiddenSitePath(normalizedPath: string): boolean {
   );
 }
 
+async function readManifestPayloadFile(
+  payloadFs: FilesystemPort,
+  baseDir: string,
+  payloadSubdir: "payload/class-a" | "payload/class-b",
+  normalizedPath: string,
+) {
+  const staged = await payloadFs.readText({
+    relativePath: joinRelative(baseDir, `${payloadSubdir}/${normalizedPath}`),
+  });
+  if (staged.ok || staged.disposition !== "not-found") {
+    return staged;
+  }
+  return payloadFs.readText({
+    relativePath: joinRelative(baseDir, normalizedPath),
+  });
+}
+
 export async function loadAndValidatePayload(
   deps: SharedLifecycleDeps,
   operation: ConsumerLifecycleOperation,
@@ -308,9 +325,12 @@ export async function loadAndValidatePayload(
       );
       continue;
     }
-    const readOutcome = await payloadFs.readText({
-      relativePath: joinRelative(baseDir, classification.normalizedPath),
-    });
+    const readOutcome = await readManifestPayloadFile(
+      payloadFs,
+      baseDir,
+      "payload/class-a",
+      classification.normalizedPath,
+    );
     if (!readOutcome.ok) {
       if (readOutcome.disposition === "not-found") {
         offendingPaths.push(classification.normalizedPath);
@@ -358,9 +378,12 @@ export async function loadAndValidatePayload(
       );
       continue;
     }
-    const readOutcome = await payloadFs.readText({
-      relativePath: joinRelative(baseDir, classification.normalizedPath),
-    });
+    const readOutcome = await readManifestPayloadFile(
+      payloadFs,
+      baseDir,
+      "payload/class-b",
+      classification.normalizedPath,
+    );
     if (!readOutcome.ok) {
       if (readOutcome.disposition === "not-found") {
         offendingPaths.push(classification.normalizedPath);
