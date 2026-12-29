@@ -127,3 +127,322 @@
  *   Outcome: returns `{ armed: true, spans, events }` holding the recorded `TelemetrySpanRecord`
  *   and `TelemetryEventRecord` entries.
  */
+
+import { isTelemetryCaptureArmOptions } from "./telemetryCapture.guard.ts";
+import type {
+  ActiveTelemetrySpanHandle,
+  AdapterTelemetryObserver,
+  ArmTelemetryCaptureFn,
+  DisposeTelemetryCaptureFn,
+  EndTelemetrySpanFn,
+  InertTelemetrySpanHandle,
+  InMemoryTelemetryCaptureOptions,
+  RecordTelemetryEventFn,
+  SnapshotTelemetryCaptureFn,
+  StartTelemetrySpanFn,
+  TelemetryCaptureArmOptions,
+  TelemetryCaptureErrorCode,
+  TelemetryCaptureErrorParams,
+  TelemetryCaptureGuard,
+  TelemetryCaptureSnapshot,
+  TelemetryClock,
+  TelemetryEventInput,
+  TelemetryEventRecord,
+  TelemetryFields,
+  TelemetryFieldValue,
+  TelemetryLevel,
+  TelemetrySpanHandle,
+  TelemetrySpanRecord,
+  TelemetrySpanStartInput,
+} from "./telemetryCapture.interface.ts";
+
+export type {
+  ActiveTelemetrySpanHandle,
+  AdapterTelemetryObserver,
+  ArmTelemetryCaptureFn,
+  DisposeTelemetryCaptureFn,
+  EndTelemetrySpanFn,
+  InertTelemetrySpanHandle,
+  InMemoryTelemetryCaptureOptions,
+  RecordTelemetryEventFn,
+  SnapshotTelemetryCaptureFn,
+  StartTelemetrySpanFn,
+  TelemetryCaptureArmOptions,
+  TelemetryCaptureErrorCode,
+  TelemetryCaptureErrorParams,
+  TelemetryCaptureGuard,
+  TelemetryCaptureSnapshot,
+  TelemetryClock,
+  TelemetryEventInput,
+  TelemetryEventRecord,
+  TelemetryFields,
+  TelemetryFieldValue,
+  TelemetryLevel,
+  TelemetrySpanHandle,
+  TelemetrySpanRecord,
+  TelemetrySpanStartInput,
+};
+
+export {
+  isActiveTelemetrySpanHandle,
+  isAdapterTelemetryObserver,
+  isInertTelemetrySpanHandle,
+  isInMemoryTelemetryCaptureOptions,
+  isTelemetryCaptureArmOptions,
+  isTelemetryCaptureErrorCode,
+  isTelemetryCaptureErrorParams,
+  isTelemetryCaptureGuard,
+  isTelemetryCaptureSnapshot,
+  isTelemetryClock,
+  isTelemetryEventInput,
+  isTelemetryEventRecord,
+  isTelemetryFields,
+  isTelemetryFieldValue,
+  isTelemetryLevel,
+  isTelemetrySpanHandle,
+  isTelemetrySpanRecord,
+  isTelemetrySpanStartInput,
+} from "./telemetryCapture.guard.ts";
+
+interface ActiveCaptureSession {
+  readonly token: symbol;
+  readonly maxRecords: number;
+  readonly targets: ReadonlySet<string> | null;
+  readonly spans: TelemetrySpanRecord[];
+  readonly spanIndexById: Map<string, number>;
+  readonly events: TelemetryEventRecord[];
+}
+
+const INERT_SPAN_HANDLE: InertTelemetrySpanHandle = Object.freeze({
+  recorded: false,
+});
+
+/**
+ * Typed error thrown by `InMemoryTelemetryCapture` on invalid arm options,
+ * concurrent arming, or exceeded record capacity.
+ */
+export class TelemetryCaptureError extends Error {
+  readonly code: TelemetryCaptureErrorCode;
+  readonly maxRecords?: number;
+
+  constructor(params: TelemetryCaptureErrorParams) {
+    super(params.message);
+    this.name = "TelemetryCaptureError";
+    this.code = params.code;
+    if (params.maxRecords !== undefined) {
+      this.maxRecords = params.maxRecords;
+    }
+  }
+}
+
+/**
+ * Bounded, armed in-memory telemetry capture implementing `AdapterTelemetryObserver`
+ * for `node --test` instrumentation verification.
+ *
+ * @example
+ * ```ts
+ * // Covers: REQ-M1-TEL-01, BRANCH-ARM-SUCCESS, BRANCH-SPAN-START-RECORDED, BRANCH-SPAN-END-RECORDED, BRANCH-EVENT-RECORDED, BRANCH-SNAPSHOT-ARMED, BRANCH-DISPOSE-ACTIVE
+ * const capture = new InMemoryTelemetryCapture({ clock: () => 1_000 });
+ * const guard = capture.arm({ maxRecords: 8, targets: ["node-filesystem-adapter"] });
+ * try {
+ *   const handle = capture.startSpan({
+ *     name: "fs.readFile",
+ *     level: "info",
+ *     target: "node-filesystem-adapter",
+ *     fields: { operation: "readFile" },
+ *   });
+ *   capture.recordEvent({
+ *     name: "fs.readFile.ok",
+ *     level: "info",
+ *     target: "node-filesystem-adapter",
+ *     fields: { disposition: "ok" },
+ *     ...(handle.recorded ? { parentSpanId: handle.spanId } : {}),
+ *   });
+ *   capture.endSpan(handle);
+ *   const snap = capture.snapshot();
+ *   console.assert(snap.armed && snap.spans.length === 1 && snap.events.length === 1);
+ * } finally {
+ *   guard.dispose();
+ * }
+ * ```
+ */
+export class InMemoryTelemetryCapture implements AdapterTelemetryObserver {
+  readonly #clock: TelemetryClock;
+  #activeSession: ActiveCaptureSession | null = null;
+  #nextSpanSeq = 0;
+
+  constructor(options?: InMemoryTelemetryCaptureOptions) {
+    this.#clock = options?.clock ?? ((): number => Date.now());
+  }
+
+  arm(options: TelemetryCaptureArmOptions): TelemetryCaptureGuard {
+    if (!isTelemetryCaptureArmOptions(options)) {
+      throw new TelemetryCaptureError({
+        code: "invalidArmOptions",
+        message:
+          "TelemetryCaptureArmOptions requires a positive safe integer maxRecords and non-empty non-blank targets when provided",
+      });
+    }
+    if (this.#activeSession !== null) {
+      throw new TelemetryCaptureError({
+        code: "alreadyArmed",
+        message:
+          "InMemoryTelemetryCapture is already armed by an active undisposed guard",
+      });
+    }
+
+    const token = Symbol("telemetry-capture-session");
+    this.#activeSession = {
+      token,
+      maxRecords: options.maxRecords,
+      targets: options.targets ? new Set(options.targets) : null,
+      spans: [],
+      spanIndexById: new Map<string, number>(),
+      events: [],
+    };
+
+    const dispose = (): void => {
+      if (this.#activeSession?.token !== token) {
+        return;
+      }
+      this.#activeSession = null;
+    };
+
+    return Object.freeze({
+      dispose,
+      [Symbol.dispose]: dispose,
+    });
+  }
+
+  startSpan(input: TelemetrySpanStartInput): TelemetrySpanHandle {
+    const session = this.#activeSession;
+    if (session === null) {
+      return INERT_SPAN_HANDLE;
+    }
+    if (session.targets !== null && !session.targets.has(input.target)) {
+      return INERT_SPAN_HANDLE;
+    }
+    if (session.spans.length + session.events.length >= session.maxRecords) {
+      throw new TelemetryCaptureError({
+        code: "capacityExceeded",
+        message: `Telemetry capture capacity of ${session.maxRecords} records exceeded`,
+        maxRecords: session.maxRecords,
+      });
+    }
+
+    const startedAtMs = this.#clock();
+    this.#nextSpanSeq += 1;
+    const spanId = `span-${this.#nextSpanSeq}`;
+    const frozenFields: TelemetryFields = Object.freeze({ ...input.fields });
+    const record: TelemetrySpanRecord = Object.freeze(
+      input.parentSpanId !== undefined
+        ? {
+            spanId,
+            name: input.name,
+            level: input.level,
+            target: input.target,
+            fields: frozenFields,
+            parentSpanId: input.parentSpanId,
+            startedAtMs,
+            enterCount: 1,
+            exitCount: 0,
+          }
+        : {
+            spanId,
+            name: input.name,
+            level: input.level,
+            target: input.target,
+            fields: frozenFields,
+            startedAtMs,
+            enterCount: 1,
+            exitCount: 0,
+          },
+    );
+
+    const index = session.spans.length;
+    session.spans.push(record);
+    session.spanIndexById.set(spanId, index);
+
+    return Object.freeze({
+      recorded: true,
+      spanId,
+    });
+  }
+
+  endSpan(handle: TelemetrySpanHandle): void {
+    const session = this.#activeSession;
+    if (session === null || !handle.recorded) {
+      return;
+    }
+    const index = session.spanIndexById.get(handle.spanId);
+    if (index === undefined) {
+      return;
+    }
+    const existing = session.spans[index];
+    if (existing === undefined) {
+      return;
+    }
+    const endedAtMs = this.#clock();
+    session.spans[index] = Object.freeze({
+      ...existing,
+      endedAtMs,
+      exitCount: existing.exitCount + 1,
+    });
+  }
+
+  recordEvent(input: TelemetryEventInput): void {
+    const session = this.#activeSession;
+    if (session === null) {
+      return;
+    }
+    if (session.targets !== null && !session.targets.has(input.target)) {
+      return;
+    }
+    if (session.spans.length + session.events.length >= session.maxRecords) {
+      throw new TelemetryCaptureError({
+        code: "capacityExceeded",
+        message: `Telemetry capture capacity of ${session.maxRecords} records exceeded`,
+        maxRecords: session.maxRecords,
+      });
+    }
+
+    const timestampMs = this.#clock();
+    const frozenFields: TelemetryFields = Object.freeze({ ...input.fields });
+    const record: TelemetryEventRecord = Object.freeze(
+      input.parentSpanId !== undefined
+        ? {
+            name: input.name,
+            level: input.level,
+            target: input.target,
+            fields: frozenFields,
+            parentSpanId: input.parentSpanId,
+            timestampMs,
+          }
+        : {
+            name: input.name,
+            level: input.level,
+            target: input.target,
+            fields: frozenFields,
+            timestampMs,
+          },
+    );
+
+    session.events.push(record);
+  }
+
+  snapshot(): TelemetryCaptureSnapshot {
+    const session = this.#activeSession;
+    if (session === null) {
+      return {
+        armed: false,
+        spans: [],
+        events: [],
+      };
+    }
+    return {
+      armed: true,
+      spans: [...session.spans],
+      events: [...session.events],
+    };
+  }
+}
