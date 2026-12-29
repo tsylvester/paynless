@@ -15,5 +15,14 @@
   "devDependencies": {
     "@paynless/telemetry-capture": "0.1.0"
   },
-  "exports": {}
+  "exports": {
+    "./node-git-settings": "./src/nodeGitSettings/nodeGitSettings.ts",
+    "./node-git-settings/interface": "./src/nodeGitSettings/nodeGitSettings.interface.ts",
+    "./node-git-settings/guard": "./src/nodeGitSettings/nodeGitSettings.guard.ts",
+    "./node-git-settings/test-support": "./src/nodeGitSettings/nodeGitSettings.mock.ts",
+    "./node-git-metadata-adapter": "./src/nodeGitMetadataAdapter/nodeGitMetadataAdapter.ts",
+    "./node-git-metadata-adapter/interface": "./src/nodeGitMetadataAdapter/nodeGitMetadataAdapter.interface.ts",
+    "./node-git-metadata-adapter/guard": "./src/nodeGitMetadataAdapter/nodeGitMetadataAdapter.guard.ts",
+    "./node-git-metadata-adapter/test-support": "./src/nodeGitMetadataAdapter/nodeGitMetadataAdapter.mock.ts"
+  }
 }
