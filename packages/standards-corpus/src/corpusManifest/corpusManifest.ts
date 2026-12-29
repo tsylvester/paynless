@@ -45,3 +45,173 @@
  *   `composition-root-lifecycle.md`, `versioned-encodings.md`,
  *   `versioned-formats.md`, and `dependency-admission.md`.
  */
+
+import {
+  ITEM_04_AMENDED_FILE_PATHS,
+  ITEM_04_AMENDMENT_REQUIREMENT_IDS,
+  LAYER_RANK_ORDER,
+  LIMIT_03_INVARIANT_IDS,
+  LIMIT_03_INVARIANT_TOPIC_PATHS,
+} from "./corpusManifest.interface.ts";
+import type {
+  Item04AmendmentEntry,
+  LayerBoundaryRule,
+  Limit03InvariantEntry,
+  StandardsCorpusManifest,
+} from "./corpusManifest.interface.ts";
+
+export {
+  ITEM_04_AMENDED_FILE_PATHS,
+  ITEM_04_AMENDMENT_REQUIREMENT_IDS,
+  LAYER_RANK_ORDER,
+  LIMIT_03_INVARIANT_IDS,
+  LIMIT_03_INVARIANT_TOPIC_PATHS,
+};
+
+export type {
+  Item04AmendedFilePath,
+  Item04AmendmentEntry,
+  Item04AmendmentRequirementId,
+  LayerBoundaryRule,
+  LayerRankName,
+  Limit03InvariantEntry,
+  Limit03InvariantId,
+  Limit03InvariantTopicPath,
+  StandardsCorpusManifest,
+} from "./corpusManifest.interface.ts";
+
+export {
+  isItem04AmendedFilePath,
+  isItem04AmendmentEntry,
+  isItem04AmendmentRequirementId,
+  isLayerBoundaryRule,
+  isLayerRankName,
+  isLimit03InvariantEntry,
+  isLimit03InvariantId,
+  isLimit03InvariantTopicPath,
+  isStandardsCorpusManifest,
+} from "./corpusManifest.guard.ts";
+
+export const STANDARDS_CORPUS_ROOT_PREFIX = "docs/agents/";
+
+export const ITEM_04_AMENDMENTS: readonly Item04AmendmentEntry[] =
+  Object.freeze([
+    Object.freeze({
+      requirementId: "REQ-M1-STD-01",
+      path: "docs/agents/standards/families/further-family.md",
+      requiredMarkers: Object.freeze([
+        "FamilyCatalog",
+        "need edges only",
+        "zero family wiring edges",
+        "#[non_exhaustive]",
+        "CombinedCatalog<A, B>",
+      ]),
+    }),
+    Object.freeze({
+      requirementId: "REQ-M1-STD-02",
+      path: "docs/agents/standards/code/composition/type-parameters.md",
+      requiredMarkers: Object.freeze([
+        "IMyFamilyPort",
+        "dyn",
+        "zero generic type parameters",
+        "zero associated types",
+        "FamilyCatalog",
+        "ClosedSetId",
+      ]),
+    }),
+    Object.freeze({
+      requirementId: "REQ-M1-STD-03",
+      path: "docs/agents/standards/structure/boundaries/placement.md",
+      requiredMarkers: Object.freeze([
+        "**Layer boundary.**",
+        "`Foundation` < `Protocol Core` < `Host Platform` < `Product` / `Operated Service`",
+        "`rank(dep) <= rank(pkg)`",
+        "exclusively via `Foundation`",
+        "`Host Platform` or above",
+        "`[dev-dependencies]`",
+      ]),
+    }),
+    Object.freeze({
+      requirementId: "REQ-M1-STD-03",
+      path: "docs/agents/standards/structure/boundaries.md",
+      requiredMarkers: Object.freeze([
+        "## Precedence",
+        "`Foundation` < `Protocol Core` < `Host Platform` < `Product` / `Operated Service`",
+        "`rank(dep) <= rank(pkg)`",
+        "outside `Foundation`",
+        "below `Host Platform`",
+        "`[dev-dependencies]`",
+      ]),
+    }),
+  ]);
+
+export const LAYER_BOUNDARY_RULE: LayerBoundaryRule = Object.freeze({
+  orderedLayers: LAYER_RANK_ORDER,
+  rankMonotonicityRule: "rank(dep) <= rank(pkg)",
+  siblingCoreSharingLayer: "Foundation",
+  minimumCrossCoreBridgeLayer: "Host Platform",
+  allowUpwardProductionDependencies: false,
+  allowCycleInducingDevDependencies: false,
+});
+
+export const LIMIT_03_INVARIANTS: readonly Limit03InvariantEntry[] =
+  Object.freeze([
+    Object.freeze({
+      id: "#![forbid(unsafe_code)]",
+      topicPath: "docs/agents/standards/code/types/strict-typing.md",
+    }),
+    Object.freeze({
+      id: "strict-typing.md",
+      topicPath: "docs/agents/standards/code/types/strict-typing.md",
+    }),
+    Object.freeze({
+      id: "closed-set-matches.md",
+      topicPath: "docs/agents/standards/code/types/closed-set-matches.md",
+    }),
+    Object.freeze({
+      id: "identifiers.md",
+      topicPath: "docs/agents/standards/code/types/identifiers.md",
+    }),
+    Object.freeze({
+      id: "configuration-intake.md",
+      topicPath: "docs/agents/standards/families/configuration-intake.md",
+    }),
+    Object.freeze({
+      id: "family-port-acceptance-signatures.md",
+      topicPath:
+        "docs/agents/standards/code/composition/family-port-acceptance-signatures.md",
+    }),
+    Object.freeze({
+      id: "least-authority.md",
+      topicPath:
+        "docs/agents/standards/code/dependency-injection/least-authority.md",
+    }),
+    Object.freeze({
+      id: "composition-root-lifecycle.md",
+      topicPath:
+        "docs/agents/standards/code/dependency-injection/composition-root-lifecycle.md",
+    }),
+    Object.freeze({
+      id: "versioned-encodings.md",
+      topicPath: "docs/agents/standards/families/versioned-encodings.md",
+    }),
+    Object.freeze({
+      id: "versioned-formats.md",
+      topicPath:
+        "docs/agents/standards/best-practices/evolution/versioned-formats.md",
+    }),
+    Object.freeze({
+      id: "dependency-admission.md",
+      topicPath:
+        "docs/agents/standards/best-practices/evolution/admitted-dependencies.md",
+    }),
+  ]);
+
+export const STANDARDS_CORPUS_MANIFEST: StandardsCorpusManifest = Object.freeze(
+  {
+    corpusRootPrefix: STANDARDS_CORPUS_ROOT_PREFIX,
+    item04Amendments: ITEM_04_AMENDMENTS,
+    layerBoundaryRule: LAYER_BOUNDARY_RULE,
+    limit03Invariants: LIMIT_03_INVARIANTS,
+  },
+);
