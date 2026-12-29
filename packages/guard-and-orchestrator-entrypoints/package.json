@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "description": "Composition-root package wiring GuardOverlayConfigPort, HarnessSchemaGuardPort, FilesystemPort, and NodeFilesystemAdapterPort across terminal guard, scope guard, and orchestrator loader entrypoints, with baseline guard config asset declarations and structured telemetry.",
+  "description": "Composition-root package wiring GuardOverlayConfigPort, HarnessSchemaGuardPort, FilesystemPort, and NodeFilesystemAdapterPort across terminal guard, scope guard, and orchestrator loader entrypoints, with structured telemetry.",
   "engines": {
     "node": ">=22.18.0"
   },
