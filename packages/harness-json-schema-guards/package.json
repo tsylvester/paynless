@@ -1,0 +1,20 @@
+{
+  "name": "@paynless/harness-json-schema-guards",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Shared-product package enforcing fail-closed integer schema_version: 1 declarative JSON validation across the eight Paynless harness-owned JSON files while excluding vendor IDE JSON.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "dependencies": {
+    "@paynless/path-taxonomy-and-fragment-core": "0.1.0"
+  },
+  "exports": {
+    "./harness-schema-guard-port": "./src/harnessSchemaGuardPort/harnessSchemaGuardPort.ts",
+    "./harness-schema-guard-port/interface": "./src/harnessSchemaGuardPort/harnessSchemaGuardPort.interface.ts",
+    "./harness-schema-guard-port/guard": "./src/harnessSchemaGuardPort/harnessSchemaGuardPort.guard.ts",
+    "./harness-schema-guard-port/test-support": "./src/harnessSchemaGuardPort/harnessSchemaGuardPort.mock.ts"
+  }
+}

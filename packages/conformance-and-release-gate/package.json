@@ -1,0 +1,36 @@
+{
+  "name": "@paynless/conformance-and-release-gate",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Composition-root package and terminal release sink for Paynless M5 executing non-interactive CHECK-01 through CHECK-05 conformance verification (exporting ConformanceProofReceiptPort), gating v0.1.0 tagging and npm/GitHub Release publication, and proving STORY-03 end-to-end.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "dependencies": {
+    "@paynless/dist-package-stager": "0.1.0",
+    "@paynless/filesystem-boundary-port": "0.1.0",
+    "@paynless/git-metadata-boundary-port": "0.1.0",
+    "@paynless/harness-json-schema-guards": "0.1.0",
+    "@paynless/node-filesystem-adapter": "0.1.0",
+    "@paynless/node-git-metadata-adapter": "0.1.0",
+    "@paynless/node-tarball-archive-adapter": "0.1.0",
+    "@paynless/path-taxonomy-and-fragment-core": "0.1.0",
+    "@paynless/paynless-cli": "0.1.0",
+    "@paynless/tarball-archive-boundary-port": "0.1.0"
+  },
+  "devDependencies": {
+    "@paynless/overlay-merge-core": "0.1.0",
+    "@paynless/standards-corpus": "0.1.0",
+    "@paynless/telemetry-capture": "0.1.0"
+  },
+  "exports": {
+    "./conformance-gate-types": "./src/conformanceGateTypes/conformanceGateTypes.ts",
+    "./conformance-gate-types/test-support": "./src/conformanceGateTypes/conformanceGateTypes.mock.ts",
+    "./conformance-check-suite": "./src/conformanceCheckSuite/conformanceCheckSuite.ts",
+    "./conformance-check-suite/test-support": "./src/conformanceCheckSuite/conformanceCheckSuite.mock.ts",
+    "./release-publication-driver": "./src/releasePublicationDriver/releasePublicationDriver.ts",
+    "./release-publication-driver/test-support": "./src/releasePublicationDriver/releasePublicationDriver.mock.ts"
+  }
+}

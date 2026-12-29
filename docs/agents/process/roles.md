@@ -26,7 +26,7 @@ Every run's edit to a folder's module documentation that is not [detached](orche
 
 The planning documents are the documents of `docs/planning`. Among them, the [as-built record](../standards/planning/planning-documents/as-built.md) and the [background record](../standards/planning/planning-documents/background.md) are written only by [survey](roles/document/survey.md): a change one needs goes to survey in the document view, or to the owner queue from the build view.
 
-The files of `docs/research` are research-area files, written only by the roles [research](../../standards/planning/research/area.md) names; a change one needs goes to [research-walk](roles/document/research/research-walk.md) for its area, in the document view, or to the owner queue from the build view.
+The files of `docs/research` are research-area files, written only by the roles [research](../standards/planning/research/area.md) names; a change one needs goes to [research-walk](roles/document/research/research-walk.md) for its area, in the document view, or to the owner queue from the build view.
 
 ## Role files
 

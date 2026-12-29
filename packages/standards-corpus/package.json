@@ -1,0 +1,17 @@
+{
+  "name": "@paynless/standards-corpus",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Shared-product package declaring the single-source-of-truth inventory of the Paynless Class A standards corpus, scoped ITEM-04 amendments, and LIMIT-03 invariant topic paths.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "exports": {
+    "./standards-corpus-port": "./src/standardsCorpusPort/standardsCorpusPort.ts",
+    "./standards-corpus-port/interface": "./src/standardsCorpusPort/standardsCorpusPort.interface.ts",
+    "./standards-corpus-port/guard": "./src/standardsCorpusPort/standardsCorpusPort.guard.ts",
+    "./standards-corpus-port/test-support": "./src/standardsCorpusPort/standardsCorpusPort.mock.ts"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "name": "@paynless/workspace",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "workspaces": [
+    "packages/conformance-and-release-gate",
+    "packages/consumer-install-and-update-capability",
+    "packages/consumer-verify-capability",
+    "packages/dist-package-stager",
+    "packages/filesystem-boundary-port",
+    "packages/git-metadata-boundary-port",
+    "packages/guard-and-orchestrator-entrypoints",
+    "packages/harness-json-schema-guards",
+    "packages/node-filesystem-adapter",
+    "packages/node-git-metadata-adapter",
+    "packages/node-tarball-archive-adapter",
+    "packages/overlay-merge-core",
+    "packages/path-taxonomy-and-fragment-core",
+    "packages/paynless-cli",
+    "packages/self-verify-capability",
+    "packages/spec-guard-cli-entrypoint",
+    "packages/spec-hygiene-rules-core",
+    "packages/standards-corpus",
+    "packages/tarball-archive-boundary-port",
+    "packages/telemetry-capture"
+  ],
+  "devDependencies": {
+    "@types/node": "^22.18.0"
+  }
+}

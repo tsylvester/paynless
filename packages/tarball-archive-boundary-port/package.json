@@ -1,0 +1,25 @@
+{
+  "name": "@paynless/tarball-archive-boundary-port",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Family package declaring the target-root-confined, bounded, declarative .tgz TarballArchivePort contract for pack/unpack/list operations, its stateful in-memory substitute, and reusable node --test contract suite.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "dependencies": {
+    "@paynless/path-taxonomy-and-fragment-core": "0.1.0"
+  },
+  "exports": {
+    "./tarball-archive-types": "./src/tarballArchiveTypes/tarballArchiveTypes.ts",
+    "./tarball-archive-types/interface": "./src/tarballArchiveTypes/tarballArchiveTypes.interface.ts",
+    "./tarball-archive-types/guard": "./src/tarballArchiveTypes/tarballArchiveTypes.guard.ts",
+    "./tarball-archive-types/test-support": "./src/tarballArchiveTypes/tarballArchiveTypes.mock.ts",
+    "./tarball-archive-port": "./src/tarballArchivePort/tarballArchivePort.ts",
+    "./tarball-archive-port/interface": "./src/tarballArchivePort/tarballArchivePort.interface.ts",
+    "./tarball-archive-port/guard": "./src/tarballArchivePort/tarballArchivePort.guard.ts",
+    "./tarball-archive-port/test-support": "./src/tarballArchivePort/tarballArchivePort.mock.ts",
+    "./tarball-archive-port-substitute/test-support": "./src/tarballArchivePortSubstitute/tarballArchivePortSubstitute.ts"
+  }
+}

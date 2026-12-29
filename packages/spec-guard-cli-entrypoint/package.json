@@ -1,0 +1,28 @@
+{
+  "name": "@paynless/spec-guard-cli-entrypoint",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Composition-root package wiring SpecHygieneEnginePort, DigestAndFragmentPort, FilesystemPort, GitMetadataPort, NodeFilesystemAdapterPort, and NodeGitMetadataAdapterPort across the .agent/spec-guard/check.mts entrypoint and SpecLinterCommandPort, with structured telemetry.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "dependencies": {
+    "@paynless/filesystem-boundary-port": "0.1.0",
+    "@paynless/git-metadata-boundary-port": "0.1.0",
+    "@paynless/node-filesystem-adapter": "0.1.0",
+    "@paynless/node-git-metadata-adapter": "0.1.0",
+    "@paynless/path-taxonomy-and-fragment-core": "0.1.0",
+    "@paynless/spec-hygiene-rules-core": "0.1.0"
+  },
+  "devDependencies": {
+    "@paynless/telemetry-capture": "0.1.0"
+  },
+  "exports": {
+    "./spec-linter-command-port": "./src/specLinterCommandPort/specLinterCommandPort.ts",
+    "./spec-linter-command-port/interface": "./src/specLinterCommandPort/specLinterCommandPort.interface.ts",
+    "./spec-linter-command-port/guard": "./src/specLinterCommandPort/specLinterCommandPort.guard.ts",
+    "./spec-linter-command-port/test-support": "./src/specLinterCommandPort/specLinterCommandPort.mock.ts"
+  }
+}

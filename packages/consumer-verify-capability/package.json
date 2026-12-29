@@ -1,0 +1,26 @@
+{
+  "name": "@paynless/consumer-verify-capability",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Shared-product package providing pure read-only deterministic consumer repository verification of .paynless.lock.json and .paynless.json schema_version: 1, LF-normalized SHA-256 digests, dedicated Class A directories, and .gitignore managed-block integrity.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "dependencies": {
+    "@paynless/filesystem-boundary-port": "0.1.0",
+    "@paynless/harness-json-schema-guards": "0.1.0",
+    "@paynless/path-taxonomy-and-fragment-core": "0.1.0"
+  },
+  "exports": {
+    "./consumer-verify-types": "./src/consumerVerifyTypes/consumerVerifyTypes.ts",
+    "./consumer-verify-types/interface": "./src/consumerVerifyTypes/consumerVerifyTypes.interface.ts",
+    "./consumer-verify-types/guard": "./src/consumerVerifyTypes/consumerVerifyTypes.guard.ts",
+    "./consumer-verify-types/test-support": "./src/consumerVerifyTypes/consumerVerifyTypes.mock.ts",
+    "./consumer-verify-capability-port": "./src/consumerVerifyCapabilityPort/consumerVerifyCapabilityPort.ts",
+    "./consumer-verify-capability-port/interface": "./src/consumerVerifyCapabilityPort/consumerVerifyCapabilityPort.interface.ts",
+    "./consumer-verify-capability-port/guard": "./src/consumerVerifyCapabilityPort/consumerVerifyCapabilityPort.guard.ts",
+    "./consumer-verify-capability-port/test-support": "./src/consumerVerifyCapabilityPort/consumerVerifyCapabilityPort.mock.ts"
+  }
+}

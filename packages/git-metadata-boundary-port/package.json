@@ -1,0 +1,25 @@
+{
+  "name": "@paynless/git-metadata-boundary-port",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Family package declaring the target-root-confined, bounded, read-only GitMetadataPort contract for worktree cleanliness and HEAD/spec release-tag inspection, its stateful in-memory substitute, and reusable node --test contract suite.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "dependencies": {
+    "@paynless/path-taxonomy-and-fragment-core": "0.1.0"
+  },
+  "exports": {
+    "./git-metadata-types": "./src/gitMetadataTypes/gitMetadataTypes.ts",
+    "./git-metadata-types/interface": "./src/gitMetadataTypes/gitMetadataTypes.interface.ts",
+    "./git-metadata-types/guard": "./src/gitMetadataTypes/gitMetadataTypes.guard.ts",
+    "./git-metadata-types/test-support": "./src/gitMetadataTypes/gitMetadataTypes.mock.ts",
+    "./git-metadata-port": "./src/gitMetadataPort/gitMetadataPort.ts",
+    "./git-metadata-port/interface": "./src/gitMetadataPort/gitMetadataPort.interface.ts",
+    "./git-metadata-port/guard": "./src/gitMetadataPort/gitMetadataPort.guard.ts",
+    "./git-metadata-port/test-support": "./src/gitMetadataPort/gitMetadataPort.mock.ts",
+    "./git-metadata-port-substitute/test-support": "./src/gitMetadataPortSubstitute/gitMetadataPortSubstitute.ts"
+  }
+}

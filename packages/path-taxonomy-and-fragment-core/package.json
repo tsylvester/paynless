@@ -1,0 +1,25 @@
+{
+  "name": "@paynless/path-taxonomy-and-fragment-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Shared-product package providing the pure deterministic four-class repository path classifier, LF-normalized SHA-256 digest, and .gitignore managed-block splicer.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "exports": {
+    "./path-class-types": "./src/pathClassTypes/pathClassTypes.ts",
+    "./path-class-types/interface": "./src/pathClassTypes/pathClassTypes.interface.ts",
+    "./path-class-types/guard": "./src/pathClassTypes/pathClassTypes.guard.ts",
+    "./path-class-types/test-support": "./src/pathClassTypes/pathClassTypes.mock.ts",
+    "./classify-repo-path": "./src/classifyRepoPath/classifyRepoPath.ts",
+    "./classify-repo-path/interface": "./src/classifyRepoPath/classifyRepoPath.interface.ts",
+    "./classify-repo-path/guard": "./src/classifyRepoPath/classifyRepoPath.guard.ts",
+    "./classify-repo-path/test-support": "./src/classifyRepoPath/classifyRepoPath.mock.ts",
+    "./digest-and-fragment-port": "./src/digestAndFragmentPort/digestAndFragmentPort.ts",
+    "./digest-and-fragment-port/interface": "./src/digestAndFragmentPort/digestAndFragmentPort.interface.ts",
+    "./digest-and-fragment-port/guard": "./src/digestAndFragmentPort/digestAndFragmentPort.guard.ts",
+    "./digest-and-fragment-port/test-support": "./src/digestAndFragmentPort/digestAndFragmentPort.mock.ts"
+  }
+}

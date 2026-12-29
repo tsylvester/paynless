@@ -1,0 +1,28 @@
+{
+  "name": "@paynless/node-git-metadata-adapter",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Adapter package implementing GitMetadataPort on Node.js >= 22.18.0 with strict target-root confinement, shell-free bounded read-only git subprocess queries, fail-closed missing-git and non-repo handling, and structured adapter telemetry.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "dependencies": {
+    "@paynless/git-metadata-boundary-port": "0.1.0",
+    "@paynless/path-taxonomy-and-fragment-core": "0.1.0"
+  },
+  "devDependencies": {
+    "@paynless/telemetry-capture": "0.1.0"
+  },
+  "exports": {
+    "./node-git-settings": "./src/nodeGitSettings/nodeGitSettings.ts",
+    "./node-git-settings/interface": "./src/nodeGitSettings/nodeGitSettings.interface.ts",
+    "./node-git-settings/guard": "./src/nodeGitSettings/nodeGitSettings.guard.ts",
+    "./node-git-settings/test-support": "./src/nodeGitSettings/nodeGitSettings.mock.ts",
+    "./node-git-metadata-adapter": "./src/nodeGitMetadataAdapter/nodeGitMetadataAdapter.ts",
+    "./node-git-metadata-adapter/interface": "./src/nodeGitMetadataAdapter/nodeGitMetadataAdapter.interface.ts",
+    "./node-git-metadata-adapter/guard": "./src/nodeGitMetadataAdapter/nodeGitMetadataAdapter.guard.ts",
+    "./node-git-metadata-adapter/test-support": "./src/nodeGitMetadataAdapter/nodeGitMetadataAdapter.mock.ts"
+  }
+}

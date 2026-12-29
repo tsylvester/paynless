@@ -6,6 +6,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
+import { createOrchestratorLoaderEntrypoint } from "@paynless/guard-and-orchestrator-entrypoints/orchestrator-loader-entrypoint";
+import { loadScopeGuardConfig } from "@paynless/guard-and-orchestrator-entrypoints/terminal-and-scope-guard-entrypoints";
+import { isOverlayMergeError } from "@paynless/overlay-merge-core/overlay-merge-types/guard";
 
 export type PathList = "any" | string[];
 
@@ -197,6 +200,26 @@ export function readSettingsFile(projectDir: string): string | null {
   } catch {
     return null;
   }
+}
+
+export async function loadScopePolicyText(projectDir: string): Promise<string | null> {
+  const result = await loadScopeGuardConfig({
+    entrypoint: ".agent/scope-guard/engine.mts",
+    targetRoot: projectDir,
+  });
+  if (isOverlayMergeError(result)) return null;
+  return JSON.stringify(result.fields);
+}
+
+export async function loadOrchestratorSettingsText(projectDir: string): Promise<string | null> {
+  const loader = createOrchestratorLoaderEntrypoint({
+    entrypoint: ".agent/orchestrate/probe.mts",
+    targetRoot: projectDir,
+  });
+  if (isOverlayMergeError(loader)) return null;
+  const settings = await loader.loadOrchestratorSettings();
+  if (isOverlayMergeError(settings)) return null;
+  return JSON.stringify(settings.fields);
 }
 
 // `import.meta.main` exists from Node 24.2; earlier Node compares the module URL with the entry script.

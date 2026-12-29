@@ -1,0 +1,25 @@
+{
+  "name": "@paynless/filesystem-boundary-port",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Family package declaring the target-root-confined, bounded FilesystemPort contract with chmodReadonly defaulting to false, its stateful in-memory substitute, and reusable node --test contract suite.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "dependencies": {
+    "@paynless/path-taxonomy-and-fragment-core": "0.1.0"
+  },
+  "exports": {
+    "./filesystem-types": "./src/filesystemTypes/filesystemTypes.ts",
+    "./filesystem-types/interface": "./src/filesystemTypes/filesystemTypes.interface.ts",
+    "./filesystem-types/guard": "./src/filesystemTypes/filesystemTypes.guard.ts",
+    "./filesystem-types/test-support": "./src/filesystemTypes/filesystemTypes.mock.ts",
+    "./filesystem-port": "./src/filesystemPort/filesystemPort.ts",
+    "./filesystem-port/interface": "./src/filesystemPort/filesystemPort.interface.ts",
+    "./filesystem-port/guard": "./src/filesystemPort/filesystemPort.guard.ts",
+    "./filesystem-port/test-support": "./src/filesystemPort/filesystemPort.mock.ts",
+    "./filesystem-port-substitute/test-support": "./src/filesystemPortSubstitute/filesystemPortSubstitute.ts"
+  }
+}

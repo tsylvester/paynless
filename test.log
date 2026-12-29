@@ -1,32 +1,101 @@
-   Compiling nextest-measure v0.1.0 (I:\Coding\paynless\.agent\nextest-measure)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.53s
-     Running unittests src\main.rs (.agent\nextest-measure\target\debug\deps\nextest_measure-62f611d8a8b6d7dd.exe)
-
-running 13 tests
-test test::line_keeps_each_record_on_one_line ... ok
-test test::find_root_returns_the_nearest_folder_holding_the_settings ... ok
-test test::line_writes_the_fields_in_column_order ... ok
-test test::memory_cap_mib_is_none_without_a_whole_number_above_zero ... ok
-test test::memory_cap_mib_reads_the_whole_number_value ... ok
-test test::find_root_is_none_without_settings_above ... ok
-test test::child_does_what_its_parent_asks ... ok
-test test::path_places_the_receipt_beneath_the_target_dir ... ok
-test test::name_from_args_finds_the_test_name ... ok
-test test::append_creates_the_file_and_adds_each_line ... ok
-
-running 1 test
-test test::child_does_what_its_parent_asks ... test test::run_returns_the_test_exit_status ... ok
-
-running 1 test
-test test::child_does_what_its_parent_asks ... 
-running 1 test
-memory allocation of 67108864 bytes failed
-test test::child_does_what_its_parent_asks ... ok
-
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.04s
-
-test test::run_measures_the_peak_memory_of_the_test ... ok
-test test::run_ends_a_test_that_reaches_the_cap ... ok
-
-test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.90s
-
+✔ isCliFlagValueKind accepts declared kinds and rejects invalid values (1.4068ms)
+✔ isPaynlessCliArgIntakeDisposition accepts declared dispositions and rejects invalid values (0.1672ms)
+✔ isPaynlessCliArgIntakeErrorCode accepts declared codes and rejects invalid values (0.1474ms)
+✔ isTargetRootFlagName accepts --target and rejects invalid values (0.1249ms)
+✔ isCliFlagDeclaration accepts the valid default (0.2157ms)
+✔ isCliFlagDeclaration accepts valid overrides (0.125ms)
+✔ isCliFlagDeclaration rejects non-objects (0.1641ms)
+✔ isCliFlagDeclaration rejects each corrupted property (0.2239ms)
+✔ isCliFlagDeclaration rejects each omitted required property (0.2765ms)
+✔ isWiredCliCapabilityDeclaration accepts the valid default (0.3437ms)
+✔ isWiredCliCapabilityDeclaration accepts valid overrides (0.1946ms)
+✔ isWiredCliCapabilityDeclaration rejects non-objects (0.1208ms)
+✔ isWiredCliCapabilityDeclaration rejects each corrupted property (0.2122ms)
+✔ isWiredCliCapabilityDeclaration rejects each omitted required property (0.1411ms)
+✔ isIntakePaynlessCliArgsDeps accepts the valid default (0.099ms)
+✔ isIntakePaynlessCliArgsDeps accepts valid overrides (0.0671ms)
+✔ isIntakePaynlessCliArgsDeps rejects non-objects (0.0688ms)
+✔ isIntakePaynlessCliArgsDeps rejects unexpected properties (0.0804ms)
+✔ isIntakePaynlessCliArgsParams accepts the valid default (0.1249ms)
+✔ isIntakePaynlessCliArgsParams accepts valid overrides (0.0739ms)
+✔ isIntakePaynlessCliArgsParams rejects non-objects (0.0838ms)
+✔ isIntakePaynlessCliArgsParams rejects each corrupted property (0.1311ms)
+✔ isIntakePaynlessCliArgsParams rejects each omitted required property (0.1099ms)
+✔ isIntakePaynlessCliArgsPayload accepts the valid default (0.1319ms)
+✔ isIntakePaynlessCliArgsPayload accepts valid overrides (0.0738ms)
+✔ isIntakePaynlessCliArgsPayload rejects non-objects (0.0762ms)
+✔ isIntakePaynlessCliArgsPayload rejects each corrupted property (0.0757ms)
+✔ isIntakePaynlessCliArgsPayload rejects each omitted required property (0.0721ms)
+✔ isAdmittedCliInvocation accepts the valid default (0.1427ms)
+✔ isAdmittedCliInvocation accepts valid overrides (0.0735ms)
+✔ isAdmittedCliInvocation rejects non-objects (0.0703ms)
+✔ isAdmittedCliInvocation rejects each corrupted property (0.1266ms)
+✔ isAdmittedCliInvocation rejects each omitted required property (0.1604ms)
+✔ isPaynlessCliArgIntakeError accepts the valid default (0.1698ms)
+✔ isPaynlessCliArgIntakeError accepts valid overrides (0.097ms)
+✔ isPaynlessCliArgIntakeError rejects non-objects (0.0892ms)
+✔ isPaynlessCliArgIntakeError rejects each corrupted property (0.1036ms)
+✔ isPaynlessCliArgIntakeError rejects each omitted required property (0.0836ms)
+✔ isPaynlessCliArgIntakeError handles optional properties (0.1355ms)
+✔ isIntakePaynlessCliArgsReturn accepts success and error arms and rejects invalid values (0.1289ms)
+✔ CliFlagValueKind admits every member of CLI_FLAG_VALUE_KINDS with no duplicates (1.0019ms)
+✔ PaynlessCliArgIntakeDisposition admits every member of PAYNLESS_CLI_ARG_INTAKE_DISPOSITIONS with no duplicates (0.1221ms)
+✔ PaynlessCliArgIntakeErrorCode admits every member of PAYNLESS_CLI_ARG_INTAKE_ERROR_CODES with no duplicates (0.1598ms)
+✔ TargetRootFlagName admits the canonical target flag literal (1.3611ms)
+✔ CliFlagDeclaration has the required surface (0.1779ms)
+✔ WiredCliCapabilityDeclaration has the required surface (0.1557ms)
+✔ IntakePaynlessCliArgsDeps has an empty surface (0.1915ms)
+✔ IntakePaynlessCliArgsParams has the required surface (0.1167ms)
+✔ IntakePaynlessCliArgsPayload has the required surface (0.1296ms)
+✔ AdmittedCliInvocation has the required surface (0.2045ms)
+✔ PaynlessCliArgIntakeError has the declared surface (0.1642ms)
+✔ IntakePaynlessCliArgsSuccessReturn is a member of IntakePaynlessCliArgsReturn (0.1403ms)
+✔ IntakePaynlessCliArgsErrorReturn is a member of IntakePaynlessCliArgsReturn (0.1048ms)
+✔ IntakePaynlessCliArgsFn has the required deps surface (0.0831ms)
+✔ IntakePaynlessCliArgsFn has the required params surface (0.1013ms)
+✔ IntakePaynlessCliArgsFn payload parameter admits unknown values (0.0837ms)
+✔ IntakePaynlessCliArgsFn returns its declared success type (0.1157ms)
+✔ IntakePaynlessCliArgsFn returns its declared error type (0.0974ms)
+✔ intakePaynlessCliArgs refuses malformed argv payloads with malformedArgv (1.4188ms)
+✔ intakePaynlessCliArgs refuses empty or flag-leading argv with missingSubcommand (0.6686ms)
+✔ intakePaynlessCliArgs refuses unwired subcommands fail-closed (0.4014ms)
+✔ intakePaynlessCliArgs distinguishes misscopedFlag from unsupportedFlag across wired capabilities (0.5414ms)
+✔ intakePaynlessCliArgs refuses duplicate flags and missing flag values (0.2872ms)
+✔ intakePaynlessCliArgs refuses missing required flags and extra positional arguments (0.2165ms)
+✔ intakePaynlessCliArgs refuses invalid explicit or default target roots with invalidTargetRoot (0.3034ms)
+✔ intakePaynlessCliArgs admits any wired capability declaration with its declared flags and positionals (0.956ms)
+✔ intakePaynlessCliArgs handles M2 verify --self intake and refuses undeclared flags (0.4097ms)
+✔ intakePaynlessCliArgs refuses every deterministic malformed seed fail-closed (0.5536ms)
+✔ closed-set literal guards accept declared members and reject non-members (0.8817ms)
+✔ isPaynlessCliSelfVerifyWiring and isPaynlessCliCapabilityWiring enforce required surface (0.8406ms)
+✔ isPaynlessCliBinaryPortDeps satisfies 6-case guard checklist (0.7666ms)
+✔ isPaynlessCliRunParams and isPaynlessCliRunPayload enforce required surfaces (0.3277ms)
+✔ isPaynlessCliInvocationOutcome satisfies 6-case guard checklist (0.3742ms)
+✔ isPaynlessCliBinaryPort and owned function guards enforce their contracts (0.2302ms)
+✔ PaynlessCliExitCode admits every member of PAYNLESS_CLI_EXIT_CODES with no duplicates (1.1416ms)
+✔ PaynlessCliOutcomeDisposition admits every member of PAYNLESS_CLI_OUTCOME_DISPOSITIONS with no duplicates (0.1789ms)
+✔ PaynlessCliWiredCapabilityKind admits every member of PAYNLESS_CLI_WIRED_CAPABILITY_KINDS with no duplicates (0.1527ms)
+✔ PaynlessCliPortName and PaynlessCliTelemetryTarget match exported literal constants (0.121ms)
+✔ PaynlessCliSelfVerifyWiring has the required surface and belongs to PaynlessCliCapabilityWiring (0.1558ms)
+✔ PaynlessCliBinaryPortDeps has the required surface (0.1285ms)
+✔ PaynlessCliRunParams and PaynlessCliRunPayload have the required surfaces (0.1424ms)
+✔ PaynlessCliInvocationOutcome has the required surface (0.1605ms)
+✔ PaynlessCliBinaryPort exposes run with exact PaynlessCliRunFn type (0.1558ms)
+✔ PaynlessCliRunFn, CreatePaynlessCliBinaryPortFn, and RunPaynlessCliFn have exact signatures (0.2621ms)
+✔ createPaynlessCliBinaryPort binds edges and defaults telemetryObserver to no-op (2.6572ms)
+✔ runPaynlessCli refuses invalid CLI intake fail-closed with telemetry and zero adapter calls (1.15ms)
+✔ runPaynlessCli refuses admitted subcommand with missing capability wiring edge (0.3542ms)
+✔ runPaynlessCli fails closed on target-root adapter settings refusal before capability dispatch (0.4285ms)
+✔ runPaynlessCli dispatches verify --self pass to exitCode 0 with full collaborator wiring and telemetry (1.268ms)
+✔ runPaynlessCli fails closed on verify --self violations preserving all offending diagnostics (0.6509ms)
+✔ runPaynlessCli maps SelfVerifyRefusalError dispositions deterministically to exit codes and telemetry (0.5846ms)
+✔ runPaynlessCli binds per-invocation GuardConfigAssetsPort to boundFilesystemPort via createGuardConfigAssetsPort (0.3702ms)
+✔ runPaynlessCli fails closed with valueRefusal when both guardConfigAssetsPort and createGuardConfigAssetsPort are omitted (0.3441ms)
+ℹ tests 93
+ℹ suites 0
+ℹ pass 93
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 292.2563

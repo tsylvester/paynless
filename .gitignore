@@ -1,5 +1,8 @@
 /target
 *.local.toml
+# >>> paynless managed
 /.agent/worktrees/
 /.agent/handoffs/
 /.agent/nextest-measure/target/
+# <<< paynless managed
+/node_modules/

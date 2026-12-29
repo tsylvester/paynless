@@ -1,0 +1,29 @@
+{
+  "name": "@paynless/overlay-merge-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Shared-product package providing pure deterministic in-memory overlay merging for terminal guard allowlists, scope policies, and orchestrator settings with fail-closed schema_version: 1 validation, plus declarative validated baseline asset inventory via GuardConfigAssetsPort.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "dependencies": {
+    "@paynless/filesystem-boundary-port": "0.1.0",
+    "@paynless/harness-json-schema-guards": "0.1.0"
+  },
+  "exports": {
+    "./overlay-merge-types": "./src/overlayMergeTypes/overlayMergeTypes.ts",
+    "./overlay-merge-types/interface": "./src/overlayMergeTypes/overlayMergeTypes.interface.ts",
+    "./overlay-merge-types/guard": "./src/overlayMergeTypes/overlayMergeTypes.guard.ts",
+    "./overlay-merge-types/test-support": "./src/overlayMergeTypes/overlayMergeTypes.mock.ts",
+    "./guard-overlay-config-port": "./src/guardOverlayConfigPort/guardOverlayConfigPort.ts",
+    "./guard-overlay-config-port/interface": "./src/guardOverlayConfigPort/guardOverlayConfigPort.interface.ts",
+    "./guard-overlay-config-port/guard": "./src/guardOverlayConfigPort/guardOverlayConfigPort.guard.ts",
+    "./guard-overlay-config-port/test-support": "./src/guardOverlayConfigPort/guardOverlayConfigPort.mock.ts",
+    "./guard-config-assets-port": "./src/guardConfigAssetsPort/guardConfigAssetsPort.ts",
+    "./guard-config-assets-port/interface": "./src/guardConfigAssetsPort/guardConfigAssetsPort.interface.ts",
+    "./guard-config-assets-port/guard": "./src/guardConfigAssetsPort/guardConfigAssetsPort.guard.ts",
+    "./guard-config-assets-port/test-support": "./src/guardConfigAssetsPort/guardConfigAssetsPort.mock.ts"
+  }
+}
