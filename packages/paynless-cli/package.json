@@ -1,0 +1,24 @@
+{
+  "name": "@paynless/paynless-cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Shared-equipment composition-root package for the Paynless CLI wiring mandatory filesystem, path-taxonomy, and schema-guard need edges with additive per-subcommand capability wiring (starting with SelfVerifyCapabilityPort for verify --self) and structured telemetry.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "dependencies": {
+    "@paynless/filesystem-boundary-port": "0.1.0",
+    "@paynless/harness-json-schema-guards": "0.1.0",
+    "@paynless/node-filesystem-adapter": "0.1.0",
+    "@paynless/overlay-merge-core": "0.1.0",
+    "@paynless/path-taxonomy-and-fragment-core": "0.1.0",
+    "@paynless/self-verify-capability": "0.1.0",
+    "@paynless/standards-corpus": "0.1.0"
+  },
+  "devDependencies": {
+    "@paynless/telemetry-capture": "0.1.0"
+  },
+  "exports": {}
+}
