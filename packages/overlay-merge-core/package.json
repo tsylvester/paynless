@@ -1,0 +1,16 @@
+{
+  "name": "@paynless/overlay-merge-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Shared-product package providing pure deterministic in-memory overlay merging for terminal guard allowlists, scope policies, and orchestrator settings with fail-closed schema_version: 1 validation.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "dependencies": {
+    "@paynless/filesystem-boundary-port": "0.1.0",
+    "@paynless/harness-json-schema-guards": "0.1.0"
+  },
+  "exports": {}
+}

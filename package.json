@@ -10,6 +10,7 @@
     "packages/filesystem-boundary-port",
     "packages/harness-json-schema-guards",
     "packages/node-filesystem-adapter",
+    "packages/overlay-merge-core",
     "packages/path-taxonomy-and-fragment-core",
     "packages/standards-corpus",
     "packages/telemetry-capture"
