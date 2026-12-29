@@ -11,5 +11,15 @@
   "dependencies": {
     "@paynless/path-taxonomy-and-fragment-core": "0.1.0"
   },
-  "exports": {}
+  "exports": {
+    "./git-metadata-types": "./src/gitMetadataTypes/gitMetadataTypes.ts",
+    "./git-metadata-types/interface": "./src/gitMetadataTypes/gitMetadataTypes.interface.ts",
+    "./git-metadata-types/guard": "./src/gitMetadataTypes/gitMetadataTypes.guard.ts",
+    "./git-metadata-types/test-support": "./src/gitMetadataTypes/gitMetadataTypes.mock.ts",
+    "./git-metadata-port": "./src/gitMetadataPort/gitMetadataPort.ts",
+    "./git-metadata-port/interface": "./src/gitMetadataPort/gitMetadataPort.interface.ts",
+    "./git-metadata-port/guard": "./src/gitMetadataPort/gitMetadataPort.guard.ts",
+    "./git-metadata-port/test-support": "./src/gitMetadataPort/gitMetadataPort.mock.ts",
+    "./git-metadata-port-substitute/test-support": "./src/gitMetadataPortSubstitute/gitMetadataPortSubstitute.ts"
+  }
 }
