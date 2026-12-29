@@ -13,5 +13,8 @@
     "packages/path-taxonomy-and-fragment-core",
     "packages/standards-corpus",
     "packages/telemetry-capture"
-  ]
+  ],
+  "devDependencies": {
+    "@types/node": "^22.18.0"
+  }
 }
