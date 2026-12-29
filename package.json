@@ -7,8 +7,10 @@
     "node": ">=22.18.0"
   },
   "workspaces": [
+    "packages/conformance-and-release-gate",
     "packages/consumer-install-and-update-capability",
     "packages/consumer-verify-capability",
+    "packages/dist-package-stager",
     "packages/filesystem-boundary-port",
     "packages/git-metadata-boundary-port",
     "packages/guard-and-orchestrator-entrypoints",
