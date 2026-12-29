@@ -14,6 +14,9 @@
     "./path-class-types/guard": "./src/pathClassTypes/pathClassTypes.guard.ts",
     "./path-class-types/test-support": "./src/pathClassTypes/pathClassTypes.mock.ts",
     "./classify-repo-path": "./src/classifyRepoPath/classifyRepoPath.ts",
+    "./classify-repo-path/interface": "./src/classifyRepoPath/classifyRepoPath.interface.ts",
+    "./classify-repo-path/guard": "./src/classifyRepoPath/classifyRepoPath.guard.ts",
+    "./classify-repo-path/test-support": "./src/classifyRepoPath/classifyRepoPath.mock.ts",
     "./digest-and-fragment-port": "./src/digestAndFragmentPort/digestAndFragmentPort.ts"
   }
 }
