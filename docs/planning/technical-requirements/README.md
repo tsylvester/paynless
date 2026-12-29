@@ -9,3 +9,4 @@ This folder holds per-milestone refined technical-requirements entries (package 
 | Milestone | Entry File | Scope Refined |
 | --- | --- | --- |
 | `M1` | [`M1.md`](M1.md) | `foundation-contracts` / `standards-corpus-amendments` (all), `foundation-contracts` / `taxonomy-and-schema-contracts` (all), `foundation-contracts` / `process-boundary-ports`: `telemetry-capture` (`test-support`), `filesystem-boundary-port`, and `os-boundary-adapters` / `node-filesystem-adapter` (all) |
+| `M2` | [`M2.md`](M2.md) | `guard-and-overlay-loaders` / `overlay-merge-core` (all), `guard-and-overlay-loaders` / `guard-and-orchestrator-entrypoints` (all), `harness-lifecycle-cli` / `self-verify-capability` (all), and `harness-lifecycle-cli` / `paynless-cli-composition-root` (shared equipment: mandatory need edges + `SelfVerifyCapabilityPort` `wiring` + `STORY-02` e2e acceptance test `REQ-M2-STORY-02`) |

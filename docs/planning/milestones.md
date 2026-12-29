@@ -7,7 +7,7 @@
 - **Context & framing:** Executive Summary, Pipeline Context, Selection Criteria, Shared Infrastructure.
 - **Milestones (`M1`–`M6`, ordered per `docs/planning/story-book.md` `# Closing Order` and `docs/planning/master-plan.md` `# Implementation Phases`):**
   - [`M1`](milestones/M1.md) — Standards Corpus Amendments, Foundation Contracts, & Filesystem Adapter (`STORY-02`; refined in [`milestones/M1.md`](milestones/M1.md), declared in [`milestones/README.md`](milestones/README.md))
-  - `M2` — Guard & Orchestrator Overlay Loaders & Self-Verification CLI (`STORY-02`, `closes`)
+  - [`M2`](milestones/M2.md) — Guard & Orchestrator Overlay Loaders & Self-Verification CLI (`STORY-02`, `closes`; refined in [`milestones/M2.md`](milestones/M2.md), declared in [`milestones/README.md`](milestones/README.md))
   - `M3` — Git Metadata Adapter, Cross-Repository Specification Linter, & `check-specs` CLI Wiring (`STORY-04`, `closes`)
   - `M4` — Tarball Adapter & Consumer Lifecycle CLI (`install`, `update`, `verify`) (`STORY-03`)
   - `M5` — Isolated Release Staging, `CHECK-01`–`CHECK-05` Conformance Gate, & `v0.1.0` Publication (`STORY-03`, `closes`)
@@ -78,7 +78,7 @@ The shared foundation exercised across `M1`–`M6` comprises six strictly bounde
 
 **Source — `docs/templates/planning/parenthesis_milestones.md`, `docs/templates/Document descriptors.md` (line 33), `docs/agents/standards/planning/planning-documents/chain.md`, `docs/agents/standards/planning/planning-documents/authoring.md`, `docs/agents/standards/families/further-family.md`, `docs/planning/concept.md` (“User Stories,” “Existing Behavior,” `ITEM-01`–`ITEM-07`, `LIMIT-01`–`LIMIT-04`, `OPTION-01`–`OPTION-06`, `OQ-METRICS-01`–`OQ-METRICS-03`), `docs/planning/story-book.md` (“Closing Order,” “Stories”), `docs/planning/master-plan.md` (“Implementation Phases”), `docs/planning/technical-requirements.md`, and `docs/planning/dependency-map/*.md`:**
 
-The six milestones below (`M1` refined in [`milestones/M1.md`](milestones/M1.md); `M2`–`M6` unrefined) follow the order owned solely by [`docs/planning/story-book.md`](story-book.md) (`# Closing Order`) without restating it (`chain.md`), aligned with [`docs/planning/master-plan.md`](master-plan.md) (`# Implementation Phases`) and ordered bottom-up by dependency inside each story. Zero completion checkboxes, status badges, or state markers appear here.
+The six milestones below (`M1` refined in [`milestones/M1.md`](milestones/M1.md); `M2` refined in [`milestones/M2.md`](milestones/M2.md); `M3`–`M6` unrefined) follow the order owned solely by [`docs/planning/story-book.md`](story-book.md) (`# Closing Order`) without restating it (`chain.md`), aligned with [`docs/planning/master-plan.md`](master-plan.md) (`# Implementation Phases`) and ordered bottom-up by dependency inside each story. Zero completion checkboxes, status badges, or state markers appear here.
 
 ## M1 — Standards Corpus Amendments, Foundation Contracts, & Filesystem Adapter
 
@@ -86,22 +86,7 @@ Refined in [`milestones/M1.md`](milestones/M1.md) (declared in [`milestones/READ
 
 ## M2 — Guard & Orchestrator Overlay Loaders & Self-Verification CLI
 
-- **Purpose:** Resolves the third existing-behavior defect (`Existing Behavior` + `ITEM-05`: language toolchain prefixes edited in-place inside Class A `.agent/terminal-guard/allowlist.json`), adds fail-closed `"schema_version": 1` loading and in-memory Class C `.paynless.json` / `*.local.json` overlay merging across terminal guards and orchestrators, and introduces shared-equipment `paynless-cli-composition-root` (`bin/paynless.mjs`) with its mandatory need edges and `SelfVerifyCapabilityPort` `wiring` (`paynless verify --self`), completing Phase 1 of `docs/planning/master-plan.md` and closing `STORY-02`.
-- **Stories:** `STORY-02` (`closes`).
-- **Scope:**
-  - `guard-and-overlay-loaders` / `overlay-merge-core` (all: `GuardOverlayConfigPort`)
-  - `guard-and-overlay-loaders` / `guard-and-orchestrator-entrypoints` (all: `GuardConfigAssetsPort`)
-  - `harness-lifecycle-cli` / `self-verify-capability` (all: `SelfVerifyCapabilityPort`)
-  - `harness-lifecycle-cli` / `paynless-cli-composition-root` (shared equipment, `PaynlessCliBinaryPort`, `bin/paynless.mjs` — mandatory need edges `PathTaxonomyPort`, `HarnessSchemaGuardPort`, `FilesystemPort`, and `NodeFilesystemAdapterPort` enforcing intake, flag scoping, target confinement, dispatch, exit-code mapping, and fail-closed refusal for whatever subcommand capability or optional adapter is wired, plus the `SelfVerifyCapabilityPort` `wiring` edge for `verify --self`, and `STORY-02` end-to-end acceptance tests)
-- **Entry:** `M1`: `foundation-contracts` / `standards-corpus-amendments` (`StandardsCorpusPort`), `foundation-contracts` / `taxonomy-and-schema-contracts` (`PathTaxonomyPort`, `HarnessSchemaGuardPort`, `DigestAndFragmentPort`), `foundation-contracts` / `process-boundary-ports` (`FilesystemPort` + substitute), `os-boundary-adapters` / `node-filesystem-adapter` (`NodeFilesystemAdapterPort`).
-- **Exit:** Every folder of `M2`'s Scope is done, `node --test` and the root dev-only JS/TS check toolchain (`tsc --noEmit`, `eslint`, `prettier --check`, `prettier --write`, `typedoc`, `node --test` under `typescript-toolchain-bindings`) pass across all `guard-and-overlay-loaders` and `self-verify-capability` suites (`SM-04`), `STORY-02`'s real-interface **Run** in `docs/planning/story-book.md` produces everything its **Owner sees** states, and the Repository Owner accepts `STORY-02` in `docs/planning/concept.md`:
-  - Amended standards verified with all eleven `LIMIT-03` invariants intact; distributed Class A `.agent/terminal-guard/allowlist.json` carries empty repo-specific `"toolchains"` (including root dev `toolchains.typescript` from `typescript-toolchain-bindings`).
-  - In-memory `.paynless.json` / `allowlist.local.json` overlay merging verified across `.agent/terminal-guard/`, `.claude/terminal-guard/`, and `.cursor/terminal-guard/`, and `.agent/orchestrate/settings.local.json` overlaid over Class B `seed-once` `.agent/orchestrate/settings.json`.
-  - Fail-closed `"schema_version": 1` loading verified strictly on the eight enumerated `ITEM-05` JSON files (without specifying CLI exit `3` in guard/orchestrator loaders and excluding vendor IDE JSON `.claude/settings*.json`, `.vscode/settings.json`, `.cursor/hooks.json`).
-  - `paynless verify --self` exits `0` on the conformant `Paynless` repo, and must-fail missing-need checks pass (fail-closed loader refusal on missing/unknown `schema_version` and fail-closed non-zero `paynless verify --self` on broken `docs/agents/**` links or missing baseline paths).
-- **Deliverables:** `overlay-merge-core` (`GuardOverlayConfigPort`), `guard-and-orchestrator-entrypoints` (`GuardConfigAssetsPort`, emptying Class A `allowlist.json` `"toolchains"` and adding `"schema_version": 1` baselines), `self-verify-capability` (`SelfVerifyCapabilityPort`), initial shared-equipment `paynless-cli-composition-root` (`bin/paynless.mjs`, `PaynlessCliBinaryPort`) wired with `SelfVerifyCapabilityPort`, and recorded `node --test` and `paynless verify --self` evidence (`LI-03`, `SM-04`).
-- **Owner:** Repository Owner (recorded in `docs/planning/concept.md` “User Stories”; automated CI evidence routed to the responsible human party per `OQ-METRICS-01`–`OQ-METRICS-03`).
-- **Unblocks:** `M3`, `M4`, `M5`, `M6`.
+Refined in [`milestones/M2.md`](milestones/M2.md) (declared in [`milestones/README.md`](milestones/README.md)); technical requirements, file tree, and `STORY-02` e2e acceptance run (`REQ-M2-STORY-02`) in [`technical-requirements/M2.md`](technical-requirements/M2.md).
 
 ## M3 — Git Metadata Adapter, Cross-Repository Specification Linter, & `check-specs` CLI Wiring
 
