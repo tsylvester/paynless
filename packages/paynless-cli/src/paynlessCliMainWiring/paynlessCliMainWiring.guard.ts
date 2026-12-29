@@ -1,0 +1,262 @@
+import { isFilesystemPort } from "@paynless/filesystem-boundary-port/filesystem-port/guard";
+import { isHarnessSchemaGuardPort } from "@paynless/harness-json-schema-guards/harness-schema-guard-port/guard";
+import {
+  isCreateNodeFilesystemAdapterFn,
+  isNodeFilesystemTelemetryObserver,
+} from "@paynless/node-filesystem-adapter/node-filesystem-adapter/guard";
+import { isGuardConfigAssetsPort } from "@paynless/overlay-merge-core/guard-config-assets-port/guard";
+import { isPathTaxonomyPort } from "@paynless/path-taxonomy-and-fragment-core/classify-repo-path/guard";
+import { isDigestAndFragmentPort } from "@paynless/path-taxonomy-and-fragment-core/digest-and-fragment-port/guard";
+import { isCreateSelfVerifyCapabilityPortFn } from "@paynless/self-verify-capability/self-verify-capability-port/guard";
+import { isSelfVerifyFinding } from "@paynless/self-verify-capability/self-verify-types/guard";
+import { isStandardsCorpusPort } from "@paynless/standards-corpus/standards-corpus-port/guard";
+import { isWiredCliCapabilityDeclaration } from "../paynlessCliArgIntake/paynlessCliArgIntake.guard.ts";
+import {
+  PAYNLESS_CLI_EXIT_CODES,
+  PAYNLESS_CLI_OUTCOME_DISPOSITIONS,
+  PAYNLESS_CLI_PORT_NAME,
+  PAYNLESS_CLI_TELEMETRY_TARGET,
+  PAYNLESS_CLI_WIRED_CAPABILITY_KINDS,
+} from "./paynlessCliMainWiring.interface.ts";
+import type {
+  CreatePaynlessCliBinaryPortFn,
+  PaynlessCliBinaryPort,
+  PaynlessCliBinaryPortDeps,
+  PaynlessCliCapabilityWiring,
+  PaynlessCliExitCode,
+  PaynlessCliInvocationOutcome,
+  PaynlessCliOutcomeDisposition,
+  PaynlessCliPortName,
+  PaynlessCliRunFn,
+  PaynlessCliRunParams,
+  PaynlessCliRunPayload,
+  PaynlessCliSelfVerifyWiring,
+  PaynlessCliTelemetryTarget,
+  PaynlessCliWiredCapabilityKind,
+  RunPaynlessCliFn,
+} from "./paynlessCliMainWiring.interface.ts";
+
+const EXIT_CODE_SET: ReadonlySet<number> = new Set<number>(
+  PAYNLESS_CLI_EXIT_CODES,
+);
+const OUTCOME_DISPOSITION_SET: ReadonlySet<string> = new Set<string>(
+  PAYNLESS_CLI_OUTCOME_DISPOSITIONS,
+);
+const WIRED_CAPABILITY_KIND_SET: ReadonlySet<string> = new Set<string>(
+  PAYNLESS_CLI_WIRED_CAPABILITY_KINDS,
+);
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const prototype: unknown = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === "string" && value.length > 0;
+}
+
+function isStringArray(value: unknown): value is readonly string[] {
+  if (!Array.isArray(value)) {
+    return false;
+  }
+  for (const item of value) {
+    if (typeof item !== "string") {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** Runtime type guard for {@link PaynlessCliExitCode}. */
+export function isPaynlessCliExitCode(
+  value: unknown,
+): value is PaynlessCliExitCode {
+  return typeof value === "number" && EXIT_CODE_SET.has(value);
+}
+
+/** Runtime type guard for {@link PaynlessCliOutcomeDisposition}. */
+export function isPaynlessCliOutcomeDisposition(
+  value: unknown,
+): value is PaynlessCliOutcomeDisposition {
+  return typeof value === "string" && OUTCOME_DISPOSITION_SET.has(value);
+}
+
+/** Runtime type guard for {@link PaynlessCliWiredCapabilityKind}. */
+export function isPaynlessCliWiredCapabilityKind(
+  value: unknown,
+): value is PaynlessCliWiredCapabilityKind {
+  return typeof value === "string" && WIRED_CAPABILITY_KIND_SET.has(value);
+}
+
+/** Runtime type guard for {@link PaynlessCliPortName}. */
+export function isPaynlessCliPortName(
+  value: unknown,
+): value is PaynlessCliPortName {
+  return value === PAYNLESS_CLI_PORT_NAME;
+}
+
+/** Runtime type guard for {@link PaynlessCliTelemetryTarget}. */
+export function isPaynlessCliTelemetryTarget(
+  value: unknown,
+): value is PaynlessCliTelemetryTarget {
+  return value === PAYNLESS_CLI_TELEMETRY_TARGET;
+}
+
+/** Runtime type guard for {@link PaynlessCliSelfVerifyWiring}. */
+export function isPaynlessCliSelfVerifyWiring(
+  value: unknown,
+): value is PaynlessCliSelfVerifyWiring {
+  if (!isPlainObject(value)) {
+    return false;
+  }
+  return (
+    value["kind"] === "self-verify" &&
+    isWiredCliCapabilityDeclaration(value["declaration"]) &&
+    isStandardsCorpusPort(value["standardsCorpusPort"]) &&
+    isDigestAndFragmentPort(value["digestAndFragmentPort"]) &&
+    isGuardConfigAssetsPort(value["guardConfigAssetsPort"]) &&
+    isCreateSelfVerifyCapabilityPortFn(value["createSelfVerifyCapabilityPort"])
+  );
+}
+
+/** Runtime type guard for {@link PaynlessCliCapabilityWiring}. */
+export function isPaynlessCliCapabilityWiring(
+  value: unknown,
+): value is PaynlessCliCapabilityWiring {
+  return isPaynlessCliSelfVerifyWiring(value);
+}
+
+/** Runtime type guard for {@link PaynlessCliBinaryPortDeps}. */
+export function isPaynlessCliBinaryPortDeps(
+  value: unknown,
+): value is PaynlessCliBinaryPortDeps {
+  if (!isPlainObject(value)) {
+    return false;
+  }
+  if (
+    !isPathTaxonomyPort(value["pathTaxonomyPort"]) ||
+    !isHarnessSchemaGuardPort(value["harnessSchemaGuardPort"]) ||
+    !isCreateNodeFilesystemAdapterFn(value["createNodeFilesystemAdapter"])
+  ) {
+    return false;
+  }
+  if (
+    value["filesystemPort"] !== undefined &&
+    !isFilesystemPort(value["filesystemPort"])
+  ) {
+    return false;
+  }
+  if (
+    value["telemetryObserver"] !== undefined &&
+    !isNodeFilesystemTelemetryObserver(value["telemetryObserver"])
+  ) {
+    return false;
+  }
+  const capabilityWirings = value["capabilityWirings"];
+  if (!Array.isArray(capabilityWirings)) {
+    return false;
+  }
+  for (const wiring of capabilityWirings) {
+    if (!isPaynlessCliCapabilityWiring(wiring)) {
+      return false;
+    }
+  }
+  if (value["intakeDeclarations"] !== undefined) {
+    const declarations = value["intakeDeclarations"];
+    if (!Array.isArray(declarations)) {
+      return false;
+    }
+    for (const declaration of declarations) {
+      if (!isWiredCliCapabilityDeclaration(declaration)) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+/** Runtime type guard for {@link PaynlessCliRunParams}. */
+export function isPaynlessCliRunParams(
+  value: unknown,
+): value is PaynlessCliRunParams {
+  if (!isPlainObject(value)) {
+    return false;
+  }
+  return typeof value["defaultTargetRoot"] === "string";
+}
+
+/** Runtime type guard for {@link PaynlessCliRunPayload}. */
+export function isPaynlessCliRunPayload(
+  value: unknown,
+): value is PaynlessCliRunPayload {
+  if (!isPlainObject(value)) {
+    return false;
+  }
+  return isStringArray(value["argv"]);
+}
+
+/** Runtime type guard for {@link PaynlessCliInvocationOutcome}. */
+export function isPaynlessCliInvocationOutcome(
+  value: unknown,
+): value is PaynlessCliInvocationOutcome {
+  if (!isPlainObject(value)) {
+    return false;
+  }
+  if (
+    !isPaynlessCliExitCode(value["exitCode"]) ||
+    !isPaynlessCliOutcomeDisposition(value["disposition"]) ||
+    !isNonEmptyString(value["command"]) ||
+    typeof value["targetRoot"] !== "string" ||
+    !isNonEmptyString(value["summary"])
+  ) {
+    return false;
+  }
+  if (
+    Object.hasOwn(value, "refusalDetail") &&
+    !isNonEmptyString(value["refusalDetail"])
+  ) {
+    return false;
+  }
+  if (Object.hasOwn(value, "findings")) {
+    const findings = value["findings"];
+    if (!Array.isArray(findings)) {
+      return false;
+    }
+    for (const finding of findings) {
+      if (!isSelfVerifyFinding(finding)) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+/** Runtime type guard for {@link PaynlessCliRunFn}. */
+export function isPaynlessCliRunFn(value: unknown): value is PaynlessCliRunFn {
+  return typeof value === "function";
+}
+
+/** Runtime type guard for {@link PaynlessCliBinaryPort}. */
+export function isPaynlessCliBinaryPort(
+  value: unknown,
+): value is PaynlessCliBinaryPort {
+  if (!isPlainObject(value)) {
+    return false;
+  }
+  return isPaynlessCliRunFn(value["run"]);
+}
+
+/** Runtime type guard for {@link CreatePaynlessCliBinaryPortFn}. */
+export function isCreatePaynlessCliBinaryPortFn(
+  value: unknown,
+): value is CreatePaynlessCliBinaryPortFn {
+  return typeof value === "function";
+}
+
+/** Runtime type guard for {@link RunPaynlessCliFn}. */
+export function isRunPaynlessCliFn(value: unknown): value is RunPaynlessCliFn {
+  return typeof value === "function";
+}

@@ -3,26 +3,26 @@
  * Exported `PaynlessCliBinaryPort` (`./paynless-cli-main-wiring`, invoked by
  * `bin/paynless.mjs`) operating as a Node.js `>= 22.18.0` ESM
  * (`"type": "module"`) shared-equipment composition root with zero runtime
- * third-party npm dependencies over {@link paynlessCliArgIntake},
- * {@link @paynless/path-taxonomy-and-fragment-core/classify-repo-path},
- * {@link @paynless/path-taxonomy-and-fragment-core/digest-and-fragment-port},
- * {@link @paynless/harness-json-schema-guards/harness-schema-guard-port},
- * {@link @paynless/filesystem-boundary-port/filesystem-port},
- * {@link @paynless/node-filesystem-adapter/node-filesystem-adapter},
- * {@link @paynless/self-verify-capability/self-verify-capability-port},
- * {@link @paynless/standards-corpus/standards-corpus-port}, and
- * {@link @paynless/overlay-merge-core/guard-config-assets-port}.
+ * third-party npm dependencies over `paynlessCliArgIntake`,
+ * `@paynless/path-taxonomy-and-fragment-core/classify-repo-path`,
+ * `@paynless/path-taxonomy-and-fragment-core/digest-and-fragment-port`,
+ * `@paynless/harness-json-schema-guards/harness-schema-guard-port`,
+ * `@paynless/filesystem-boundary-port/filesystem-port`,
+ * `@paynless/node-filesystem-adapter/node-filesystem-adapter`,
+ * `@paynless/self-verify-capability/self-verify-capability-port`,
+ * `@paynless/standards-corpus/standards-corpus-port`, and
+ * `@paynless/overlay-merge-core/guard-config-assets-port`.
  *
  * Folder dependencies:
- * {@link paynlessCliArgIntake},
- * {@link @paynless/path-taxonomy-and-fragment-core/classify-repo-path},
- * {@link @paynless/path-taxonomy-and-fragment-core/digest-and-fragment-port},
- * {@link @paynless/harness-json-schema-guards/harness-schema-guard-port},
- * {@link @paynless/filesystem-boundary-port/filesystem-port},
- * {@link @paynless/node-filesystem-adapter/node-filesystem-adapter},
- * {@link @paynless/self-verify-capability/self-verify-capability-port},
- * {@link @paynless/standards-corpus/standards-corpus-port},
- * {@link @paynless/overlay-merge-core/guard-config-assets-port}.
+ * `paynlessCliArgIntake`,
+ * `@paynless/path-taxonomy-and-fragment-core/classify-repo-path`,
+ * `@paynless/path-taxonomy-and-fragment-core/digest-and-fragment-port`,
+ * `@paynless/harness-json-schema-guards/harness-schema-guard-port`,
+ * `@paynless/filesystem-boundary-port/filesystem-port`,
+ * `@paynless/node-filesystem-adapter/node-filesystem-adapter`,
+ * `@paynless/self-verify-capability/self-verify-capability-port`,
+ * `@paynless/standards-corpus/standards-corpus-port`,
+ * `@paynless/overlay-merge-core/guard-config-assets-port`.
  *
  * Requirements:
  * - `REQ-M2-CLI-02`
@@ -174,3 +174,385 @@
  * while letting `node --test` prove every span and outcome event via
  * `InMemoryTelemetryCapture`.
  */
+
+import type { FilesystemPort } from "@paynless/filesystem-boundary-port/filesystem-port/interface";
+import type {
+  NodeFilesystemTelemetryObserver,
+  NodeFsTelemetryInertSpanHandle,
+  NodeFsTelemetrySpanHandle,
+} from "@paynless/node-filesystem-adapter/node-filesystem-adapter/interface";
+import { isSelfVerifyOutcome } from "@paynless/self-verify-capability/self-verify-types/guard";
+import type { SelfVerifyFinding } from "@paynless/self-verify-capability/self-verify-types/interface";
+import {
+  isIntakePaynlessCliArgsPayload,
+  isPaynlessCliArgIntakeError,
+} from "../paynlessCliArgIntake/paynlessCliArgIntake.guard.ts";
+import { TARGET_ROOT_FLAG_NAME } from "../paynlessCliArgIntake/paynlessCliArgIntake.interface.ts";
+import { intakePaynlessCliArgs } from "../paynlessCliArgIntake/paynlessCliArgIntake.ts";
+import {
+  PAYNLESS_CLI_PORT_NAME,
+  PAYNLESS_CLI_TELEMETRY_TARGET,
+} from "./paynlessCliMainWiring.interface.ts";
+import type {
+  CreatePaynlessCliBinaryPortFn,
+  PaynlessCliBinaryPort,
+  PaynlessCliBinaryPortDeps,
+  PaynlessCliCapabilityWiring,
+  PaynlessCliInvocationOutcome,
+  PaynlessCliRunParams,
+  RunPaynlessCliFn,
+} from "./paynlessCliMainWiring.interface.ts";
+
+export {
+  PAYNLESS_CLI_EXIT_CODES,
+  PAYNLESS_CLI_OUTCOME_DISPOSITIONS,
+  PAYNLESS_CLI_PORT_NAME,
+  PAYNLESS_CLI_TELEMETRY_TARGET,
+  PAYNLESS_CLI_WIRED_CAPABILITY_KINDS,
+} from "./paynlessCliMainWiring.interface.ts";
+
+export type {
+  CreatePaynlessCliBinaryPortFn,
+  PaynlessCliBinaryPort,
+  PaynlessCliBinaryPortDeps,
+  PaynlessCliCapabilityWiring,
+  PaynlessCliExitCode,
+  PaynlessCliInvocationOutcome,
+  PaynlessCliOutcomeDisposition,
+  PaynlessCliPortName,
+  PaynlessCliRunFn,
+  PaynlessCliRunParams,
+  PaynlessCliRunPayload,
+  PaynlessCliSelfVerifyWiring,
+  PaynlessCliTelemetryTarget,
+  PaynlessCliWiredCapabilityKind,
+  RunPaynlessCliFn,
+} from "./paynlessCliMainWiring.interface.ts";
+
+export {
+  isCreatePaynlessCliBinaryPortFn,
+  isPaynlessCliBinaryPort,
+  isPaynlessCliBinaryPortDeps,
+  isPaynlessCliCapabilityWiring,
+  isPaynlessCliExitCode,
+  isPaynlessCliInvocationOutcome,
+  isPaynlessCliOutcomeDisposition,
+  isPaynlessCliPortName,
+  isPaynlessCliRunFn,
+  isPaynlessCliRunParams,
+  isPaynlessCliRunPayload,
+  isPaynlessCliSelfVerifyWiring,
+  isPaynlessCliTelemetryTarget,
+  isPaynlessCliWiredCapabilityKind,
+  isRunPaynlessCliFn,
+} from "./paynlessCliMainWiring.guard.ts";
+
+const INERT_SPAN_HANDLE: NodeFsTelemetryInertSpanHandle = Object.freeze({
+  recorded: false,
+});
+
+/**
+ * Production no-op structural telemetry observer used when
+ * `PaynlessCliBinaryPortDeps.telemetryObserver` is omitted (`REQ-M2-CLI-04`).
+ */
+export const NOOP_CLI_TELEMETRY_OBSERVER: NodeFilesystemTelemetryObserver =
+  Object.freeze({
+    startSpan: () => INERT_SPAN_HANDLE,
+    endSpan: () => undefined,
+    recordEvent: () => undefined,
+  });
+
+interface InitialSpanHints {
+  readonly command: string;
+  readonly targetRoot: string;
+}
+
+function extractInitialSpanHints(
+  payload: unknown,
+  defaultTargetRoot: string,
+): InitialSpanHints {
+  if (!isIntakePaynlessCliArgsPayload(payload)) {
+    return { command: "<none>", targetRoot: defaultTargetRoot };
+  }
+  const { argv } = payload;
+  const first = argv[0];
+  const command =
+    first !== undefined && first.trim().length > 0 ? first : "<none>";
+  let targetRoot = defaultTargetRoot;
+  for (let i = 1; i < argv.length; i += 1) {
+    const token = argv[i];
+    if (token === undefined) {
+      continue;
+    }
+    if (token === TARGET_ROOT_FLAG_NAME) {
+      const next = argv[i + 1];
+      if (next !== undefined && next.trim().length > 0) {
+        targetRoot = next;
+      }
+      break;
+    }
+    if (token.startsWith(`${TARGET_ROOT_FLAG_NAME}=`)) {
+      const inline = token.slice(TARGET_ROOT_FLAG_NAME.length + 1);
+      if (inline.trim().length > 0) {
+        targetRoot = inline;
+      }
+      break;
+    }
+  }
+  return { command, targetRoot };
+}
+
+function emitOutcomeEvent(
+  observer: NodeFilesystemTelemetryObserver,
+  spanHandle: NodeFsTelemetrySpanHandle,
+  outcome: PaynlessCliInvocationOutcome,
+): void {
+  observer.recordEvent({
+    name: "paynlessCli.run.outcome",
+    level: outcome.exitCode === 0 ? "info" : "error",
+    target: PAYNLESS_CLI_TELEMETRY_TARGET,
+    fields: {
+      command: outcome.command,
+      targetRoot: outcome.targetRoot,
+      port: PAYNLESS_CLI_PORT_NAME,
+      exitCode: outcome.exitCode,
+      disposition: outcome.disposition,
+      refusalDetail: outcome.refusalDetail ?? null,
+    },
+    ...(spanHandle.recorded ? { parentSpanId: spanHandle.spanId } : {}),
+  });
+}
+
+function formatSelfVerifyFindingsSummary(
+  findings: readonly SelfVerifyFinding[],
+): string {
+  const details = findings.map((finding) => {
+    const linkSuffix =
+      finding.linkTarget !== undefined ? ` -> ${finding.linkTarget}` : "";
+    return `[${finding.kind}] ${finding.path}${linkSuffix}: ${finding.message}`;
+  });
+  return `Paynless self-verification failed (${findings.length} violation(s)): ${details.join("; ")}`;
+}
+
+async function dispatchWiredCapability(
+  wiring: PaynlessCliCapabilityWiring,
+  deps: PaynlessCliBinaryPortDeps,
+  boundFilesystemPort: FilesystemPort,
+  command: string,
+  targetRoot: string,
+): Promise<PaynlessCliInvocationOutcome> {
+  switch (wiring.kind) {
+    case "self-verify": {
+      const capabilityPort = wiring.createSelfVerifyCapabilityPort({
+        standardsCorpusPort: wiring.standardsCorpusPort,
+        pathTaxonomyPort: deps.pathTaxonomyPort,
+        digestAndFragmentPort: wiring.digestAndFragmentPort,
+        harnessSchemaGuardPort: deps.harnessSchemaGuardPort,
+        filesystemPort: boundFilesystemPort,
+        guardConfigAssetsPort: wiring.guardConfigAssetsPort,
+      });
+      const verifyResult = await capabilityPort.verifySelf({}, {});
+      if (isSelfVerifyOutcome(verifyResult)) {
+        switch (verifyResult.status) {
+          case "pass":
+            return {
+              exitCode: 0,
+              disposition: "conformant",
+              command,
+              targetRoot: verifyResult.report.targetRoot,
+              summary: "Paynless self-verification passed with zero findings.",
+              findings: verifyResult.report.findings,
+            };
+          case "fail":
+            return {
+              exitCode: 1,
+              disposition: "verificationViolation",
+              command,
+              targetRoot: verifyResult.report.targetRoot,
+              summary: formatSelfVerifyFindingsSummary(
+                verifyResult.report.findings,
+              ),
+              refusalDetail: `self-verify-violations:${verifyResult.report.findings.length}`,
+              findings: verifyResult.report.findings,
+            };
+        }
+        const exhaustiveStatus: never = verifyResult;
+        return exhaustiveStatus;
+      }
+      switch (verifyResult.disposition) {
+        case "valueRefusal":
+          return {
+            exitCode: 2,
+            disposition: "valueRefusal",
+            command,
+            targetRoot,
+            summary: `${verifyResult.path}: ${verifyResult.message}`,
+            refusalDetail: verifyResult.detail,
+          };
+        case "preEffectFailure":
+          return {
+            exitCode: 1,
+            disposition: "preEffectFailure",
+            command,
+            targetRoot,
+            summary: `${verifyResult.path}: ${verifyResult.message}`,
+            refusalDetail: verifyResult.detail,
+          };
+      }
+      const exhaustiveDisposition: never = verifyResult.disposition;
+      return exhaustiveDisposition;
+    }
+  }
+  const exhaustiveWiring: never = wiring.kind;
+  return exhaustiveWiring;
+}
+
+/**
+ * Executes one Paynless CLI invocation over untrusted `payload` arguments,
+ * binding mandatory need edges, dispatching exhaustively over wired capability
+ * registrations, and emitting a closed invocation span plus structured outcome
+ * event (`REQ-M2-CLI-02`, `REQ-M2-CLI-03`, `REQ-M2-CLI-04`).
+ *
+ * @example
+ * // Covers: REQ-M2-CLI-02, REQ-M2-CLI-03, REQ-M2-CLI-04, BRANCH-CLI-WIRING-SELF-VERIFY-PASS
+ * const outcome = await runPaynlessCli(
+ *   deps,
+ *   { defaultTargetRoot: "/workspace/paynless" },
+ *   { argv: ["verify", "--self"] },
+ * );
+ */
+export const runPaynlessCli: RunPaynlessCliFn = async (
+  deps: PaynlessCliBinaryPortDeps,
+  params: PaynlessCliRunParams,
+  payload: unknown,
+): Promise<PaynlessCliInvocationOutcome> => {
+  const observer = deps.telemetryObserver ?? NOOP_CLI_TELEMETRY_OBSERVER;
+  const hints = extractInitialSpanHints(payload, params.defaultTargetRoot);
+  const spanHandle = observer.startSpan({
+    name: "paynlessCli.run",
+    level: "info",
+    target: PAYNLESS_CLI_TELEMETRY_TARGET,
+    fields: {
+      command: hints.command,
+      targetRoot: hints.targetRoot,
+      port: PAYNLESS_CLI_PORT_NAME,
+    },
+  });
+
+  try {
+    const wiredDeclarations =
+      deps.intakeDeclarations ??
+      deps.capabilityWirings.map((wiring) => wiring.declaration);
+    const intakeResult = intakePaynlessCliArgs(
+      {},
+      {
+        wiredCapabilities: wiredDeclarations,
+        defaultTargetRoot: params.defaultTargetRoot,
+      },
+      payload,
+    );
+
+    if (isPaynlessCliArgIntakeError(intakeResult)) {
+      const outcome: PaynlessCliInvocationOutcome = {
+        exitCode: 2,
+        disposition: "valueRefusal",
+        command: intakeResult.subcommand ?? hints.command,
+        targetRoot: hints.targetRoot,
+        summary: intakeResult.message,
+        refusalDetail: intakeResult.code,
+      };
+      emitOutcomeEvent(observer, spanHandle, outcome);
+      return outcome;
+    }
+
+    const matchedWiring = deps.capabilityWirings.find(
+      (wiring) =>
+        wiring.declaration.capabilityId === intakeResult.capabilityId &&
+        wiring.declaration.subcommand === intakeResult.subcommand,
+    );
+    if (matchedWiring === undefined) {
+      const outcome: PaynlessCliInvocationOutcome = {
+        exitCode: 2,
+        disposition: "valueRefusal",
+        command: intakeResult.subcommand,
+        targetRoot: intakeResult.targetRoot,
+        summary: `Subcommand "${intakeResult.subcommand}" (${intakeResult.capabilityId}) has no active capability wiring edge.`,
+        refusalDetail: `unwired-capability:${intakeResult.capabilityId}`,
+      };
+      emitOutcomeEvent(observer, spanHandle, outcome);
+      return outcome;
+    }
+
+    let boundFilesystemPort: FilesystemPort;
+    if (deps.filesystemPort !== undefined) {
+      boundFilesystemPort = deps.filesystemPort;
+    } else {
+      const adapterResult = deps.createNodeFilesystemAdapter(
+        { targetRoot: intakeResult.targetRoot },
+        { telemetryObserver: observer },
+      );
+      if (!adapterResult.ok) {
+        const outcome: PaynlessCliInvocationOutcome = {
+          exitCode: 1,
+          disposition: "preEffectFailure",
+          command: intakeResult.subcommand,
+          targetRoot: intakeResult.targetRoot,
+          summary: adapterResult.error.message,
+          refusalDetail: `${adapterResult.error.kind}:${adapterResult.error.field}`,
+        };
+        emitOutcomeEvent(observer, spanHandle, outcome);
+        return outcome;
+      }
+      boundFilesystemPort = adapterResult.value;
+    }
+
+    const outcome = await dispatchWiredCapability(
+      matchedWiring,
+      deps,
+      boundFilesystemPort,
+      intakeResult.subcommand,
+      intakeResult.targetRoot,
+    );
+    emitOutcomeEvent(observer, spanHandle, outcome);
+    return outcome;
+  } finally {
+    observer.endSpan(spanHandle);
+  }
+};
+
+/**
+ * Binds mandatory need edges, optional structural telemetry observer, and
+ * additive per-subcommand capability `wiring` registrations into an immutable
+ * {@link PaynlessCliBinaryPort} (`REQ-M2-CLI-02`, `REQ-M2-CLI-04`,
+ * `BRANCH-CLI-PORT-BIND`).
+ *
+ * @example
+ * // Covers: REQ-M2-CLI-02, REQ-M2-CLI-04, BRANCH-CLI-PORT-BIND
+ * const port = createPaynlessCliBinaryPort(deps);
+ * const outcome = await port.run(
+ *   { defaultTargetRoot: "/workspace/paynless" },
+ *   { argv: ["verify", "--self"] },
+ * );
+ */
+export const createPaynlessCliBinaryPort: CreatePaynlessCliBinaryPortFn = (
+  deps: PaynlessCliBinaryPortDeps,
+): PaynlessCliBinaryPort => {
+  const boundDeps: PaynlessCliBinaryPortDeps = {
+    pathTaxonomyPort: deps.pathTaxonomyPort,
+    harnessSchemaGuardPort: deps.harnessSchemaGuardPort,
+    createNodeFilesystemAdapter: deps.createNodeFilesystemAdapter,
+    ...(deps.filesystemPort !== undefined
+      ? { filesystemPort: deps.filesystemPort }
+      : {}),
+    telemetryObserver: deps.telemetryObserver ?? NOOP_CLI_TELEMETRY_OBSERVER,
+    capabilityWirings: [...deps.capabilityWirings],
+    ...(deps.intakeDeclarations !== undefined
+      ? { intakeDeclarations: [...deps.intakeDeclarations] }
+      : {}),
+  };
+
+  return Object.freeze({
+    run: (params: PaynlessCliRunParams, payload: unknown) =>
+      runPaynlessCli(boundDeps, params, payload),
+  });
+};

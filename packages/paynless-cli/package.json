@@ -21,6 +21,9 @@
     "@paynless/telemetry-capture": "0.1.0"
   },
   "exports": {
-    "./paynless-cli-main-wiring": "./src/paynlessCliMainWiring/paynlessCliMainWiring.ts"
+    "./paynless-cli-main-wiring": "./src/paynlessCliMainWiring/paynlessCliMainWiring.ts",
+    "./paynless-cli-main-wiring/interface": "./src/paynlessCliMainWiring/paynlessCliMainWiring.interface.ts",
+    "./paynless-cli-main-wiring/guard": "./src/paynlessCliMainWiring/paynlessCliMainWiring.guard.ts",
+    "./paynless-cli-main-wiring/test-support": "./src/paynlessCliMainWiring/paynlessCliMainWiring.mock.ts"
   }
 }

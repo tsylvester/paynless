@@ -1,0 +1,426 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { buildFilesystemPort } from "@paynless/filesystem-boundary-port/filesystem-port/test-support";
+import { buildNodeFilesystemTelemetryObserver } from "@paynless/node-filesystem-adapter/node-filesystem-adapter/test-support";
+import { buildSelfVerifyFinding } from "@paynless/self-verify-capability/self-verify-types/test-support";
+import { buildWiredCliCapabilityDeclaration } from "../paynlessCliArgIntake/paynlessCliArgIntake.mock.ts";
+import {
+  isCreatePaynlessCliBinaryPortFn,
+  isPaynlessCliBinaryPort,
+  isPaynlessCliBinaryPortDeps,
+  isPaynlessCliCapabilityWiring,
+  isPaynlessCliExitCode,
+  isPaynlessCliInvocationOutcome,
+  isPaynlessCliOutcomeDisposition,
+  isPaynlessCliPortName,
+  isPaynlessCliRunFn,
+  isPaynlessCliRunParams,
+  isPaynlessCliRunPayload,
+  isPaynlessCliSelfVerifyWiring,
+  isPaynlessCliTelemetryTarget,
+  isPaynlessCliWiredCapabilityKind,
+  isRunPaynlessCliFn,
+} from "./paynlessCliMainWiring.guard.ts";
+import {
+  PAYNLESS_CLI_EXIT_CODES,
+  PAYNLESS_CLI_OUTCOME_DISPOSITIONS,
+  PAYNLESS_CLI_PORT_NAME,
+  PAYNLESS_CLI_TELEMETRY_TARGET,
+  PAYNLESS_CLI_WIRED_CAPABILITY_KINDS,
+} from "./paynlessCliMainWiring.interface.ts";
+import {
+  buildPaynlessCliBinaryPort,
+  buildPaynlessCliBinaryPortDeps,
+  buildPaynlessCliCapabilityWiring,
+  buildPaynlessCliInvocationOutcome,
+  buildPaynlessCliRunParams,
+  buildPaynlessCliRunPayload,
+  buildPaynlessCliSelfVerifyWiring,
+  invalidatePaynlessCliBinaryPort,
+  invalidatePaynlessCliBinaryPortDeps,
+  invalidatePaynlessCliInvocationOutcome,
+  invalidatePaynlessCliRunParams,
+  invalidatePaynlessCliRunPayload,
+  invalidatePaynlessCliSelfVerifyWiring,
+  mockCreatePaynlessCliBinaryPort,
+  mockPaynlessCliRun,
+  mockRunPaynlessCli,
+} from "./paynlessCliMainWiring.mock.ts";
+
+const NON_OBJECTS: readonly unknown[] = [null, undefined, 7, "x", true, []];
+
+function omitKey(obj: object, key: string): unknown {
+  return Object.fromEntries(
+    Object.entries(obj).filter(([entryKey]) => entryKey !== key),
+  );
+}
+
+/**
+ * Covers: REQ-M2-CLI-02, REQ-M2-CLI-03, REQ-M2-CLI-04
+ * Contract: closed-set literal guards accept all declared members and reject invalid inputs.
+ * Arrange: declared tuples and literal constants alongside invalid candidate values.
+ * Act:     evaluate each closed-set guard on valid and invalid inputs.
+ * Assert:  every valid member returns true and every invalid value returns false.
+ */
+test("closed-set literal guards accept declared members and reject non-members", () => {
+  // Arrange
+  const invalidExitCodes: readonly unknown[] = [...NON_OBJECTS, -1, 3, "0"];
+  const invalidDispositions: readonly unknown[] = [
+    ...NON_OBJECTS,
+    "unknown",
+    "",
+  ];
+  const invalidKinds: readonly unknown[] = [...NON_OBJECTS, "deploy", ""];
+
+  // Act
+  const validExitCodeResults = PAYNLESS_CLI_EXIT_CODES.map((code) =>
+    isPaynlessCliExitCode(code),
+  );
+  const invalidExitCodeResults = invalidExitCodes.map((invalid) =>
+    isPaynlessCliExitCode(invalid),
+  );
+  const validDispositionResults = PAYNLESS_CLI_OUTCOME_DISPOSITIONS.map(
+    (disposition) => isPaynlessCliOutcomeDisposition(disposition),
+  );
+  const invalidDispositionResults = invalidDispositions.map((invalid) =>
+    isPaynlessCliOutcomeDisposition(invalid),
+  );
+  const validKindResults = PAYNLESS_CLI_WIRED_CAPABILITY_KINDS.map((kind) =>
+    isPaynlessCliWiredCapabilityKind(kind),
+  );
+  const invalidKindResults = invalidKinds.map((invalid) =>
+    isPaynlessCliWiredCapabilityKind(invalid),
+  );
+  const portNameValid = isPaynlessCliPortName(PAYNLESS_CLI_PORT_NAME);
+  const portNameInvalid = isPaynlessCliPortName("OtherPort");
+  const targetValid = isPaynlessCliTelemetryTarget(
+    PAYNLESS_CLI_TELEMETRY_TARGET,
+  );
+  const targetInvalid = isPaynlessCliTelemetryTarget("other-target");
+
+  // Assert
+  assert.strictEqual(
+    validExitCodeResults.every((r) => r),
+    true,
+  );
+  assert.strictEqual(
+    invalidExitCodeResults.every((r) => !r),
+    true,
+  );
+  assert.strictEqual(
+    validDispositionResults.every((r) => r),
+    true,
+  );
+  assert.strictEqual(
+    invalidDispositionResults.every((r) => !r),
+    true,
+  );
+  assert.strictEqual(
+    validKindResults.every((r) => r),
+    true,
+  );
+  assert.strictEqual(
+    invalidKindResults.every((r) => !r),
+    true,
+  );
+  assert.strictEqual(portNameValid, true);
+  assert.strictEqual(portNameInvalid, false);
+  assert.strictEqual(targetValid, true);
+  assert.strictEqual(targetInvalid, false);
+}); // closed-set literal guards accept declared members and reject non-members
+
+/**
+ * Covers: REQ-M2-CLI-02, REQ-M2-CLI-03
+ * Contract: isPaynlessCliSelfVerifyWiring and isPaynlessCliCapabilityWiring satisfy cases 1-5 of the guard checklist.
+ * Arrange: valid default, valid override, non-objects, corrupted fields, and omitted required fields.
+ * Act:     evaluate isPaynlessCliSelfVerifyWiring and isPaynlessCliCapabilityWiring on each sample.
+ * Assert:  valid samples return true and all invalid samples return false.
+ */
+test("isPaynlessCliSelfVerifyWiring and isPaynlessCliCapabilityWiring enforce required surface", () => {
+  // Arrange
+  const validDefault = buildPaynlessCliSelfVerifyWiring();
+  const validOverride = buildPaynlessCliSelfVerifyWiring({
+    declaration: buildWiredCliCapabilityDeclaration({
+      capabilityId: "self-verify-custom",
+    }),
+  });
+  const corruptedSamples: readonly unknown[] = [
+    invalidatePaynlessCliSelfVerifyWiring({ kind: "unknown" }),
+    invalidatePaynlessCliSelfVerifyWiring({ declaration: "bad" }),
+    invalidatePaynlessCliSelfVerifyWiring({ standardsCorpusPort: {} }),
+    invalidatePaynlessCliSelfVerifyWiring({ digestAndFragmentPort: {} }),
+    invalidatePaynlessCliSelfVerifyWiring({ guardConfigAssetsPort: {} }),
+    invalidatePaynlessCliSelfVerifyWiring({
+      createSelfVerifyCapabilityPort: "not-a-fn",
+    }),
+  ];
+  const requiredKeys = [
+    "kind",
+    "declaration",
+    "standardsCorpusPort",
+    "digestAndFragmentPort",
+    "guardConfigAssetsPort",
+    "createSelfVerifyCapabilityPort",
+  ];
+
+  // Act
+  const defaultOk = isPaynlessCliSelfVerifyWiring(validDefault);
+  const overrideOk = isPaynlessCliSelfVerifyWiring(validOverride);
+  const unionOk = isPaynlessCliCapabilityWiring(
+    buildPaynlessCliCapabilityWiring(),
+  );
+  const nonObjectResults = NON_OBJECTS.map(
+    (item) =>
+      isPaynlessCliSelfVerifyWiring(item) ||
+      isPaynlessCliCapabilityWiring(item),
+  );
+  const corruptedResults = corruptedSamples.map((item) =>
+    isPaynlessCliSelfVerifyWiring(item),
+  );
+  const omittedResults = requiredKeys.map((key) =>
+    isPaynlessCliSelfVerifyWiring(omitKey(validDefault, key)),
+  );
+
+  // Assert
+  assert.strictEqual(defaultOk, true);
+  assert.strictEqual(overrideOk, true);
+  assert.strictEqual(unionOk, true);
+  assert.strictEqual(
+    nonObjectResults.every((r) => !r),
+    true,
+  );
+  assert.strictEqual(
+    corruptedResults.every((r) => !r),
+    true,
+  );
+  assert.strictEqual(
+    omittedResults.every((r) => !r),
+    true,
+  );
+}); // isPaynlessCliSelfVerifyWiring and isPaynlessCliCapabilityWiring enforce required surface
+
+/**
+ * Covers: REQ-M2-CLI-02, REQ-M2-CLI-03, REQ-M2-CLI-04
+ * Contract: isPaynlessCliBinaryPortDeps satisfies cases 1-6 including optional filesystemPort, telemetryObserver, and intakeDeclarations.
+ * Arrange: valid default, valid overrides with all optionals populated, non-objects, corrupted required and optional fields, and omitted required fields.
+ * Act:     evaluate isPaynlessCliBinaryPortDeps on every sample.
+ * Assert:  valid samples return true and all corrupted or missing-key samples return false.
+ */
+test("isPaynlessCliBinaryPortDeps satisfies 6-case guard checklist", () => {
+  // Arrange
+  const validDefault = buildPaynlessCliBinaryPortDeps();
+  const validWithOptionals = buildPaynlessCliBinaryPortDeps({
+    filesystemPort: buildFilesystemPort(),
+    telemetryObserver: buildNodeFilesystemTelemetryObserver(),
+    intakeDeclarations: [buildWiredCliCapabilityDeclaration()],
+  });
+  const corruptedRequired: readonly unknown[] = [
+    invalidatePaynlessCliBinaryPortDeps({ pathTaxonomyPort: {} }),
+    invalidatePaynlessCliBinaryPortDeps({ harnessSchemaGuardPort: {} }),
+    invalidatePaynlessCliBinaryPortDeps({
+      createNodeFilesystemAdapter: "bad",
+    }),
+    invalidatePaynlessCliBinaryPortDeps({ capabilityWirings: ["bad"] }),
+  ];
+  const corruptedOptional: readonly unknown[] = [
+    invalidatePaynlessCliBinaryPortDeps({ filesystemPort: {} }),
+    invalidatePaynlessCliBinaryPortDeps({ telemetryObserver: {} }),
+    invalidatePaynlessCliBinaryPortDeps({ intakeDeclarations: ["bad"] }),
+  ];
+  const requiredKeys = [
+    "pathTaxonomyPort",
+    "harnessSchemaGuardPort",
+    "createNodeFilesystemAdapter",
+    "capabilityWirings",
+  ];
+
+  // Act
+  const defaultOk = isPaynlessCliBinaryPortDeps(validDefault);
+  const withOptionalsOk = isPaynlessCliBinaryPortDeps(validWithOptionals);
+  const nonObjectResults = NON_OBJECTS.map((item) =>
+    isPaynlessCliBinaryPortDeps(item),
+  );
+  const corruptedResults = [...corruptedRequired, ...corruptedOptional].map(
+    (item) => isPaynlessCliBinaryPortDeps(item),
+  );
+  const omittedResults = requiredKeys.map((key) =>
+    isPaynlessCliBinaryPortDeps(omitKey(validDefault, key)),
+  );
+
+  // Assert
+  assert.strictEqual(defaultOk, true);
+  assert.strictEqual(withOptionalsOk, true);
+  assert.strictEqual(
+    nonObjectResults.every((r) => !r),
+    true,
+  );
+  assert.strictEqual(
+    corruptedResults.every((r) => !r),
+    true,
+  );
+  assert.strictEqual(
+    omittedResults.every((r) => !r),
+    true,
+  );
+}); // isPaynlessCliBinaryPortDeps satisfies 6-case guard checklist
+
+/**
+ * Covers: REQ-M2-CLI-02
+ * Contract: isPaynlessCliRunParams and isPaynlessCliRunPayload satisfy cases 1-5 of the guard checklist.
+ * Arrange: valid defaults, valid overrides, non-objects, corrupted properties, and omitted required keys.
+ * Act:     evaluate both guards over each sample.
+ * Assert:  valid samples return true and invalid samples return false.
+ */
+test("isPaynlessCliRunParams and isPaynlessCliRunPayload enforce required surfaces", () => {
+  // Arrange
+  const validParams = buildPaynlessCliRunParams();
+  const validParamsOverride = buildPaynlessCliRunParams({
+    defaultTargetRoot: "/custom/root",
+  });
+  const validPayload = buildPaynlessCliRunPayload();
+  const validPayloadOverride = buildPaynlessCliRunPayload({ argv: [] });
+
+  // Act
+  const paramsDefaultOk = isPaynlessCliRunParams(validParams);
+  const paramsOverrideOk = isPaynlessCliRunParams(validParamsOverride);
+  const payloadDefaultOk = isPaynlessCliRunPayload(validPayload);
+  const payloadOverrideOk = isPaynlessCliRunPayload(validPayloadOverride);
+  const nonObjectResults = NON_OBJECTS.map(
+    (item) => isPaynlessCliRunParams(item) || isPaynlessCliRunPayload(item),
+  );
+  const badParamsCorrupt = isPaynlessCliRunParams(
+    invalidatePaynlessCliRunParams({ defaultTargetRoot: 42 }),
+  );
+  const badParamsOmit = isPaynlessCliRunParams(
+    omitKey(validParams, "defaultTargetRoot"),
+  );
+  const badPayloadCorrupt = isPaynlessCliRunPayload(
+    invalidatePaynlessCliRunPayload({ argv: [123] }),
+  );
+  const badPayloadOmit = isPaynlessCliRunPayload(omitKey(validPayload, "argv"));
+
+  // Assert
+  assert.strictEqual(paramsDefaultOk, true);
+  assert.strictEqual(paramsOverrideOk, true);
+  assert.strictEqual(payloadDefaultOk, true);
+  assert.strictEqual(payloadOverrideOk, true);
+  assert.strictEqual(
+    nonObjectResults.every((r) => !r),
+    true,
+  );
+  assert.strictEqual(badParamsCorrupt, false);
+  assert.strictEqual(badParamsOmit, false);
+  assert.strictEqual(badPayloadCorrupt, false);
+  assert.strictEqual(badPayloadOmit, false);
+}); // isPaynlessCliRunParams and isPaynlessCliRunPayload enforce required surfaces
+
+/**
+ * Covers: REQ-M2-CLI-02, REQ-M2-CLI-03, REQ-M2-CLI-04
+ * Contract: isPaynlessCliInvocationOutcome satisfies cases 1-6 including optional refusalDetail and findings.
+ * Arrange: valid default, valid overrides with optionals, non-objects, corrupted required and optional fields, and omitted required keys.
+ * Act:     evaluate isPaynlessCliInvocationOutcome on every sample.
+ * Assert:  valid samples return true and invalid samples return false.
+ */
+test("isPaynlessCliInvocationOutcome satisfies 6-case guard checklist", () => {
+  // Arrange
+  const validDefault = buildPaynlessCliInvocationOutcome();
+  const validWithOptionals = buildPaynlessCliInvocationOutcome({
+    exitCode: 1,
+    disposition: "verificationViolation",
+    refusalDetail: "self-verify-violations:1",
+    findings: [buildSelfVerifyFinding()],
+  });
+  const corruptedSamples: readonly unknown[] = [
+    invalidatePaynlessCliInvocationOutcome({ exitCode: 99 }),
+    invalidatePaynlessCliInvocationOutcome({ disposition: "bogus" }),
+    invalidatePaynlessCliInvocationOutcome({ command: "" }),
+    invalidatePaynlessCliInvocationOutcome({ targetRoot: 123 }),
+    invalidatePaynlessCliInvocationOutcome({ summary: "" }),
+    invalidatePaynlessCliInvocationOutcome({ refusalDetail: "" }),
+    invalidatePaynlessCliInvocationOutcome({ findings: ["not-a-finding"] }),
+  ];
+  const requiredKeys = [
+    "exitCode",
+    "disposition",
+    "command",
+    "targetRoot",
+    "summary",
+  ];
+
+  // Act
+  const defaultOk = isPaynlessCliInvocationOutcome(validDefault);
+  const withOptionalsOk = isPaynlessCliInvocationOutcome(validWithOptionals);
+  const nonObjectResults = NON_OBJECTS.map((item) =>
+    isPaynlessCliInvocationOutcome(item),
+  );
+  const corruptedResults = corruptedSamples.map((item) =>
+    isPaynlessCliInvocationOutcome(item),
+  );
+  const omittedResults = requiredKeys.map((key) =>
+    isPaynlessCliInvocationOutcome(omitKey(validDefault, key)),
+  );
+
+  // Assert
+  assert.strictEqual(defaultOk, true);
+  assert.strictEqual(withOptionalsOk, true);
+  assert.strictEqual(
+    nonObjectResults.every((r) => !r),
+    true,
+  );
+  assert.strictEqual(
+    corruptedResults.every((r) => !r),
+    true,
+  );
+  assert.strictEqual(
+    omittedResults.every((r) => !r),
+    true,
+  );
+}); // isPaynlessCliInvocationOutcome satisfies 6-case guard checklist
+
+/**
+ * Covers: REQ-M2-CLI-02, REQ-M2-CLI-04
+ * Contract: isPaynlessCliBinaryPort and owned *Fn guards accept valid values and reject invalid inputs.
+ * Arrange: valid port, valid function mocks, non-objects, corrupted port, and omitted run property.
+ * Act:     evaluate isPaynlessCliBinaryPort, isPaynlessCliRunFn, isCreatePaynlessCliBinaryPortFn, and isRunPaynlessCliFn.
+ * Assert:  valid values return true and all invalid values return false.
+ */
+test("isPaynlessCliBinaryPort and owned function guards enforce their contracts", () => {
+  // Arrange
+  const validPort = buildPaynlessCliBinaryPort();
+  const validPortOverride = buildPaynlessCliBinaryPort({
+    run: mockPaynlessCliRun,
+  });
+
+  // Act
+  const portOk = isPaynlessCliBinaryPort(validPort);
+  const portOverrideOk = isPaynlessCliBinaryPort(validPortOverride);
+  const runFnOk = isPaynlessCliRunFn(mockPaynlessCliRun);
+  const createFnOk = isCreatePaynlessCliBinaryPortFn(
+    mockCreatePaynlessCliBinaryPort,
+  );
+  const runCliFnOk = isRunPaynlessCliFn(mockRunPaynlessCli);
+  const nonObjectResults = NON_OBJECTS.map(
+    (item) =>
+      isPaynlessCliBinaryPort(item) ||
+      isPaynlessCliRunFn(item) ||
+      isCreatePaynlessCliBinaryPortFn(item) ||
+      isRunPaynlessCliFn(item),
+  );
+  const corruptedPort = isPaynlessCliBinaryPort(
+    invalidatePaynlessCliBinaryPort({ run: "bad" }),
+  );
+  const omittedPort = isPaynlessCliBinaryPort(omitKey(validPort, "run"));
+
+  // Assert
+  assert.strictEqual(portOk, true);
+  assert.strictEqual(portOverrideOk, true);
+  assert.strictEqual(runFnOk, true);
+  assert.strictEqual(createFnOk, true);
+  assert.strictEqual(runCliFnOk, true);
+  assert.strictEqual(
+    nonObjectResults.every((r) => !r),
+    true,
+  );
+  assert.strictEqual(corruptedPort, false);
+  assert.strictEqual(omittedPort, false);
+}); // isPaynlessCliBinaryPort and owned function guards enforce their contracts

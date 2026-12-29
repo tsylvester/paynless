@@ -1,0 +1,216 @@
+import { buildHarnessSchemaGuardPort } from "@paynless/harness-json-schema-guards/harness-schema-guard-port/test-support";
+import { mockCreateNodeFilesystemAdapter } from "@paynless/node-filesystem-adapter/node-filesystem-adapter/test-support";
+import { buildGuardConfigAssetsPort } from "@paynless/overlay-merge-core/guard-config-assets-port/test-support";
+import { buildPathTaxonomyPort } from "@paynless/path-taxonomy-and-fragment-core/classify-repo-path/test-support";
+import { buildDigestAndFragmentPort } from "@paynless/path-taxonomy-and-fragment-core/digest-and-fragment-port/test-support";
+import { mockCreateSelfVerifyCapabilityPort } from "@paynless/self-verify-capability/self-verify-capability-port/test-support";
+import { buildStandardsCorpusPort } from "@paynless/standards-corpus/standards-corpus-port/test-support";
+import { buildWiredCliCapabilityDeclaration } from "../paynlessCliArgIntake/paynlessCliArgIntake.mock.ts";
+import type {
+  CreatePaynlessCliBinaryPortFn,
+  PaynlessCliBinaryPort,
+  PaynlessCliBinaryPortDeps,
+  PaynlessCliCapabilityWiring,
+  PaynlessCliInvocationOutcome,
+  PaynlessCliRunFn,
+  PaynlessCliRunParams,
+  PaynlessCliRunPayload,
+  PaynlessCliSelfVerifyWiring,
+  RunPaynlessCliFn,
+} from "./paynlessCliMainWiring.interface.ts";
+
+/** Override type for {@link buildPaynlessCliSelfVerifyWiring}. */
+export type PaynlessCliSelfVerifyWiringOverrides =
+  Partial<PaynlessCliSelfVerifyWiring>;
+
+/** Corruption type for {@link invalidatePaynlessCliSelfVerifyWiring}. */
+export type PaynlessCliSelfVerifyWiringCorruptions = {
+  [K in keyof PaynlessCliSelfVerifyWiring]?: unknown;
+};
+
+/** Builds a valid `PaynlessCliSelfVerifyWiring` fixture. */
+export function buildPaynlessCliSelfVerifyWiring(
+  overrides?: PaynlessCliSelfVerifyWiringOverrides,
+): PaynlessCliSelfVerifyWiring {
+  const base: PaynlessCliSelfVerifyWiring = {
+    kind: "self-verify",
+    declaration: buildWiredCliCapabilityDeclaration(),
+    standardsCorpusPort: buildStandardsCorpusPort(),
+    digestAndFragmentPort: buildDigestAndFragmentPort(),
+    guardConfigAssetsPort: buildGuardConfigAssetsPort(),
+    createSelfVerifyCapabilityPort: mockCreateSelfVerifyCapabilityPort,
+  };
+  return overrides ? { ...base, ...overrides } : base;
+}
+
+/** Builds a corrupted `PaynlessCliSelfVerifyWiring` value typed `unknown`. */
+export function invalidatePaynlessCliSelfVerifyWiring(
+  corruptions: PaynlessCliSelfVerifyWiringCorruptions,
+): unknown {
+  return { ...buildPaynlessCliSelfVerifyWiring(), ...corruptions };
+}
+
+/** Builds a valid `PaynlessCliCapabilityWiring` fixture. */
+export function buildPaynlessCliCapabilityWiring(
+  override?: PaynlessCliCapabilityWiring,
+): PaynlessCliCapabilityWiring {
+  return override !== undefined ? override : buildPaynlessCliSelfVerifyWiring();
+}
+
+/** Override type for {@link buildPaynlessCliBinaryPortDeps}. */
+export type PaynlessCliBinaryPortDepsOverrides =
+  Partial<PaynlessCliBinaryPortDeps>;
+
+/** Corruption type for {@link invalidatePaynlessCliBinaryPortDeps}. */
+export type PaynlessCliBinaryPortDepsCorruptions = {
+  [K in keyof PaynlessCliBinaryPortDeps]?: unknown;
+};
+
+/** Builds a valid `PaynlessCliBinaryPortDeps` fixture. */
+export function buildPaynlessCliBinaryPortDeps(
+  overrides?: PaynlessCliBinaryPortDepsOverrides,
+): PaynlessCliBinaryPortDeps {
+  const base: PaynlessCliBinaryPortDeps = {
+    pathTaxonomyPort: buildPathTaxonomyPort(),
+    harnessSchemaGuardPort: buildHarnessSchemaGuardPort(),
+    createNodeFilesystemAdapter: mockCreateNodeFilesystemAdapter,
+    capabilityWirings: [buildPaynlessCliSelfVerifyWiring()],
+  };
+  return overrides ? { ...base, ...overrides } : base;
+}
+
+/** Builds a corrupted `PaynlessCliBinaryPortDeps` value typed `unknown`. */
+export function invalidatePaynlessCliBinaryPortDeps(
+  corruptions: PaynlessCliBinaryPortDepsCorruptions,
+): unknown {
+  return { ...buildPaynlessCliBinaryPortDeps(), ...corruptions };
+}
+
+/** Override type for {@link buildPaynlessCliRunParams}. */
+export type PaynlessCliRunParamsOverrides = Partial<PaynlessCliRunParams>;
+
+/** Corruption type for {@link invalidatePaynlessCliRunParams}. */
+export type PaynlessCliRunParamsCorruptions = {
+  [K in keyof PaynlessCliRunParams]?: unknown;
+};
+
+/** Builds a valid `PaynlessCliRunParams` fixture. */
+export function buildPaynlessCliRunParams(
+  overrides?: PaynlessCliRunParamsOverrides,
+): PaynlessCliRunParams {
+  const base: PaynlessCliRunParams = {
+    defaultTargetRoot: "/workspace/paynless",
+  };
+  return overrides ? { ...base, ...overrides } : base;
+}
+
+/** Builds a corrupted `PaynlessCliRunParams` value typed `unknown`. */
+export function invalidatePaynlessCliRunParams(
+  corruptions: PaynlessCliRunParamsCorruptions,
+): unknown {
+  return { ...buildPaynlessCliRunParams(), ...corruptions };
+}
+
+/** Override type for {@link buildPaynlessCliRunPayload}. */
+export type PaynlessCliRunPayloadOverrides = Partial<PaynlessCliRunPayload>;
+
+/** Corruption type for {@link invalidatePaynlessCliRunPayload}. */
+export type PaynlessCliRunPayloadCorruptions = {
+  [K in keyof PaynlessCliRunPayload]?: unknown;
+};
+
+/** Builds a valid `PaynlessCliRunPayload` fixture. */
+export function buildPaynlessCliRunPayload(
+  overrides?: PaynlessCliRunPayloadOverrides,
+): PaynlessCliRunPayload {
+  const base: PaynlessCliRunPayload = {
+    argv: ["verify", "--self"],
+  };
+  return overrides ? { ...base, ...overrides } : base;
+}
+
+/** Builds a corrupted `PaynlessCliRunPayload` value typed `unknown`. */
+export function invalidatePaynlessCliRunPayload(
+  corruptions: PaynlessCliRunPayloadCorruptions,
+): unknown {
+  return { ...buildPaynlessCliRunPayload(), ...corruptions };
+}
+
+/** Override type for {@link buildPaynlessCliInvocationOutcome}. */
+export type PaynlessCliInvocationOutcomeOverrides =
+  Partial<PaynlessCliInvocationOutcome>;
+
+/** Corruption type for {@link invalidatePaynlessCliInvocationOutcome}. */
+export type PaynlessCliInvocationOutcomeCorruptions = {
+  [K in keyof PaynlessCliInvocationOutcome]?: unknown;
+};
+
+/** Builds a valid `PaynlessCliInvocationOutcome` fixture. */
+export function buildPaynlessCliInvocationOutcome(
+  overrides?: PaynlessCliInvocationOutcomeOverrides,
+): PaynlessCliInvocationOutcome {
+  const base: PaynlessCliInvocationOutcome = {
+    exitCode: 0,
+    disposition: "conformant",
+    command: "verify",
+    targetRoot: "/workspace/paynless",
+    summary: "Paynless self-verification passed with zero findings.",
+  };
+  return overrides ? { ...base, ...overrides } : base;
+}
+
+/** Builds a corrupted `PaynlessCliInvocationOutcome` value typed `unknown`. */
+export function invalidatePaynlessCliInvocationOutcome(
+  corruptions: PaynlessCliInvocationOutcomeCorruptions,
+): unknown {
+  return { ...buildPaynlessCliInvocationOutcome(), ...corruptions };
+}
+
+/** Deterministic mock for `PaynlessCliRunFn`. */
+export const mockPaynlessCliRun: PaynlessCliRunFn = async () =>
+  buildPaynlessCliInvocationOutcome();
+
+/** Override type for {@link buildPaynlessCliBinaryPort}. */
+export type PaynlessCliBinaryPortOverrides = Partial<PaynlessCliBinaryPort>;
+
+/** Corruption type for {@link invalidatePaynlessCliBinaryPort}. */
+export type PaynlessCliBinaryPortCorruptions = {
+  [K in keyof PaynlessCliBinaryPort]?: unknown;
+};
+
+/** Builds a valid `PaynlessCliBinaryPort` fixture. */
+export function buildPaynlessCliBinaryPort(
+  overrides?: PaynlessCliBinaryPortOverrides,
+): PaynlessCliBinaryPort {
+  const base: PaynlessCliBinaryPort = {
+    run: mockPaynlessCliRun,
+  };
+  return overrides ? { ...base, ...overrides } : base;
+}
+
+/** Builds a corrupted `PaynlessCliBinaryPort` value typed `unknown`. */
+export function invalidatePaynlessCliBinaryPort(
+  corruptions: PaynlessCliBinaryPortCorruptions,
+): unknown {
+  return { ...buildPaynlessCliBinaryPort(), ...corruptions };
+}
+
+/** Deterministic mock for `CreatePaynlessCliBinaryPortFn`. */
+export const mockCreatePaynlessCliBinaryPort: CreatePaynlessCliBinaryPortFn = (
+  deps,
+) => {
+  void deps;
+  return buildPaynlessCliBinaryPort();
+};
+
+/** Deterministic mock for `RunPaynlessCliFn`. */
+export const mockRunPaynlessCli: RunPaynlessCliFn = async (
+  deps,
+  params,
+  payload,
+) => {
+  void deps;
+  void params;
+  void payload;
+  return buildPaynlessCliInvocationOutcome();
+};
