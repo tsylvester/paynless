@@ -1,0 +1,26 @@
+{
+  "name": "@paynless/spec-hygiene-rules-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Shared-product package providing pure deterministic read-only specs/*.md hygiene evaluation: YAML front matter and RFC 2119 keyword validation, +dev vs. spec/<spec-id>/vMAJOR.MINOR.PATCH release-tag alignment, immutable 40-char commit SHA + SemVer tag + SHA-256 citation pinning with Downref Justification, and configurable single-owner / docs/research/ enforcement via SpecHygieneEnginePort.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "dependencies": {
+    "@paynless/filesystem-boundary-port": "0.1.0",
+    "@paynless/git-metadata-boundary-port": "0.1.0",
+    "@paynless/path-taxonomy-and-fragment-core": "0.1.0"
+  },
+  "exports": {
+    "./spec-hygiene-types": "./src/specHygieneTypes/specHygieneTypes.ts",
+    "./spec-hygiene-types/interface": "./src/specHygieneTypes/specHygieneTypes.interface.ts",
+    "./spec-hygiene-types/guard": "./src/specHygieneTypes/specHygieneTypes.guard.ts",
+    "./spec-hygiene-types/test-support": "./src/specHygieneTypes/specHygieneTypes.mock.ts",
+    "./spec-hygiene-engine-port": "./src/specHygieneEnginePort/specHygieneEnginePort.ts",
+    "./spec-hygiene-engine-port/interface": "./src/specHygieneEnginePort/specHygieneEnginePort.interface.ts",
+    "./spec-hygiene-engine-port/guard": "./src/specHygieneEnginePort/specHygieneEnginePort.guard.ts",
+    "./spec-hygiene-engine-port/test-support": "./src/specHygieneEnginePort/specHygieneEnginePort.mock.ts"
+  }
+}
