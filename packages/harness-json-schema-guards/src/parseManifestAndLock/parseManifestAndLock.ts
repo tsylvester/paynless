@@ -44,26 +44,33 @@
  *   carries `"schema_version": 1` but fails manifest shape validation: missing
  *   or non-SemVer `version` string (decoupled from `schema_version` per
  *   `ITEM-07`), missing or malformed `class_a` or `class_b` managed entry
- *   maps, any managed entry digest that is not a lowercase 64-character
- *   hexadecimal SHA-256 string, or missing or non-string-array
- *   `class_c_protected_globs` or `class_d_forbidden_globs`.
- *   Decision: declarative manifest shape guard refuses invalid fields or
- *   digest encodings. Dependency: none.
+ *   maps, duplicate normalized POSIX path keys within a single `class_a` or
+ *   `class_b` map (e.g., `docs/agents/index.md` and `docs\agents\index.md`),
+ *   any managed entry digest that is not a lowercase 64-character hexadecimal
+ *   SHA-256 string, or missing or non-string-array `class_c_protected_globs`
+ *   or `class_d_forbidden_globs`.
+ *   Decision: declarative manifest shape guard refuses invalid fields,
+ *   duplicate normalized POSIX path keys, or invalid digest encodings.
+ *   Dependency: none (or `PathTaxonomyPort.classifyRepoPath` for normalized
+ *   key collision detection).
  *   Outcome: returns typed `HarnessSchemaGuardError` (`valueRefusal`,
- *   schema-shape violation refusal detail for `paynless-manifest.json`).
+ *   `detail: "schema-shape-violation"` for `paynless-manifest.json`).
  * - `BRANCH-MANIFEST-FORBIDDEN-OR-MISCLASSIFIED-PATH`: Condition: manifest
  *   shape is valid, and for any entry path in `class_a` or `class_b`,
  *   `PathTaxonomyPort.classifyRepoPath` in `paynless-staging` context returns
  *   `PathTaxonomyError` (`valueRefusal`, `invalid-path`), classifies the path
- *   as `class-d` (including `*site*` and `apps/paynless-site/**`), or
- *   classifies the path outside its declared managed class (`class-a` for
- *   `class_a` entries, `class-b` for `class_b` entries).
+ *   as `class-c` or `class-d` (including `*site*` and
+ *   `apps/paynless-site/**`), or classifies the path outside its declared
+ *   managed class (`class-a` for `class_a` entries, `class-b` for `class_b`
+ *   entries).
  *   Decision: managed-path taxonomy guard refuses invalid, forbidden Class D
  *   or `*site*`, or misclassified manifest entries fail-closed.
  *   Dependency: `PathTaxonomyPort.classifyRepoPath`.
- *   Outcome: returns typed `HarnessSchemaGuardError` (`valueRefusal`,
- *   forbidden Class D or `*site*` path refusal detail for
- *   `paynless-manifest.json`).
+ *   Outcome: returns typed `HarnessSchemaGuardError` (`valueRefusal`) for
+ *   `paynless-manifest.json` with `detail: "invalid-path"` when
+ *   `PathTaxonomyPort.classifyRepoPath` returns `PathTaxonomyError`
+ *   (`invalid-path`), or `detail: "forbidden-class-d-or-site-path"` for
+ *   `class-c`, `class-d`, or class-mismatched paths.
  * - `BRANCH-MANIFEST-VALID`: Condition: declarative JSON object carries
  *   integer `"schema_version": 1`, valid SemVer `version`, valid lowercase
  *   64-hex LF SHA-256 digests across `class_a` and `class_b`, valid
@@ -140,28 +147,36 @@
  *   `.paynless.lock.json`).
  * - `BRANCH-LOCK-SCHEMA-SHAPE-VIOLATION`: Condition: top-level JSON object
  *   carries `"schema_version": 1` but fails lockfile shape validation: missing
- *   or malformed managed entry maps, or any managed Class A/B entry digest
- *   that is not a lowercase 64-character hexadecimal SHA-256 string.
- *   Decision: declarative lockfile shape guard refuses malformed structure or
- *   invalid digest encodings. Dependency: none.
+ *   or malformed managed entry maps, duplicate normalized POSIX path keys
+ *   within a single `class_a` or `class_b` map (e.g., `docs/agents/index.md`
+ *   and `docs\agents\index.md`), or any managed Class A/B entry digest that is
+ *   not a lowercase 64-character hexadecimal SHA-256 string.
+ *   Decision: declarative lockfile shape guard refuses malformed structure,
+ *   duplicate normalized POSIX path keys, or invalid digest encodings.
+ *   Dependency: none (or `PathTaxonomyPort.classifyRepoPath` for normalized
+ *   key collision detection).
  *   Outcome: returns typed `HarnessSchemaGuardError` (`valueRefusal`,
- *   schema-shape violation refusal detail for `.paynless.lock.json`).
+ *   `detail: "schema-shape-violation"` for `.paynless.lock.json`).
  * - `BRANCH-LOCK-FORBIDDEN-OR-NON-MANAGED-PATH`: Condition: lockfile shape is
  *   valid, and for any entry path in the lockfile,
- *   `PathTaxonomyPort.classifyRepoPath` in `consumer` context returns
+ *   `PathTaxonomyPort.classifyRepoPath` in `consumer-repo` context returns
  *   `PathTaxonomyError` (`valueRefusal`, `invalid-path`) or classifies the
- *   path outside managed `class-a` or `class-b` (rejecting `class-c` and
- *   `class-d`, including `*site*` and `apps/paynless-site/**`).
- *   Decision: lockfile path-taxonomy guard refuses invalid, Class C, or
- *   forbidden Class D / `*site*` entry paths fail-closed.
+ *   path outside its declared managed class (`class-a` for `class_a`,
+ *   `class-b` for `class_b`; rejecting `class-c`, `class-d`, including
+ *   `*site*` and `apps/paynless-site/**`, and class-mismatched paths).
+ *   Decision: lockfile path-taxonomy guard refuses invalid, Class C,
+ *   class-mismatched, or forbidden Class D / `*site*` entry paths fail-closed.
  *   Dependency: `PathTaxonomyPort.classifyRepoPath`.
- *   Outcome: returns typed `HarnessSchemaGuardError` (`valueRefusal`,
- *   forbidden Class D or `*site*` / non-managed path refusal detail for
- *   `.paynless.lock.json`).
+ *   Outcome: returns typed `HarnessSchemaGuardError` (`valueRefusal`) for
+ *   `.paynless.lock.json` with `detail: "invalid-path"` when
+ *   `PathTaxonomyPort.classifyRepoPath` returns `PathTaxonomyError`
+ *   (`invalid-path`), or `detail: "forbidden-class-d-or-site-path"` for
+ *   `class-c`, `class-d`, or class-mismatched paths.
  * - `BRANCH-LOCK-VALID`: Condition: declarative JSON object carries integer
  *   `"schema_version": 1`, valid lowercase 64-hex LF SHA-256 digests for all
- *   managed entries, and `PathTaxonomyPort.classifyRepoPath` in `consumer`
- *   context classifies every entry path as managed `class-a` or `class-b`.
+ *   managed entries, and `PathTaxonomyPort.classifyRepoPath` in
+ *   `consumer-repo` context classifies every entry path as managed `class-a`
+ *   or `class-b`.
  *   Decision: narrows untrusted input once into the validated immutable
  *   `PaynlessLock` record with normalized POSIX paths.
  *   Dependency: `PathTaxonomyPort.classifyRepoPath`.
@@ -172,8 +187,240 @@
  * than post-effect or in-flight dispositions that cannot occur. Manifest
  * decoding evaluates managed paths in `paynless-staging` context so
  * `Paynless`-internal Class D and `*site*` paths fail closed before release,
- * whereas lockfile decoding evaluates managed paths in `consumer` context so
- * only managed Class A/B entries are admitted. The folder stays
+ * whereas lockfile decoding evaluates managed paths in `consumer-repo` context
+ * so only managed Class A/B entries are admitted. The folder stays
  * package-internal so downstream packages depend only on
  * `HarnessSchemaGuardPort`.
  */
+
+import type {
+  DeclarativeJsonValue,
+  HarnessOwnedJsonKind,
+} from "../schemaVersionTypes/schemaVersionTypes.interface.ts";
+import {
+  isManagedEntryDigestMap,
+  isPaynlessConfigToolchains,
+} from "./parseManifestAndLock.guard.ts";
+import type {
+  ParsePaynlessConfigFn,
+  ParsePaynlessLockFn,
+  ParsePaynlessManifestFn,
+  PaynlessConfigToolchains,
+} from "./parseManifestAndLock.interface.ts";
+import {
+  isNonEmptyStringArray,
+  isValidSemVer,
+  makeRefusal,
+  narrowManagedEntryMap,
+  parseDeclarativeRootAndVersion,
+} from "./parseManifestAndLockHelpers.ts";
+
+export type {
+  ManagedEntryDigestMap,
+  ParsePaynlessConfigDeps,
+  ParsePaynlessConfigFn,
+  ParsePaynlessConfigParams,
+  ParsePaynlessConfigReturn,
+  ParsePaynlessLockDeps,
+  ParsePaynlessLockFn,
+  ParsePaynlessLockParams,
+  ParsePaynlessLockReturn,
+  ParsePaynlessManifestDeps,
+  ParsePaynlessManifestFn,
+  ParsePaynlessManifestParams,
+  ParsePaynlessManifestReturn,
+  PaynlessConfig,
+  PaynlessConfigToolchains,
+  PaynlessLock,
+  PaynlessManifest,
+  RawJsonPayload,
+  ToolchainCategoryCommandsMap,
+} from "./parseManifestAndLock.interface.ts";
+
+export {
+  isManagedEntryDigestMap,
+  isParsePaynlessConfigDeps,
+  isParsePaynlessConfigFn,
+  isParsePaynlessConfigParams,
+  isParsePaynlessConfigReturn,
+  isParsePaynlessLockDeps,
+  isParsePaynlessLockFn,
+  isParsePaynlessLockParams,
+  isParsePaynlessLockReturn,
+  isParsePaynlessManifestDeps,
+  isParsePaynlessManifestFn,
+  isParsePaynlessManifestParams,
+  isParsePaynlessManifestReturn,
+  isPaynlessConfig,
+  isPaynlessConfigToolchains,
+  isPaynlessLock,
+  isPaynlessManifest,
+  isRawJsonPayload,
+  isToolchainCategoryCommandsMap,
+} from "./parseManifestAndLock.guard.ts";
+
+const CONFIG_KNOWN_KEYS: ReadonlySet<string> = new Set([
+  "schema_version",
+  "version",
+  "toolchains",
+  "chmodReadonly",
+]);
+
+/**
+ * Fail-closed decoder for `paynless-manifest.json` (`REQ-M1-SCH-01`, `REQ-M1-SCH-03`, `REQ-M1-SCH-06`).
+ */
+export const parsePaynlessManifest: ParsePaynlessManifestFn = (
+  deps,
+  _params,
+  payload,
+) => {
+  const kind: HarnessOwnedJsonKind = "paynless-manifest.json";
+  const root = parseDeclarativeRootAndVersion(kind, payload);
+  if ("disposition" in root) return root;
+  const { doc, schema_version } = root;
+  const version = doc["version"];
+  const rawClassA = doc["class_a"];
+  const rawClassB = doc["class_b"];
+  const classCGlobs = doc["class_c_protected_globs"];
+  const classDGlobs = doc["class_d_forbidden_globs"];
+  if (
+    !isValidSemVer(version) ||
+    !isManagedEntryDigestMap(rawClassA) ||
+    !isManagedEntryDigestMap(rawClassB) ||
+    !isNonEmptyStringArray(classCGlobs) ||
+    !isNonEmptyStringArray(classDGlobs)
+  ) {
+    return makeRefusal(
+      kind,
+      "schema-shape-violation",
+      `${kind} violates required manifest shape.`,
+    );
+  }
+  const classA = narrowManagedEntryMap(
+    rawClassA,
+    "class-a",
+    "paynless-staging",
+    kind,
+    deps.pathTaxonomyPort,
+  );
+  if ("disposition" in classA) return classA;
+  const classB = narrowManagedEntryMap(
+    rawClassB,
+    "class-b",
+    "paynless-staging",
+    kind,
+    deps.pathTaxonomyPort,
+  );
+  if ("disposition" in classB) return classB;
+  return {
+    schema_version,
+    version,
+    class_a: classA.map,
+    class_b: classB.map,
+    class_c_protected_globs: [...classCGlobs],
+    class_d_forbidden_globs: [...classDGlobs],
+  };
+};
+
+/**
+ * Fail-closed decoder for `.paynless.json` (`REQ-M1-SCH-01`, `REQ-M1-SCH-03`, `REQ-M1-SCH-06`).
+ */
+export const parsePaynlessConfig: ParsePaynlessConfigFn = (
+  _deps,
+  _params,
+  payload,
+) => {
+  const kind: HarnessOwnedJsonKind = ".paynless.json";
+  const root = parseDeclarativeRootAndVersion(kind, payload);
+  if ("disposition" in root) return root;
+  const { doc, schema_version } = root;
+  const version = doc["version"];
+  if (!isValidSemVer(version)) {
+    return makeRefusal(
+      kind,
+      "schema-shape-violation",
+      `${kind} requires a valid SemVer version.`,
+    );
+  }
+  let toolchains: PaynlessConfigToolchains = {};
+  if (Object.hasOwn(doc, "toolchains")) {
+    const rawToolchains = doc["toolchains"];
+    if (!isPaynlessConfigToolchains(rawToolchains)) {
+      return makeRefusal(
+        kind,
+        "schema-shape-violation",
+        `${kind} toolchains must be a language-to-category map.`,
+      );
+    }
+    toolchains = rawToolchains;
+  }
+  let chmodReadonly = false;
+  if (Object.hasOwn(doc, "chmodReadonly")) {
+    const rawChmod = doc["chmodReadonly"];
+    if (typeof rawChmod !== "boolean") {
+      return makeRefusal(
+        kind,
+        "schema-shape-violation",
+        `${kind} chmodReadonly must be a boolean.`,
+      );
+    }
+    chmodReadonly = rawChmod;
+  }
+  const localEntries: Array<readonly [string, DeclarativeJsonValue]> = [];
+  for (const key of Object.keys(doc)) {
+    if (!CONFIG_KNOWN_KEYS.has(key)) {
+      const val = doc[key];
+      if (val !== undefined) localEntries.push([key, val]);
+    }
+  }
+  return {
+    schema_version,
+    version,
+    toolchains,
+    chmodReadonly,
+    localKeys: Object.fromEntries(localEntries),
+  };
+};
+
+/**
+ * Fail-closed decoder for `.paynless.lock.json` (`REQ-M1-SCH-01`, `REQ-M1-SCH-04`, `REQ-M1-SCH-06`).
+ */
+export const parsePaynlessLock: ParsePaynlessLockFn = (
+  deps,
+  _params,
+  payload,
+) => {
+  const kind: HarnessOwnedJsonKind = ".paynless.lock.json";
+  const root = parseDeclarativeRootAndVersion(kind, payload);
+  if ("disposition" in root) return root;
+  const { doc, schema_version } = root;
+  const rawClassA = doc["class_a"];
+  const rawClassB = doc["class_b"];
+  if (
+    !isManagedEntryDigestMap(rawClassA) ||
+    !isManagedEntryDigestMap(rawClassB)
+  ) {
+    return makeRefusal(
+      kind,
+      "schema-shape-violation",
+      `${kind} requires valid class_a and class_b digest maps.`,
+    );
+  }
+  const classA = narrowManagedEntryMap(
+    rawClassA,
+    "class-a",
+    "consumer-repo",
+    kind,
+    deps.pathTaxonomyPort,
+  );
+  if ("disposition" in classA) return classA;
+  const classB = narrowManagedEntryMap(
+    rawClassB,
+    "class-b",
+    "consumer-repo",
+    kind,
+    deps.pathTaxonomyPort,
+  );
+  if ("disposition" in classB) return classB;
+  return { schema_version, class_a: classA.map, class_b: classB.map };
+};
