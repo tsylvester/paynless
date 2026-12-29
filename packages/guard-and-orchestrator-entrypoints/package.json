@@ -17,5 +17,8 @@
   "devDependencies": {
     "@paynless/telemetry-capture": "0.1.0"
   },
-  "exports": {}
+  "exports": {
+    "./terminal-and-scope-guard-entrypoints": "./src/terminalAndScopeGuardEntrypoints/terminalAndScopeGuardEntrypoints.ts",
+    "./orchestrator-loader-entrypoint": "./src/orchestratorLoaderEntrypoint/orchestratorLoaderEntrypoint.ts"
+  }
 }

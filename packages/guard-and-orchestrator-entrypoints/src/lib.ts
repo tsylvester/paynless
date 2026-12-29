@@ -9,9 +9,7 @@
  * (`@paynless/node-filesystem-adapter`) across the
  * `.agent/terminal-guard/engine.mts`, `.claude/terminal-guard/guard.mts`,
  * `.cursor/terminal-guard/guard.mts`, `.agent/scope-guard/engine.mts`, and
- * `.agent/orchestrate/probe.mts` entrypoints. Once planned, exposes
- * `./terminal-and-scope-guard-entrypoints` and
- * `./orchestrator-loader-entrypoint` for external `.mts` scripts.
+ * `.agent/orchestrate/probe.mts` entrypoints.
  *
  * Enforces fail-closed integer `"schema_version": 1` loading without specifying
  * CLI exit `3`, empties repo-specific `"toolchains"` from Class A
@@ -24,5 +22,7 @@
  *
  * Zero runtime third-party npm dependencies (`OPTION-03(A)`, `LIMIT-01`).
  * Exposes flat node folders strictly through explicit `package.json` subpath
- * exports with zero barrel re-exports.
+ * exports with zero barrel re-exports:
+ * - `terminalAndScopeGuardEntrypoints` (exported: `./terminal-and-scope-guard-entrypoints`)
+ * - `orchestratorLoaderEntrypoint` (exported: `./orchestrator-loader-entrypoint`)
  */
