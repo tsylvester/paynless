@@ -83,6 +83,7 @@ function buildRealDeps(
 ): {
   readonly deps: VerifySelfSourceAndSchemaDeps;
   readonly mutationCalls: string[];
+  readonly listDirCalls: string[];
 } {
   const substitute = createInMemoryFilesystemPortSubstitute({
     targetRoot: "/workspace/paynless",
@@ -96,8 +97,13 @@ function buildRealDeps(
     assert.fail(substitute.message);
   }
   const mutationCalls: string[] = [];
+  const listDirCalls: string[] = [];
   const readOnlyFsPort: VerifySelfSourceAndSchemaDeps["filesystemPort"] = {
     ...substitute.port,
+    listDirectoryRecursive: async (input) => {
+      listDirCalls.push(input.relativePath);
+      return substitute.port.listDirectoryRecursive(input);
+    },
     writeTextAtomic: async (input) => {
       mutationCalls.push(`writeTextAtomic:${input.relativePath}`);
       return substitute.port.writeTextAtomic(input);
@@ -122,7 +128,7 @@ function buildRealDeps(
       harnessSchemaGuardPort,
     }),
   };
-  return { deps, mutationCalls };
+  return { deps, mutationCalls, listDirCalls };
 }
 
 /**
@@ -529,6 +535,66 @@ test("fails closed when any generated or staged paynless-manifest.json contains 
         f.kind === "forbidden-manifest-entry" &&
         f.path === "staging/custom-manifest.json" &&
         f.message.includes("docs/site-preview.md"),
+    ),
+  );
+});
+
+/**
+ * Covers: REQ-M2-SVC-02, REQ-M2-SVC-03, BRANCH-SVC-MANIFEST-CLASS-D-OR-SITE-ENTRY
+ * Contract: Never invokes listDirectoryRecursive(".") over the repo root while
+ * still discovering dist/paynless-manifest.json (when dist exists) and
+ * caller-supplied payload.manifestPaths.
+ * Arrange: One tree without dist and one with dist/paynless-manifest.json plus
+ * staging/custom-manifest.json carrying forbidden entries.
+ * Act: verifySelfSourceAndSchema runs over both trees while spying on listDirectoryRecursive.
+ * Assert: "." is never passed; "dist" is passed only when dist exists; both manifests are checked.
+ */
+test("never walks repo root via listDirectoryRecursive('.') while discovering dist and payload manifests", async () => {
+  // Arrange
+  const noDist = buildRealDeps(buildBaselineSeedEntries());
+  const badManifest = (entry: string) =>
+    JSON.stringify({
+      schema_version: 1,
+      version: "1.0.0",
+      class_a: { [entry]: "c".repeat(64) },
+      class_b: {},
+      class_c_protected_globs: [".paynless.json"],
+      class_d_forbidden_globs: ["apps/paynless-site/**"],
+    });
+  const withDist = buildRealDeps(
+    buildBaselineSeedEntries({
+      "dist/paynless-manifest.json": badManifest("apps/paynless-site/a.html"),
+      "staging/custom-manifest.json": badManifest("docs/site-map.md"),
+    }),
+  );
+
+  // Act
+  const passOut = await verifySelfSourceAndSchema(
+    noDist.deps,
+    buildVerifySelfSourceAndSchemaParams(),
+    buildVerifySelfSourceAndSchemaPayload(),
+  );
+  const failOut = await verifySelfSourceAndSchema(
+    withDist.deps,
+    buildVerifySelfSourceAndSchemaParams(),
+    buildVerifySelfSourceAndSchemaPayload({
+      manifestPaths: ["staging/custom-manifest.json"],
+    }),
+  );
+
+  // Assert
+  assert.strictEqual(passOut.status, "pass");
+  assert.deepStrictEqual(noDist.listDirCalls, []);
+  assert.deepStrictEqual(withDist.listDirCalls, ["dist"]);
+  assert.strictEqual(failOut.status, "fail");
+  assert.ok(
+    failOut.report.findings.some(
+      (f) => f.path === "dist/paynless-manifest.json",
+    ),
+  );
+  assert.ok(
+    failOut.report.findings.some(
+      (f) => f.path === "staging/custom-manifest.json",
     ),
   );
 });

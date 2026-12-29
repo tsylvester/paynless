@@ -257,7 +257,14 @@ type MRec = { readonly path: string; readonly m: PaynlessManifest };
 
 const ALLOWLIST = ".agent/terminal-guard/allowlist.json" as const;
 const GITIGNORE = ".gitignore" as const;
+const DIST_DIR = "dist" as const;
 const ROOT_MANIFEST = "paynless-manifest.json" as const;
+const VENDOR_JSON = [
+  ".claude/settings.json",
+  ".claude/settings.local.json",
+  ".vscode/settings.json",
+  ".cursor/hooks.json",
+] as const;
 const STAGING_CTX = { evaluationContext: "paynless-staging" } as const;
 const SITE_RE = /site/i;
 const SHA256_RE = /^[0-9a-f]{64}$/;
@@ -326,13 +333,11 @@ function recordManifestErr(
 ): void {
   switch (err.detail) {
     case "forbidden-class-d-or-site-path":
-    case "invalid-path":
-      emit(
-        K_MAN,
-        p,
-        `${p} entry ${err.path ?? "<unknown>"} (${err.detail}): ${err.message}`,
-      );
+    case "invalid-path": {
+      const ep = err.path ?? "<unknown>";
+      emit(K_MAN, p, `${p} entry ${ep} (${err.detail}): ${err.message}`);
       return;
+    }
     case "missing-schema-version":
     case "non-integer-schema-version":
     case "unsupported-schema-version":
@@ -346,7 +351,7 @@ function recordManifestErr(
 }
 
 async function verifyBaselines(deps: Deps, emit: EmitFn): Promise<void> {
-  const fs = deps.filesystemPort;
+  const { filesystemPort: fs, pathTaxonomyPort: pt } = deps;
   const byPath = new Map<string, "class-a" | "class-b">([
     [GITIGNORE, "class-b"],
   ]);
@@ -357,9 +362,7 @@ async function verifyBaselines(deps: Deps, emit: EmitFn): Promise<void> {
     byPath.set(a.path, mapOwnership(a.ownershipClass));
   }
   for (const [p, exp] of [...byPath.entries()].sort(([a], [b]) => cmp(a, b))) {
-    const cls = deps.pathTaxonomyPort.classifyRepoPath(STAGING_CTX, {
-      rawPath: p,
-    });
+    const cls = pt.classifyRepoPath(STAGING_CTX, { rawPath: p });
     if ("disposition" in cls)
       emit(K_CLASS, p, `${p} (${cls.reason}): ${cls.detail}`);
     else if (cls.pathClass !== exp)
@@ -434,30 +437,23 @@ async function inspectHarnessJson(
 }
 
 function inspectManifest(deps: Deps, rec: MRec, emit: EmitFn): void {
+  const pt = deps.pathTaxonomyPort;
   const paths = [
     ...Object.keys(rec.m.class_a),
     ...Object.keys(rec.m.class_b),
   ].sort(cmp);
   for (const ep of paths) {
-    const cls = deps.pathTaxonomyPort.classifyRepoPath(STAGING_CTX, {
-      rawPath: ep,
-    });
-    if ("disposition" in cls)
-      emit(
-        K_MAN,
-        rec.path,
-        `${rec.path} invalid ${ep} (${cls.reason}): ${cls.detail}`,
-      );
-    else if (
+    const cls = pt.classifyRepoPath(STAGING_CTX, { rawPath: ep });
+    if ("disposition" in cls) {
+      const m = `${rec.path} invalid ${ep} (${cls.reason}): ${cls.detail}`;
+      emit(K_MAN, rec.path, m);
+    } else if (
       cls.pathClass === "class-d" ||
       SITE_RE.test(ep) ||
       SITE_RE.test(cls.normalizedPath)
     ) {
-      emit(
-        K_MAN,
-        rec.path,
-        `${rec.path} disallowed Class D or site entry ${ep}.`,
-      );
+      const m = `${rec.path} disallowed Class D or site entry ${ep}.`;
+      emit(K_MAN, rec.path, m);
     }
   }
 }
@@ -475,12 +471,10 @@ async function verifyGitignore(
   }
   const df = deps.digestAndFragmentPort;
   const blk = df.validateGitignoreBlock({}, { content: rd.content });
-  if (!blk.ok)
-    emit(
-      K_GIT,
-      GITIGNORE,
-      `${GITIGNORE} block (${blk.error.reason}): ${blk.error.message}`,
-    );
+  if (!blk.ok) {
+    const m = `${GITIGNORE} block (${blk.error.reason}): ${blk.error.message}`;
+    emit(K_GIT, GITIGNORE, m);
+  }
   const dig = df.computeLfSha256({}, { content: rd.content }).sha256Hex;
   if (!SHA256_RE.test(dig)) {
     emit(K_GIT, GITIGNORE, `Invalid LF SHA-256 digest for ${GITIGNORE}.`);
@@ -513,38 +507,42 @@ export const verifySelfSourceAndSchema: VerifySelfSourceAndSchemaFn = async (
   _params,
   payload,
 ) => {
-  const fs = deps.filesystemPort;
+  const { filesystemPort: fs, harnessSchemaGuardPort: g } = deps;
   const out: SelfVerifyFinding[] = [];
   const emit: EmitFn = (kind, path, message) => {
     if (
       !out.some(
         (x) => x.kind === kind && x.path === path && x.message === message,
       )
-    )
+    ) {
       out.push({ kind, path, message });
+    }
   };
   const manifests: MRec[] = [];
   let lock: PaynlessLock | null = null;
 
   await verifyBaselines(deps, emit);
 
-  const listed = await fs.listDirectoryRecursive({ relativePath: "." });
-  const jsonPaths = new Set<string>(HARNESS_OWNED_JSON_KINDS);
+  const jsonPaths = new Set<string>([
+    ...HARNESS_OWNED_JSON_KINDS,
+    ...VENDOR_JSON,
+  ]);
   const staged = new Set<string>(payload.manifestPaths ?? []);
-  if (listed.ok) {
-    for (const e of listed.entries) {
-      if (e.toLowerCase().endsWith(".json")) jsonPaths.add(e);
-      if (e === ROOT_MANIFEST || e.endsWith(`/${ROOT_MANIFEST}`)) staged.add(e);
+  const distEx = await fs.exists({ relativePath: DIST_DIR });
+  if (distEx.ok && distEx.exists) {
+    const listed = await fs.listDirectoryRecursive({ relativePath: DIST_DIR });
+    if (listed.ok) {
+      for (const e of listed.entries) {
+        const p = e.startsWith(`${DIST_DIR}/`) ? e : `${DIST_DIR}/${e}`;
+        if (p.endsWith(`/${ROOT_MANIFEST}`)) staged.add(p);
+      }
     }
   }
 
   for (const jp of [...jsonPaths].sort(cmp)) {
     const ex = await fs.exists({ relativePath: jp });
     if (!ex.ok || !ex.exists) continue;
-    const tgt = deps.harnessSchemaGuardPort.classifyJsonSchemaTarget(
-      {},
-      { rawPath: jp },
-    );
+    const tgt = g.classifyJsonSchemaTarget({}, { rawPath: jp });
     if ("disposition" in tgt) continue;
     switch (tgt.classification) {
       case "excluded-vendor-ide-json":
@@ -575,10 +573,7 @@ export const verifySelfSourceAndSchema: VerifySelfSourceAndSchemaFn = async (
       emit(K_SCHEMA, mp, `Read failed ${mp}: ${fmtFs(rd)}`);
       continue;
     }
-    const r = deps.harnessSchemaGuardPort.parsePaynlessManifest(
-      {},
-      { rawJson: rd.content },
-    );
+    const r = g.parsePaynlessManifest({}, { rawJson: rd.content });
     if ("disposition" in r) recordManifestErr(emit, mp, r);
     else manifests.push({ path: mp, m: r });
   }
