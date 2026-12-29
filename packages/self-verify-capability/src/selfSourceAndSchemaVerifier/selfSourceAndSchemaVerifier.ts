@@ -211,3 +211,386 @@
  * markdown link integrity verification and keeps the verifier purely over
  * injected ports with zero disk mutations and zero CLI exit code claims.
  */
+
+import type {
+  FilesystemFailure,
+  FilesystemFailureDisposition,
+} from "@paynless/filesystem-boundary-port/filesystem-types/interface";
+import { isDeclarativeJsonObject } from "@paynless/harness-json-schema-guards/harness-schema-guard-port/guard";
+import { HARNESS_OWNED_JSON_KINDS } from "@paynless/harness-json-schema-guards/harness-schema-guard-port/interface";
+import type {
+  HarnessOwnedJsonKind,
+  HarnessSchemaGuardError,
+  PaynlessLock,
+  PaynlessManifest,
+} from "@paynless/harness-json-schema-guards/harness-schema-guard-port/interface";
+import type { BaselineAssetOwnershipClass } from "@paynless/overlay-merge-core/guard-config-assets-port/interface";
+import type { OverlayMergeError } from "@paynless/overlay-merge-core/overlay-merge-types/interface";
+import type {
+  SelfVerifyFinding,
+  SelfVerifyFindingKind,
+} from "../selfVerifyTypes/selfVerifyTypes.interface.ts";
+import type {
+  VerifySelfSourceAndSchemaDeps,
+  VerifySelfSourceAndSchemaFn,
+} from "./selfSourceAndSchemaVerifier.interface.ts";
+
+export type {
+  VerifySelfSourceAndSchemaDeps,
+  VerifySelfSourceAndSchemaFn,
+  VerifySelfSourceAndSchemaParams,
+  VerifySelfSourceAndSchemaPayload,
+  VerifySelfSourceAndSchemaReturn,
+} from "./selfSourceAndSchemaVerifier.interface.ts";
+
+export {
+  isVerifySelfSourceAndSchemaDeps,
+  isVerifySelfSourceAndSchemaFn,
+  isVerifySelfSourceAndSchemaParams,
+  isVerifySelfSourceAndSchemaPayload,
+  isVerifySelfSourceAndSchemaReturn,
+} from "./selfSourceAndSchemaVerifier.guard.ts";
+
+type Deps = VerifySelfSourceAndSchemaDeps;
+type EmitFn = (kind: SelfVerifyFindingKind, path: string, msg: string) => void;
+type MRec = { readonly path: string; readonly m: PaynlessManifest };
+
+const ALLOWLIST = ".agent/terminal-guard/allowlist.json" as const;
+const GITIGNORE = ".gitignore" as const;
+const ROOT_MANIFEST = "paynless-manifest.json" as const;
+const STAGING_CTX = { evaluationContext: "paynless-staging" } as const;
+const SITE_RE = /site/i;
+const SHA256_RE = /^[0-9a-f]{64}$/;
+const K_MISS = "missing-required-baseline-path" as const;
+const K_CLASS = "misclassified-baseline-path" as const;
+const K_SCHEMA = "invalid-harness-json-schema" as const;
+const K_TC = "non-empty-class-a-toolchains" as const;
+const K_GIT = "gitignore-managed-block-or-digest-violation" as const;
+const K_MAN = "forbidden-manifest-entry" as const;
+
+const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+function fmtFs(f: FilesystemFailure): string {
+  const d: FilesystemFailureDisposition = f.disposition;
+  const s = f.source.message;
+  const body = s && s !== f.message ? `${f.message} (source: ${s})` : f.message;
+  switch (d) {
+    case "not-found":
+    case "path-escape":
+    case "permission-denied":
+    case "io-error":
+    case "invalid-path":
+      return `${d}: ${body}`;
+  }
+  const exhaustive: never = d;
+  return `${String(exhaustive)}: ${body}`;
+}
+
+function mapOwnership(o: BaselineAssetOwnershipClass): "class-a" | "class-b" {
+  switch (o) {
+    case "class-a":
+      return "class-a";
+    case "class-b-seed-once":
+      return "class-b";
+  }
+  const exhaustive: never = o;
+  return exhaustive;
+}
+
+function mapOverlayErr(err: OverlayMergeError): SelfVerifyFindingKind {
+  if (
+    err.path === ALLOWLIST &&
+    err.message.toLowerCase().includes("toolchains")
+  )
+    return K_TC;
+  switch (err.detail) {
+    case "missing-required-baseline":
+      return K_MISS;
+    case "unreadable-config-input":
+    case "malformed-or-non-declarative-json":
+    case "missing-schema-version":
+    case "non-integer-schema-version":
+    case "unsupported-schema-version":
+    case "schema-shape-violation":
+    case "invalid-or-escaping-config-path":
+      return K_SCHEMA;
+  }
+  const exhaustive: never = err.detail;
+  return exhaustive;
+}
+
+function recordManifestErr(
+  emit: EmitFn,
+  p: string,
+  err: HarnessSchemaGuardError,
+): void {
+  switch (err.detail) {
+    case "forbidden-class-d-or-site-path":
+    case "invalid-path":
+      emit(
+        K_MAN,
+        p,
+        `${p} entry ${err.path ?? "<unknown>"} (${err.detail}): ${err.message}`,
+      );
+      return;
+    case "missing-schema-version":
+    case "non-integer-schema-version":
+    case "unsupported-schema-version":
+    case "malformed-or-non-declarative-json":
+    case "schema-shape-violation":
+      emit(K_SCHEMA, p, `${p} (${err.detail}): ${err.message}`);
+      return;
+  }
+  const exhaustive: never = err.detail;
+  void exhaustive;
+}
+
+async function verifyBaselines(deps: Deps, emit: EmitFn): Promise<void> {
+  const fs = deps.filesystemPort;
+  const byPath = new Map<string, "class-a" | "class-b">([
+    [GITIGNORE, "class-b"],
+  ]);
+  const std = deps.standardsCorpusPort.getInventory({}, {});
+  for (const x of std.item04Amendments) byPath.set(x.path, "class-a");
+  for (const x of std.limit03Invariants) byPath.set(x.topicPath, "class-a");
+  for (const a of deps.guardConfigAssetsPort.getBaselineInventory().assets) {
+    byPath.set(a.path, mapOwnership(a.ownershipClass));
+  }
+  for (const [p, exp] of [...byPath.entries()].sort(([a], [b]) => cmp(a, b))) {
+    const cls = deps.pathTaxonomyPort.classifyRepoPath(STAGING_CTX, {
+      rawPath: p,
+    });
+    if ("disposition" in cls)
+      emit(K_CLASS, p, `${p} (${cls.reason}): ${cls.detail}`);
+    else if (cls.pathClass !== exp)
+      emit(K_CLASS, p, `${p} is ${cls.pathClass}, expected ${exp}.`);
+    const ex = await fs.exists({ relativePath: p });
+    if (!ex.ok) {
+      emit(K_MISS, p, `${p} exists failed: ${fmtFs(ex)}`);
+      continue;
+    }
+    if (!ex.exists) {
+      emit(K_MISS, p, `Required ${exp} baseline ${p} is missing.`);
+      continue;
+    }
+    const st = await fs.stat({ relativePath: p });
+    if (!st.ok) emit(K_MISS, p, `${p} stat failed: ${fmtFs(st)}`);
+    else if (st.kind !== "file")
+      emit(K_MISS, p, `Baseline ${p} is not a regular file.`);
+  }
+}
+
+async function inspectHarnessJson(
+  deps: Deps,
+  kind: HarnessOwnedJsonKind,
+  emit: EmitFn,
+  manifests: MRec[],
+): Promise<PaynlessLock | null> {
+  const rd = await deps.filesystemPort.readText({ relativePath: kind });
+  if (!rd.ok) {
+    emit(K_SCHEMA, kind, `Read failed ${kind}: ${fmtFs(rd)}`);
+    return null;
+  }
+  const g = deps.harnessSchemaGuardPort;
+  const raw = { rawJson: rd.content };
+  switch (kind) {
+    case "paynless-manifest.json": {
+      const r = g.parsePaynlessManifest({}, raw);
+      if ("disposition" in r) recordManifestErr(emit, kind, r);
+      else manifests.push({ path: kind, m: r });
+      return null;
+    }
+    case ".paynless.json": {
+      const r = g.parsePaynlessConfig({}, raw);
+      if ("disposition" in r)
+        emit(K_SCHEMA, kind, `${kind} (${r.detail}): ${r.message}`);
+      return null;
+    }
+    case ".paynless.lock.json": {
+      const r = g.parsePaynlessLock({}, raw);
+      if (!("disposition" in r)) return r;
+      emit(K_SCHEMA, kind, `${kind} (${r.detail}): ${r.message}`);
+      return null;
+    }
+    case ".agent/terminal-guard/allowlist.json":
+    case ".agent/terminal-guard/allowlist.local.json":
+    case ".agent/scope-guard/policy.json":
+    case ".agent/orchestrate/settings.json":
+    case ".agent/orchestrate/settings.local.json": {
+      const r = g.parseGuardConfig({ kind }, raw);
+      if ("disposition" in r)
+        emit(K_SCHEMA, kind, `${kind} (${r.detail}): ${r.message}`);
+      else if (kind === ALLOWLIST) {
+        const tc = r.fields["toolchains"];
+        if (!isDeclarativeJsonObject(tc) || Object.keys(tc).length > 0)
+          emit(K_TC, ALLOWLIST, `${ALLOWLIST} must carry empty "toolchains".`);
+      }
+      return null;
+    }
+  }
+  const exhaustive: never = kind;
+  void exhaustive;
+  return null;
+}
+
+function inspectManifest(deps: Deps, rec: MRec, emit: EmitFn): void {
+  const paths = [
+    ...Object.keys(rec.m.class_a),
+    ...Object.keys(rec.m.class_b),
+  ].sort(cmp);
+  for (const ep of paths) {
+    const cls = deps.pathTaxonomyPort.classifyRepoPath(STAGING_CTX, {
+      rawPath: ep,
+    });
+    if ("disposition" in cls)
+      emit(
+        K_MAN,
+        rec.path,
+        `${rec.path} invalid ${ep} (${cls.reason}): ${cls.detail}`,
+      );
+    else if (
+      cls.pathClass === "class-d" ||
+      SITE_RE.test(ep) ||
+      SITE_RE.test(cls.normalizedPath)
+    ) {
+      emit(
+        K_MAN,
+        rec.path,
+        `${rec.path} disallowed Class D or site entry ${ep}.`,
+      );
+    }
+  }
+}
+
+async function verifyGitignore(
+  deps: Deps,
+  manifests: readonly MRec[],
+  lock: PaynlessLock | null,
+  emit: EmitFn,
+): Promise<void> {
+  const rd = await deps.filesystemPort.readText({ relativePath: GITIGNORE });
+  if (!rd.ok) {
+    emit(K_GIT, GITIGNORE, `Read ${GITIGNORE} failed: ${fmtFs(rd)}`);
+    return;
+  }
+  const df = deps.digestAndFragmentPort;
+  const blk = df.validateGitignoreBlock({}, { content: rd.content });
+  if (!blk.ok)
+    emit(
+      K_GIT,
+      GITIGNORE,
+      `${GITIGNORE} block (${blk.error.reason}): ${blk.error.message}`,
+    );
+  const dig = df.computeLfSha256({}, { content: rd.content }).sha256Hex;
+  if (!SHA256_RE.test(dig)) {
+    emit(K_GIT, GITIGNORE, `Invalid LF SHA-256 digest for ${GITIGNORE}.`);
+    return;
+  }
+  const refs: [string, string | undefined][] = manifests.map((r) => [
+    r.path,
+    r.m.class_b[GITIGNORE] ?? r.m.class_a[GITIGNORE],
+  ]);
+  if (lock)
+    refs.push([
+      ".paynless.lock.json",
+      lock.class_b[GITIGNORE] ?? lock.class_a[GITIGNORE],
+    ]);
+  for (const [src, exp] of refs) {
+    if (exp !== undefined && exp !== dig)
+      emit(K_GIT, GITIGNORE, `${GITIGNORE} digest mismatch vs ${src}.`);
+  }
+}
+
+/**
+ * Pure read-only deterministic verifier of `Paynless` repository root Class A
+ * and Class B baseline source paths, `ITEM-05` harness-owned JSON schemas,
+ * empty Class A `"toolchains"`, `.gitignore` managed-block and LF digest
+ * integrity, and zero Class D / `*site*` / `apps/paynless-site/**` manifest
+ * entries (`REQ-M2-SVC-01`, `REQ-M2-SVC-02`, `REQ-M2-SVC-03`).
+ */
+export const verifySelfSourceAndSchema: VerifySelfSourceAndSchemaFn = async (
+  deps,
+  _params,
+  payload,
+) => {
+  const fs = deps.filesystemPort;
+  const out: SelfVerifyFinding[] = [];
+  const emit: EmitFn = (kind, path, message) => {
+    if (
+      !out.some(
+        (x) => x.kind === kind && x.path === path && x.message === message,
+      )
+    )
+      out.push({ kind, path, message });
+  };
+  const manifests: MRec[] = [];
+  let lock: PaynlessLock | null = null;
+
+  await verifyBaselines(deps, emit);
+
+  const listed = await fs.listDirectoryRecursive({ relativePath: "." });
+  const jsonPaths = new Set<string>(HARNESS_OWNED_JSON_KINDS);
+  const staged = new Set<string>(payload.manifestPaths ?? []);
+  if (listed.ok) {
+    for (const e of listed.entries) {
+      if (e.toLowerCase().endsWith(".json")) jsonPaths.add(e);
+      if (e === ROOT_MANIFEST || e.endsWith(`/${ROOT_MANIFEST}`)) staged.add(e);
+    }
+  }
+
+  for (const jp of [...jsonPaths].sort(cmp)) {
+    const ex = await fs.exists({ relativePath: jp });
+    if (!ex.ok || !ex.exists) continue;
+    const tgt = deps.harnessSchemaGuardPort.classifyJsonSchemaTarget(
+      {},
+      { rawPath: jp },
+    );
+    if ("disposition" in tgt) continue;
+    switch (tgt.classification) {
+      case "excluded-vendor-ide-json":
+      case "other":
+        continue;
+      case "harness-owned-json":
+        lock =
+          (await inspectHarnessJson(deps, tgt.kind, emit, manifests)) ?? lock;
+        continue;
+    }
+    const exhaustive: never = tgt;
+    void exhaustive;
+  }
+
+  const baseVal = await deps.guardConfigAssetsPort.validateBaselineAssets();
+  if ("disposition" in baseVal) {
+    const mk = mapOverlayErr(baseVal);
+    if (!out.some((f) => f.kind === mk && f.path === baseVal.path))
+      emit(mk, baseVal.path, baseVal.message);
+  }
+
+  for (const mp of [...staged].sort(cmp)) {
+    if (mp === ROOT_MANIFEST) continue;
+    const ex = await fs.exists({ relativePath: mp });
+    if (!ex.ok || !ex.exists) continue;
+    const rd = await fs.readText({ relativePath: mp });
+    if (!rd.ok) {
+      emit(K_SCHEMA, mp, `Read failed ${mp}: ${fmtFs(rd)}`);
+      continue;
+    }
+    const r = deps.harnessSchemaGuardPort.parsePaynlessManifest(
+      {},
+      { rawJson: rd.content },
+    );
+    if ("disposition" in r) recordManifestErr(emit, mp, r);
+    else manifests.push({ path: mp, m: r });
+  }
+
+  for (const rec of manifests) inspectManifest(deps, rec, emit);
+  await verifyGitignore(deps, manifests, lock, emit);
+
+  out.sort(
+    (a, b) =>
+      cmp(a.path, b.path) || cmp(a.kind, b.kind) || cmp(a.message, b.message),
+  );
+  return out.length > 0
+    ? { status: "fail", report: { targetRoot: fs.targetRoot, findings: out } }
+    : { status: "pass", report: { targetRoot: fs.targetRoot, findings: [] } };
+};
