@@ -192,4 +192,239 @@
  * keeps internal decoder folders private to `@paynless/harness-json-schema-guards`
  * while ensuring callers evaluate vendor IDE JSON exclusion before applying
  * `"schema_version": 1` validation.
+ *
+ * @example
+ * ```ts
+ * // Covers: REQ-M1-SCH-01, REQ-M1-SCH-02, REQ-M1-SCH-03, REQ-M1-SCH-04, REQ-M1-SCH-05, REQ-M1-SCH-06
+ * import { harnessSchemaGuardPort } from "./harnessSchemaGuardPort.ts";
+ *
+ * const vendor = harnessSchemaGuardPort.classifyJsonSchemaTarget(
+ *   {},
+ *   { rawPath: ".vscode/settings.json" },
+ * );
+ * const owned = harnessSchemaGuardPort.classifyJsonSchemaTarget(
+ *   {},
+ *   { rawPath: ".paynless.json" },
+ * );
+ * const config = harnessSchemaGuardPort.parsePaynlessConfig(
+ *   {},
+ *   { rawJson: JSON.stringify({ schema_version: 1, version: "1.0.0" }) },
+ * );
+ * const policy = harnessSchemaGuardPort.parseGuardConfig(
+ *   { kind: ".agent/scope-guard/policy.json" },
+ *   { rawJson: JSON.stringify({ schema_version: 1, roles: {} }) },
+ * );
+ * void vendor;
+ * void owned;
+ * void config;
+ * void policy;
+ * ```
  */
+
+import { pathTaxonomyPort } from "@paynless/path-taxonomy-and-fragment-core/classify-repo-path";
+import { isRepoPathPayload } from "@paynless/path-taxonomy-and-fragment-core/classify-repo-path/guard";
+import { parseGuardConfig as parseGuardConfigInternal } from "../parseGuardConfigs/parseGuardConfigs.ts";
+import {
+  parsePaynlessConfig,
+  parsePaynlessLock,
+  parsePaynlessManifest,
+} from "../parseManifestAndLock/parseManifestAndLock.ts";
+import { isHarnessOwnedJsonKind } from "../schemaVersionTypes/schemaVersionTypes.guard.ts";
+import type {
+  ClassifyJsonSchemaTargetFn,
+  HarnessSchemaGuardPort,
+  PortParseGuardConfigFn,
+  VendorIdeJsonExclusionPredicate,
+} from "./harnessSchemaGuardPort.interface.ts";
+
+export {
+  ALLOWLIST_CONFIG_KINDS,
+  EXCLUDED_VENDOR_IDE_JSON_PATTERNS,
+  HARNESS_GUARD_CONFIG_KINDS,
+  HARNESS_JSON_TARGET_CLASSIFICATIONS,
+  HARNESS_OWNED_JSON_KINDS,
+  HARNESS_SCHEMA_GUARD_DISPOSITIONS,
+  HARNESS_SCHEMA_GUARD_REFUSAL_DETAILS,
+  ORCHESTRATE_SETTINGS_CONFIG_KINDS,
+  SCOPE_POLICY_CONFIG_KINDS,
+  SUPPORTED_HARNESS_SCHEMA_VERSION,
+} from "./harnessSchemaGuardPort.interface.ts";
+
+export type {
+  AllowlistConfigKind,
+  AllowlistGuardConfig,
+  ClassifyJsonSchemaTargetDeps,
+  ClassifyJsonSchemaTargetFn,
+  ClassifyJsonSchemaTargetParams,
+  ClassifyJsonSchemaTargetReturn,
+  DeclarativeJsonArray,
+  DeclarativeJsonObject,
+  DeclarativeJsonPrimitive,
+  DeclarativeJsonValue,
+  ExcludedVendorIdeJsonPattern,
+  ExcludedVendorIdeJsonTarget,
+  HarnessGuardConfigKind,
+  HarnessJsonTargetClassification,
+  HarnessJsonTargetClassificationKind,
+  HarnessOwnedJsonKind,
+  HarnessOwnedJsonTarget,
+  HarnessSchemaGuardDisposition,
+  HarnessSchemaGuardError,
+  HarnessSchemaGuardPort,
+  HarnessSchemaGuardPortClassifyJsonSchemaTargetFn,
+  HarnessSchemaGuardPortParseGuardConfigFn,
+  HarnessSchemaGuardPortParsePaynlessConfigFn,
+  HarnessSchemaGuardPortParsePaynlessLockFn,
+  HarnessSchemaGuardPortParsePaynlessManifestFn,
+  HarnessSchemaGuardRefusalDetail,
+  ManagedEntryDigestMap,
+  OrchestrateSettingsConfigKind,
+  OrchestrateSettingsGuardConfig,
+  OtherJsonTarget,
+  ParsedGuardConfig,
+  ParseGuardConfigDeps,
+  ParseGuardConfigErrorReturn,
+  ParseGuardConfigFn,
+  ParseGuardConfigParams,
+  ParseGuardConfigPayload,
+  ParseGuardConfigReturn,
+  ParseGuardConfigSuccessReturn,
+  ParsePaynlessConfigDeps,
+  ParsePaynlessConfigFn,
+  ParsePaynlessConfigParams,
+  ParsePaynlessConfigReturn,
+  ParsePaynlessLockDeps,
+  ParsePaynlessLockFn,
+  ParsePaynlessLockParams,
+  ParsePaynlessLockReturn,
+  ParsePaynlessManifestDeps,
+  ParsePaynlessManifestFn,
+  ParsePaynlessManifestParams,
+  ParsePaynlessManifestReturn,
+  PaynlessConfig,
+  PaynlessConfigToolchains,
+  PaynlessLock,
+  PaynlessManifest,
+  PortParseGuardConfigDeps,
+  PortParseGuardConfigFn,
+  PortParseGuardConfigReturn,
+  RawJsonPayload,
+  ScopePolicyConfigKind,
+  ScopePolicyGuardConfig,
+  SupportedHarnessSchemaVersion,
+  ToolchainCategoryCommandsMap,
+  VendorIdeJsonExclusionPredicate,
+  VendorIdeJsonExclusionPredicateParams,
+} from "./harnessSchemaGuardPort.interface.ts";
+
+export {
+  isClassifyJsonSchemaTargetDeps,
+  isClassifyJsonSchemaTargetFn,
+  isClassifyJsonSchemaTargetParams,
+  isClassifyJsonSchemaTargetReturn,
+  isExcludedVendorIdeJsonTarget,
+  isHarnessJsonTargetClassification,
+  isHarnessJsonTargetClassificationKind,
+  isHarnessOwnedJsonTarget,
+  isHarnessSchemaGuardPort,
+  isHarnessSchemaGuardPortClassifyJsonSchemaTargetFn,
+  isHarnessSchemaGuardPortParseGuardConfigFn,
+  isHarnessSchemaGuardPortParsePaynlessConfigFn,
+  isHarnessSchemaGuardPortParsePaynlessLockFn,
+  isHarnessSchemaGuardPortParsePaynlessManifestFn,
+  isOtherJsonTarget,
+  isPortParseGuardConfigDeps,
+  isPortParseGuardConfigFn,
+  isPortParseGuardConfigReturn,
+} from "./harnessSchemaGuardPort.guard.ts";
+
+export { parsePaynlessConfig, parsePaynlessLock, parsePaynlessManifest };
+
+const CLAUDE_SETTINGS_JSON_PATTERN = /^\.claude\/settings[^/]*\.json$/;
+
+const isExcludedVendorIdeJsonPath: VendorIdeJsonExclusionPredicate = ({
+  normalizedPath,
+}) =>
+  CLAUDE_SETTINGS_JSON_PATTERN.test(normalizedPath) ||
+  normalizedPath === ".vscode/settings.json" ||
+  normalizedPath === ".cursor/hooks.json";
+
+/**
+ * Classifies a raw repo-relative path into an excluded native vendor IDE JSON
+ * target, one of the eight `ITEM-05` harness-owned JSON kinds, or a
+ * non-harness path, rejecting malformed or escaping paths fail-closed via
+ * injected `PathTaxonomyPort` (`REQ-M1-SCH-01`, `REQ-M1-SCH-02`,
+ * `REQ-M1-SCH-06`).
+ */
+export const classifyJsonSchemaTarget: ClassifyJsonSchemaTargetFn = (
+  deps,
+  _params,
+  payload,
+) => {
+  const classified = deps.pathTaxonomyPort.classifyRepoPath(
+    { evaluationContext: "consumer-repo" },
+    payload,
+  );
+  if ("disposition" in classified) {
+    const rawPath = isRepoPathPayload(payload) ? payload.rawPath : undefined;
+    return {
+      disposition: "valueRefusal",
+      detail: "invalid-path",
+      message: `Invalid repo-relative path (${classified.reason}): ${classified.detail}`,
+      ...(rawPath !== undefined ? { path: rawPath } : {}),
+    };
+  }
+  const { normalizedPath } = classified;
+  if (isExcludedVendorIdeJsonPath({ normalizedPath })) {
+    return {
+      normalizedPath,
+      classification: "excluded-vendor-ide-json",
+      requiresHarnessSchemaVersion: false,
+    };
+  }
+  if (isHarnessOwnedJsonKind(normalizedPath)) {
+    return {
+      normalizedPath,
+      classification: "harness-owned-json",
+      kind: normalizedPath,
+      requiresHarnessSchemaVersion: true,
+    };
+  }
+  return {
+    normalizedPath,
+    classification: "other",
+    requiresHarnessSchemaVersion: false,
+  };
+};
+
+/**
+ * Parses and narrows one of the five guard or orchestrator JSON configs
+ * fail-closed, returning {@link ParsedGuardConfig} or
+ * {@link HarnessSchemaGuardError} directly (`REQ-M1-SCH-01`, `REQ-M1-SCH-05`,
+ * `REQ-M1-SCH-06`).
+ */
+export const parseGuardConfig: PortParseGuardConfigFn = (
+  _deps,
+  params,
+  payload,
+) => {
+  const result = parseGuardConfigInternal({}, params, payload);
+  return result.ok ? result.config : result.error;
+};
+
+/**
+ * Exported stateless `HarnessSchemaGuardPort` binding exposing all five
+ * schema-guard operations over the default pure `PathTaxonomyPort`
+ * (`REQ-M1-SCH-01` through `REQ-M1-SCH-06`).
+ */
+export const harnessSchemaGuardPort: HarnessSchemaGuardPort = {
+  classifyJsonSchemaTarget: (params, payload) =>
+    classifyJsonSchemaTarget({ pathTaxonomyPort }, params, payload),
+  parsePaynlessManifest: (params, payload) =>
+    parsePaynlessManifest({ pathTaxonomyPort }, params, payload),
+  parsePaynlessConfig: (params, payload) =>
+    parsePaynlessConfig({}, params, payload),
+  parsePaynlessLock: (params, payload) =>
+    parsePaynlessLock({ pathTaxonomyPort }, params, payload),
+  parseGuardConfig: (params, payload) => parseGuardConfig({}, params, payload),
+};
