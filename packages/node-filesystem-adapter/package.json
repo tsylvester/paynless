@@ -1,0 +1,19 @@
+{
+  "name": "@paynless/node-filesystem-adapter",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Adapter package implementing FilesystemPort on Node.js >= 22.18.0 with strict target-root confinement, atomic LF reads/writes, chmodReadonly defaulting to false, retired-file deletion, empty-directory pruning, and structured adapter telemetry.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "dependencies": {
+    "@paynless/filesystem-boundary-port": "0.1.0",
+    "@paynless/path-taxonomy-and-fragment-core": "0.1.0"
+  },
+  "devDependencies": {
+    "@paynless/telemetry-capture": "0.1.0"
+  },
+  "exports": {}
+}
