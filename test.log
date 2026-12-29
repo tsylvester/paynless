@@ -1,27 +1,28 @@
-✔ fieldless input guards accept empty objects and reject non-objects or extra keys (1.3198ms)
-✔ isStandardsCorpusInventory accepts the valid default (0.3184ms)
-✔ isStandardsCorpusInventory accepts valid overrides (0.1284ms)
-✔ isStandardsCorpusInventory rejects non-objects (0.122ms)
-✔ isStandardsCorpusInventory rejects each corrupted property (0.2148ms)
-✔ isStandardsCorpusInventory rejects each omitted required property (0.1576ms)
-✔ isStandardsCorpusPort accepts the valid default (0.1481ms)
-✔ isStandardsCorpusPort accepts valid overrides (0.1025ms)
-✔ isStandardsCorpusPort rejects non-objects (0.1417ms)
-✔ isStandardsCorpusPort rejects each corrupted property (0.2071ms)
-✔ isStandardsCorpusPort rejects each omitted required property (0.1115ms)
-✔ StandardsCorpusInventory has the required surface (0.6973ms)
-✔ GetStandardsCorpusInventoryFn has the required parameter and return surfaces (0.1274ms)
-✔ StandardsCorpusPort has the required surface (0.1146ms)
-✔ CreateStandardsCorpusPortFn has the required parameter and return surfaces (0.1269ms)
-✔ createStandardsCorpusPort synchronously returns a frozen StandardsCorpusPort (0.7526ms)
-✔ StandardsCorpusPort.getInventory returns the complete single-source-of-truth corpus inventory (0.8601ms)
-✔ StandardsCorpusPort.getInventory is deterministic and deeply frozen across calls and instances (0.1677ms)
-✔ test-support function mocks satisfy StandardsCorpusPort and StandardsCorpusInventory guards (0.209ms)
-ℹ tests 19
+✔ isFilesystemPortOperationName narrows closed operation names (0.8477ms)
+✔ isFilesystemPort accepts the valid default (0.2287ms)
+✔ isFilesystemPort accepts valid overrides (0.124ms)
+✔ isFilesystemPort rejects non-objects (0.1237ms)
+✔ isFilesystemPort rejects each corrupted property (0.2513ms)
+✔ isFilesystemPort rejects each omitted required property (0.2731ms)
+✔ isFilesystemPort handles optional evaluationContext (0.1352ms)
+✔ FilesystemPortOperationName admits all eight port operations (1.2696ms)
+✔ FilesystemPortReadTextFn has the required parameter and Promise return contract (0.1568ms)
+✔ FilesystemPortReadBinaryFn has the required parameter and Promise return contract (0.1171ms)
+✔ FilesystemPortWriteTextAtomicFn has the required parameter and Promise return contract (0.1162ms)
+✔ FilesystemPortExistsFn has the required parameter and Promise return contract (0.1193ms)
+✔ FilesystemPortStatFn has the required parameter and Promise return contract (0.1047ms)
+✔ FilesystemPortListDirectoryRecursiveFn has the required parameter and Promise return contract (0.096ms)
+✔ FilesystemPortDeleteFileFn has the required parameter and Promise return contract (0.6308ms)
+✔ FilesystemPortPruneEmptyDirectoriesFn has the required parameter and Promise return contract (0.157ms)
+✔ FilesystemPort has the required surface (0.2108ms)
+✔ FILESYSTEM_PORT_OPERATIONS declares eight unique canonical operations (1.3428ms)
+✔ FilesystemPort operations resolve directly to typed outcomes with default non-readonly write (0.4984ms)
+✔ isFilesystemPort enforces non-empty targetRoot and positive maxFileBytes bounds (0.239ms)
+ℹ tests 20
 ℹ suites 0
-ℹ pass 19
+ℹ pass 20
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 126.8251
+ℹ duration_ms 142.6705

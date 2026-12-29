@@ -17,6 +17,9 @@
     "./filesystem-types/guard": "./src/filesystemTypes/filesystemTypes.guard.ts",
     "./filesystem-types/test-support": "./src/filesystemTypes/filesystemTypes.mock.ts",
     "./filesystem-port": "./src/filesystemPort/filesystemPort.ts",
+    "./filesystem-port/interface": "./src/filesystemPort/filesystemPort.interface.ts",
+    "./filesystem-port/guard": "./src/filesystemPort/filesystemPort.guard.ts",
+    "./filesystem-port/test-support": "./src/filesystemPort/filesystemPort.mock.ts",
     "./filesystem-port-substitute/test-support": "./src/filesystemPortSubstitute/filesystemPortSubstitute.ts"
   }
 }
