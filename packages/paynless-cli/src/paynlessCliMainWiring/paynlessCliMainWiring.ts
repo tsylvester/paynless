@@ -28,6 +28,8 @@
  * - `REQ-M2-CLI-02`
  * - `REQ-M2-CLI-03`
  * - `REQ-M2-CLI-04`
+ * - `REQ-M3-CLI-01`
+ * - `REQ-M3-CLI-02`
  *
  * Contracts:
  * - Shared-equipment composition root (`REQ-M2-CLI-02`, stated by family):
@@ -181,14 +183,13 @@ import type {
   NodeFsTelemetryInertSpanHandle,
   NodeFsTelemetrySpanHandle,
 } from "@paynless/node-filesystem-adapter/node-filesystem-adapter/interface";
-import { isSelfVerifyOutcome } from "@paynless/self-verify-capability/self-verify-types/guard";
-import type { SelfVerifyFinding } from "@paynless/self-verify-capability/self-verify-types/interface";
 import {
   isIntakePaynlessCliArgsPayload,
   isPaynlessCliArgIntakeError,
 } from "../paynlessCliArgIntake/paynlessCliArgIntake.guard.ts";
 import { TARGET_ROOT_FLAG_NAME } from "../paynlessCliArgIntake/paynlessCliArgIntake.interface.ts";
 import { intakePaynlessCliArgs } from "../paynlessCliArgIntake/paynlessCliArgIntake.ts";
+import { dispatchWiredCapability } from "./paynlessCliDispatchHelpers.ts";
 import {
   PAYNLESS_CLI_PORT_NAME,
   PAYNLESS_CLI_TELEMETRY_TARGET,
@@ -197,7 +198,6 @@ import type {
   CreatePaynlessCliBinaryPortFn,
   PaynlessCliBinaryPort,
   PaynlessCliBinaryPortDeps,
-  PaynlessCliCapabilityWiring,
   PaynlessCliInvocationOutcome,
   PaynlessCliRunParams,
   RunPaynlessCliFn,
@@ -216,6 +216,7 @@ export type {
   PaynlessCliBinaryPort,
   PaynlessCliBinaryPortDeps,
   PaynlessCliCapabilityWiring,
+  PaynlessCliCheckSpecsWiring,
   PaynlessCliExitCode,
   PaynlessCliInvocationOutcome,
   PaynlessCliOutcomeDisposition,
@@ -234,6 +235,7 @@ export {
   isPaynlessCliBinaryPort,
   isPaynlessCliBinaryPortDeps,
   isPaynlessCliCapabilityWiring,
+  isPaynlessCliCheckSpecsWiring,
   isPaynlessCliExitCode,
   isPaynlessCliInvocationOutcome,
   isPaynlessCliOutcomeDisposition,
@@ -321,108 +323,6 @@ function emitOutcomeEvent(
     },
     ...(spanHandle.recorded ? { parentSpanId: spanHandle.spanId } : {}),
   });
-}
-
-function formatSelfVerifyFindingsSummary(
-  findings: readonly SelfVerifyFinding[],
-): string {
-  const details = findings.map((finding) => {
-    const linkSuffix =
-      finding.linkTarget !== undefined ? ` -> ${finding.linkTarget}` : "";
-    return `[${finding.kind}] ${finding.path}${linkSuffix}: ${finding.message}`;
-  });
-  return `Paynless self-verification failed (${findings.length} violation(s)): ${details.join("; ")}`;
-}
-
-async function dispatchWiredCapability(
-  wiring: PaynlessCliCapabilityWiring,
-  deps: PaynlessCliBinaryPortDeps,
-  boundFilesystemPort: FilesystemPort,
-  command: string,
-  targetRoot: string,
-): Promise<PaynlessCliInvocationOutcome> {
-  switch (wiring.kind) {
-    case "self-verify": {
-      const guardConfigAssetsPort =
-        wiring.createGuardConfigAssetsPort !== undefined
-          ? wiring.createGuardConfigAssetsPort({
-              filesystemPort: boundFilesystemPort,
-              harnessSchemaGuardPort: deps.harnessSchemaGuardPort,
-            })
-          : wiring.guardConfigAssetsPort;
-      if (guardConfigAssetsPort === undefined) {
-        return {
-          exitCode: 2,
-          disposition: "valueRefusal",
-          command,
-          targetRoot,
-          summary:
-            "Self-verify capability wiring requires either createGuardConfigAssetsPort or guardConfigAssetsPort.",
-          refusalDetail: "missing-guard-config-assets-port",
-        };
-      }
-      const capabilityPort = wiring.createSelfVerifyCapabilityPort({
-        standardsCorpusPort: wiring.standardsCorpusPort,
-        pathTaxonomyPort: deps.pathTaxonomyPort,
-        digestAndFragmentPort: wiring.digestAndFragmentPort,
-        harnessSchemaGuardPort: deps.harnessSchemaGuardPort,
-        filesystemPort: boundFilesystemPort,
-        guardConfigAssetsPort,
-      });
-      const verifyResult = await capabilityPort.verifySelf({}, {});
-      if (isSelfVerifyOutcome(verifyResult)) {
-        switch (verifyResult.status) {
-          case "pass":
-            return {
-              exitCode: 0,
-              disposition: "conformant",
-              command,
-              targetRoot: verifyResult.report.targetRoot,
-              summary: "Paynless self-verification passed with zero findings.",
-              findings: verifyResult.report.findings,
-            };
-          case "fail":
-            return {
-              exitCode: 1,
-              disposition: "verificationViolation",
-              command,
-              targetRoot: verifyResult.report.targetRoot,
-              summary: formatSelfVerifyFindingsSummary(
-                verifyResult.report.findings,
-              ),
-              refusalDetail: `self-verify-violations:${verifyResult.report.findings.length}`,
-              findings: verifyResult.report.findings,
-            };
-        }
-        const exhaustiveStatus: never = verifyResult;
-        return exhaustiveStatus;
-      }
-      switch (verifyResult.disposition) {
-        case "valueRefusal":
-          return {
-            exitCode: 2,
-            disposition: "valueRefusal",
-            command,
-            targetRoot,
-            summary: `${verifyResult.path}: ${verifyResult.message}`,
-            refusalDetail: verifyResult.detail,
-          };
-        case "preEffectFailure":
-          return {
-            exitCode: 1,
-            disposition: "preEffectFailure",
-            command,
-            targetRoot,
-            summary: `${verifyResult.path}: ${verifyResult.message}`,
-            refusalDetail: verifyResult.detail,
-          };
-      }
-      const exhaustiveDisposition: never = verifyResult.disposition;
-      return exhaustiveDisposition;
-    }
-  }
-  const exhaustiveWiring: never = wiring.kind;
-  return exhaustiveWiring;
 }
 
 /**
@@ -528,6 +428,7 @@ export const runPaynlessCli: RunPaynlessCliFn = async (
       matchedWiring,
       deps,
       boundFilesystemPort,
+      observer,
       intakeResult.subcommand,
       intakeResult.targetRoot,
     );

@@ -12,6 +12,7 @@ import type {
   PaynlessCliBinaryPort,
   PaynlessCliBinaryPortDeps,
   PaynlessCliCapabilityWiring,
+  PaynlessCliCheckSpecsWiring,
   PaynlessCliExitCode,
   PaynlessCliInvocationOutcome,
   PaynlessCliOutcomeDisposition,
@@ -82,15 +83,18 @@ test("PaynlessCliOutcomeDisposition admits every member of PAYNLESS_CLI_OUTCOME_
 }); // PaynlessCliOutcomeDisposition admits every member of PAYNLESS_CLI_OUTCOME_DISPOSITIONS with no duplicates
 
 /**
- * Covers: REQ-M2-CLI-02, REQ-M2-CLI-03
+ * Covers: REQ-M2-CLI-02, REQ-M2-CLI-03, REQ-M3-CLI-01, REQ-M3-CLI-02
  * Contract: PAYNLESS_CLI_WIRED_CAPABILITY_KINDS has unique members and PaynlessCliWiredCapabilityKind admits every member.
  * Arrange: ordered tuple PAYNLESS_CLI_WIRED_CAPABILITY_KINDS and expected capability kind list.
  * Act:     construct a Set over PAYNLESS_CLI_WIRED_CAPABILITY_KINDS.
- * Assert:  Set size equals tuple length and contains "self-verify".
+ * Assert:  Set size equals tuple length and contains "self-verify" and "check-specs".
  */
 test("PaynlessCliWiredCapabilityKind admits every member of PAYNLESS_CLI_WIRED_CAPABILITY_KINDS with no duplicates", () => {
   // Arrange
-  const members: readonly PaynlessCliWiredCapabilityKind[] = ["self-verify"];
+  const members: readonly PaynlessCliWiredCapabilityKind[] = [
+    "self-verify",
+    "check-specs",
+  ];
 
   // Act
   const unique = new Set<PaynlessCliWiredCapabilityKind>(
@@ -156,6 +160,42 @@ test("PaynlessCliSelfVerifyWiring has the required surface and belongs to Paynle
   assert.strictEqual(keyCount, 7);
   assert.strictEqual(exactArm, true);
 }); // PaynlessCliSelfVerifyWiring has the required surface and belongs to PaynlessCliCapabilityWiring
+
+/**
+ * Covers: REQ-M3-CLI-01, REQ-M3-CLI-02
+ * Contract: PaynlessCliCheckSpecsWiring declares its exact required and optional property surface and is a member of PaynlessCliCapabilityWiring.
+ * Arrange: exhaustive key surface map for PaynlessCliCheckSpecsWiring and exactness proof against PaynlessCliCapabilityWiring.
+ * Act:     count keys and check compile-time union membership.
+ * Assert:  surface has 12 keys and PaynlessCliCheckSpecsWiring is exact in PaynlessCliCapabilityWiring.
+ */
+test("PaynlessCliCheckSpecsWiring has the required surface and belongs to PaynlessCliCapabilityWiring", () => {
+  // Arrange
+  const surface: Record<keyof PaynlessCliCheckSpecsWiring, true> = {
+    kind: true,
+    declaration: true,
+    digestAndFragmentPort: true,
+    createSpecHygieneEnginePort: true,
+    createNodeGitMetadataAdapter: true,
+    gitMetadataPort: true,
+    createSpecLinterCommandPort: true,
+    ownershipPolicy: true,
+    specsDirectory: true,
+    gitExecutable: true,
+    timeoutMs: true,
+    maxOutputBytes: true,
+  };
+  const exactArm: IsExact<
+    Extract<PaynlessCliCapabilityWiring, { readonly kind: "check-specs" }>,
+    PaynlessCliCheckSpecsWiring
+  > = true;
+
+  // Act
+  const keyCount = Object.keys(surface).length;
+
+  // Assert
+  assert.strictEqual(keyCount, 12);
+  assert.strictEqual(exactArm, true);
+}); // PaynlessCliCheckSpecsWiring has the required surface and belongs to PaynlessCliCapabilityWiring
 
 /**
  * Covers: REQ-M2-CLI-02, REQ-M2-CLI-03, REQ-M2-CLI-04

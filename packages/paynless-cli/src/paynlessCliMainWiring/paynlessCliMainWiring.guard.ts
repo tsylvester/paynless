@@ -1,9 +1,11 @@
 import { isFilesystemPort } from "@paynless/filesystem-boundary-port/filesystem-port/guard";
+import { isGitMetadataPort } from "@paynless/git-metadata-boundary-port/git-metadata-port/guard";
 import { isHarnessSchemaGuardPort } from "@paynless/harness-json-schema-guards/harness-schema-guard-port/guard";
 import {
   isCreateNodeFilesystemAdapterFn,
   isNodeFilesystemTelemetryObserver,
 } from "@paynless/node-filesystem-adapter/node-filesystem-adapter/guard";
+import { isCreateNodeGitMetadataAdapterFn } from "@paynless/node-git-metadata-adapter/node-git-metadata-adapter/guard";
 import {
   isCreateGuardConfigAssetsPortFn,
   isGuardConfigAssetsPort,
@@ -12,6 +14,8 @@ import { isPathTaxonomyPort } from "@paynless/path-taxonomy-and-fragment-core/cl
 import { isDigestAndFragmentPort } from "@paynless/path-taxonomy-and-fragment-core/digest-and-fragment-port/guard";
 import { isCreateSelfVerifyCapabilityPortFn } from "@paynless/self-verify-capability/self-verify-capability-port/guard";
 import { isSelfVerifyFinding } from "@paynless/self-verify-capability/self-verify-types/guard";
+import { isCreateSpecLinterCommandPortFn } from "@paynless/spec-guard-cli-entrypoint/spec-linter-command-port/guard";
+import { isSpecOwnershipPolicy } from "@paynless/spec-hygiene-rules-core/spec-hygiene-types/guard";
 import { isStandardsCorpusPort } from "@paynless/standards-corpus/standards-corpus-port/guard";
 import { isWiredCliCapabilityDeclaration } from "../paynlessCliArgIntake/paynlessCliArgIntake.guard.ts";
 import {
@@ -26,6 +30,7 @@ import type {
   PaynlessCliBinaryPort,
   PaynlessCliBinaryPortDeps,
   PaynlessCliCapabilityWiring,
+  PaynlessCliCheckSpecsWiring,
   PaynlessCliExitCode,
   PaynlessCliInvocationOutcome,
   PaynlessCliOutcomeDisposition,
@@ -147,11 +152,73 @@ export function isPaynlessCliSelfVerifyWiring(
   return true;
 }
 
+/** Runtime type guard for {@link PaynlessCliCheckSpecsWiring}. */
+export function isPaynlessCliCheckSpecsWiring(
+  value: unknown,
+): value is PaynlessCliCheckSpecsWiring {
+  if (!isPlainObject(value)) {
+    return false;
+  }
+  if (
+    value["kind"] !== "check-specs" ||
+    !isWiredCliCapabilityDeclaration(value["declaration"]) ||
+    !isDigestAndFragmentPort(value["digestAndFragmentPort"]) ||
+    typeof value["createSpecHygieneEnginePort"] !== "function" ||
+    !isCreateNodeGitMetadataAdapterFn(value["createNodeGitMetadataAdapter"]) ||
+    !isCreateSpecLinterCommandPortFn(value["createSpecLinterCommandPort"])
+  ) {
+    return false;
+  }
+  if (
+    value["gitMetadataPort"] !== undefined &&
+    !isGitMetadataPort(value["gitMetadataPort"])
+  ) {
+    return false;
+  }
+  if (
+    value["ownershipPolicy"] !== undefined &&
+    !isSpecOwnershipPolicy(value["ownershipPolicy"])
+  ) {
+    return false;
+  }
+  if (
+    value["specsDirectory"] !== undefined &&
+    (typeof value["specsDirectory"] !== "string" ||
+      value["specsDirectory"].trim().length === 0)
+  ) {
+    return false;
+  }
+  if (
+    value["gitExecutable"] !== undefined &&
+    (typeof value["gitExecutable"] !== "string" ||
+      value["gitExecutable"].trim().length === 0)
+  ) {
+    return false;
+  }
+  if (
+    value["timeoutMs"] !== undefined &&
+    (typeof value["timeoutMs"] !== "number" ||
+      !Number.isFinite(value["timeoutMs"]))
+  ) {
+    return false;
+  }
+  if (
+    value["maxOutputBytes"] !== undefined &&
+    (typeof value["maxOutputBytes"] !== "number" ||
+      !Number.isFinite(value["maxOutputBytes"]))
+  ) {
+    return false;
+  }
+  return true;
+}
+
 /** Runtime type guard for {@link PaynlessCliCapabilityWiring}. */
 export function isPaynlessCliCapabilityWiring(
   value: unknown,
 ): value is PaynlessCliCapabilityWiring {
-  return isPaynlessCliSelfVerifyWiring(value);
+  return (
+    isPaynlessCliSelfVerifyWiring(value) || isPaynlessCliCheckSpecsWiring(value)
+  );
 }
 
 /** Runtime type guard for {@link PaynlessCliBinaryPortDeps}. */

@@ -13,6 +13,7 @@ import {
 } from "./paynlessCliArgIntake.mock.ts";
 import {
   M2_WIRED_CLI_CAPABILITY_DECLARATIONS,
+  M3_WIRED_CLI_CAPABILITY_DECLARATIONS,
   SELF_VERIFY_CLI_CAPABILITY_DECLARATION,
   intakePaynlessCliArgs,
 } from "./paynlessCliArgIntake.ts";
@@ -520,3 +521,58 @@ test("intakePaynlessCliArgs refuses every deterministic malformed seed fail-clos
     }
   }
 }); // intakePaynlessCliArgs refuses every deterministic malformed seed fail-closed
+
+/**
+ * Covers: REQ-M3-CLI-01, BRANCH-WIRED-CAPABILITY-ACCEPT, BRANCH-UNDECLARED-OR-MISSCOPED-FLAG-REFUSAL
+ * Contract: M3 check-specs accepts optional --target, defaults to defaultTargetRoot, and refuses --tarball, --tarball=, --allow-dirty, misscoped --self, and unsupported flags fail-closed.
+ * Arrange: M3_WIRED_CLI_CAPABILITY_DECLARATIONS with defaultTargetRoot "/repo/default" and valid/invalid check-specs payloads.
+ * Act:     intakePaynlessCliArgs over bare check-specs, check-specs --target, and refused flag invocations.
+ * Assert:  valid invocations return AdmittedCliInvocation for "check-specs"; refused flags return configurationRefusal with unsupportedFlag or misscopedFlag.
+ */
+test("intakePaynlessCliArgs admits M3 check-specs [--target] and refuses forbidden or misscoped flags", () => {
+  // Arrange
+  const params = buildIntakePaynlessCliArgsParams({
+    wiredCapabilities: M3_WIRED_CLI_CAPABILITY_DECLARATIONS,
+    defaultTargetRoot: "/repo/default",
+  });
+  const invoke = (argv: readonly string[]) =>
+    intakePaynlessCliArgs(
+      {},
+      params,
+      buildIntakePaynlessCliArgsPayload({ argv }),
+    );
+
+  // Act
+  const bare = invoke(["check-specs"]);
+  const explicitTarget = invoke(["check-specs", "--target", "/repo/specs"]);
+  const refusedCases: readonly [readonly string[], string, string][] = [
+    [["check-specs", "--tarball", "x.tgz"], "unsupportedFlag", "--tarball"],
+    [["check-specs", "--tarball=x.tgz"], "unsupportedFlag", "--tarball"],
+    [["check-specs", "--allow-dirty"], "unsupportedFlag", "--allow-dirty"],
+    [["check-specs", "--self"], "misscopedFlag", "--self"],
+    [["check-specs", "--bogus"], "unsupportedFlag", "--bogus"],
+  ];
+  const refusedResults = refusedCases.map(([argv]) => invoke(argv));
+
+  // Assert
+  assert.strictEqual(isAdmittedCliInvocation(bare), true);
+  if (isAdmittedCliInvocation(bare)) {
+    assert.strictEqual(bare.capabilityId, "check-specs");
+    assert.strictEqual(bare.targetRoot, "/repo/default");
+    assert.deepStrictEqual(bare.stringFlags, {});
+  }
+  assert.strictEqual(isAdmittedCliInvocation(explicitTarget), true);
+  if (isAdmittedCliInvocation(explicitTarget)) {
+    assert.strictEqual(explicitTarget.capabilityId, "check-specs");
+    assert.strictEqual(explicitTarget.targetRoot, "/repo/specs");
+  }
+  refusedCases.forEach(([, code, flag], i) => {
+    const result = refusedResults[i];
+    assert.strictEqual(isPaynlessCliArgIntakeError(result), true);
+    if (isPaynlessCliArgIntakeError(result)) {
+      assert.strictEqual(result.code, code);
+      assert.strictEqual(result.flag, flag);
+      assert.strictEqual(result.subcommand, "check-specs");
+    }
+  });
+}); // intakePaynlessCliArgs admits M3 check-specs [--target] and refuses forbidden or misscoped flags

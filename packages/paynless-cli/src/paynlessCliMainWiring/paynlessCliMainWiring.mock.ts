@@ -1,16 +1,23 @@
 import { buildHarnessSchemaGuardPort } from "@paynless/harness-json-schema-guards/harness-schema-guard-port/test-support";
 import { mockCreateNodeFilesystemAdapter } from "@paynless/node-filesystem-adapter/node-filesystem-adapter/test-support";
+import { buildCreateNodeGitMetadataAdapterSuccess } from "@paynless/node-git-metadata-adapter/node-git-metadata-adapter/test-support";
 import { buildGuardConfigAssetsPort } from "@paynless/overlay-merge-core/guard-config-assets-port/test-support";
 import { buildPathTaxonomyPort } from "@paynless/path-taxonomy-and-fragment-core/classify-repo-path/test-support";
 import { buildDigestAndFragmentPort } from "@paynless/path-taxonomy-and-fragment-core/digest-and-fragment-port/test-support";
 import { mockCreateSelfVerifyCapabilityPort } from "@paynless/self-verify-capability/self-verify-capability-port/test-support";
+import { mockCreateSpecLinterCommandPort } from "@paynless/spec-guard-cli-entrypoint/spec-linter-command-port/test-support";
+import { createMockSpecHygieneEnginePort } from "@paynless/spec-hygiene-rules-core/spec-hygiene-engine-port/test-support";
 import { buildStandardsCorpusPort } from "@paynless/standards-corpus/standards-corpus-port/test-support";
-import { buildWiredCliCapabilityDeclaration } from "../paynlessCliArgIntake/paynlessCliArgIntake.mock.ts";
+import {
+  buildCliFlagDeclaration,
+  buildWiredCliCapabilityDeclaration,
+} from "../paynlessCliArgIntake/paynlessCliArgIntake.mock.ts";
 import type {
   CreatePaynlessCliBinaryPortFn,
   PaynlessCliBinaryPort,
   PaynlessCliBinaryPortDeps,
   PaynlessCliCapabilityWiring,
+  PaynlessCliCheckSpecsWiring,
   PaynlessCliInvocationOutcome,
   PaynlessCliRunFn,
   PaynlessCliRunParams,
@@ -48,6 +55,52 @@ export function invalidatePaynlessCliSelfVerifyWiring(
   corruptions: PaynlessCliSelfVerifyWiringCorruptions,
 ): unknown {
   return { ...buildPaynlessCliSelfVerifyWiring(), ...corruptions };
+}
+
+/** Override type for {@link buildPaynlessCliCheckSpecsWiring}. */
+export type PaynlessCliCheckSpecsWiringOverrides =
+  Partial<PaynlessCliCheckSpecsWiring>;
+
+/** Corruption type for {@link invalidatePaynlessCliCheckSpecsWiring}. */
+export type PaynlessCliCheckSpecsWiringCorruptions = {
+  [K in keyof PaynlessCliCheckSpecsWiring]?: unknown;
+};
+
+/** Builds a valid `PaynlessCliCheckSpecsWiring` fixture. */
+export function buildPaynlessCliCheckSpecsWiring(
+  overrides?: PaynlessCliCheckSpecsWiringOverrides,
+): PaynlessCliCheckSpecsWiring {
+  const base: PaynlessCliCheckSpecsWiring = {
+    kind: "check-specs",
+    declaration: buildWiredCliCapabilityDeclaration({
+      capabilityId: "check-specs",
+      subcommand: "check-specs",
+      flags: [
+        buildCliFlagDeclaration({
+          name: "--target",
+          valueKind: "string",
+          required: false,
+        }),
+      ],
+      maxPositionalArgs: 0,
+    }),
+    digestAndFragmentPort: buildDigestAndFragmentPort(),
+    createSpecHygieneEnginePort: () => ({
+      ok: true,
+      port: createMockSpecHygieneEnginePort(),
+    }),
+    createNodeGitMetadataAdapter: () =>
+      buildCreateNodeGitMetadataAdapterSuccess(),
+    createSpecLinterCommandPort: mockCreateSpecLinterCommandPort,
+  };
+  return overrides ? { ...base, ...overrides } : base;
+}
+
+/** Builds a corrupted `PaynlessCliCheckSpecsWiring` value typed `unknown`. */
+export function invalidatePaynlessCliCheckSpecsWiring(
+  corruptions: PaynlessCliCheckSpecsWiringCorruptions,
+): unknown {
+  return { ...buildPaynlessCliCheckSpecsWiring(), ...corruptions };
 }
 
 /** Builds a valid `PaynlessCliCapabilityWiring` fixture. */

@@ -16,6 +16,7 @@
  * Requirements:
  * - `REQ-M2-CLI-01`
  * - `REQ-M2-CLI-02`
+ * - `REQ-M3-CLI-01`
  *
  * Branches (`intakePaynlessCliArgs`):
  * - `BRANCH-EMPTY-OR-MALFORMED-ARGV`:
@@ -166,6 +167,30 @@ export const SELF_VERIFY_CLI_CAPABILITY_DECLARATION: WiredCliCapabilityDeclarati
  */
 export const M2_WIRED_CLI_CAPABILITY_DECLARATIONS: readonly WiredCliCapabilityDeclaration[] =
   [SELF_VERIFY_CLI_CAPABILITY_DECLARATION];
+
+/**
+ * Capability declaration value for `check-specs [--target <dir>]` registered
+ * additively in Milestone M3 (`REQ-M3-CLI-01`).
+ */
+export const CHECK_SPECS_CLI_CAPABILITY_DECLARATION: WiredCliCapabilityDeclaration =
+  {
+    capabilityId: "check-specs",
+    subcommand: "check-specs",
+    flags: [
+      { name: TARGET_ROOT_FLAG_NAME, valueKind: "string", required: false },
+    ],
+    maxPositionalArgs: 0,
+  };
+
+/**
+ * Milestone M3 wired capability declarations active in the Paynless CLI
+ * composition root (`REQ-M2-CLI-01`, `REQ-M2-CLI-02`, `REQ-M3-CLI-01`).
+ */
+export const M3_WIRED_CLI_CAPABILITY_DECLARATIONS: readonly WiredCliCapabilityDeclaration[] =
+  [
+    SELF_VERIFY_CLI_CAPABILITY_DECLARATION,
+    CHECK_SPECS_CLI_CAPABILITY_DECLARATION,
+  ];
 
 interface RefusalContext {
   readonly subcommand?: string;

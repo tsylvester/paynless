@@ -10,11 +10,15 @@
   },
   "dependencies": {
     "@paynless/filesystem-boundary-port": "0.1.0",
+    "@paynless/git-metadata-boundary-port": "0.1.0",
     "@paynless/harness-json-schema-guards": "0.1.0",
     "@paynless/node-filesystem-adapter": "0.1.0",
+    "@paynless/node-git-metadata-adapter": "0.1.0",
     "@paynless/overlay-merge-core": "0.1.0",
     "@paynless/path-taxonomy-and-fragment-core": "0.1.0",
     "@paynless/self-verify-capability": "0.1.0",
+    "@paynless/spec-guard-cli-entrypoint": "0.1.0",
+    "@paynless/spec-hygiene-rules-core": "0.1.0",
     "@paynless/standards-corpus": "0.1.0"
   },
   "devDependencies": {

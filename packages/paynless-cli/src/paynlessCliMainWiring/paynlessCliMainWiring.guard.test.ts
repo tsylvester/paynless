@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildFilesystemPort } from "@paynless/filesystem-boundary-port/filesystem-port/test-support";
+import { buildGitMetadataPort } from "@paynless/git-metadata-boundary-port/git-metadata-port/test-support";
 import { buildNodeFilesystemTelemetryObserver } from "@paynless/node-filesystem-adapter/node-filesystem-adapter/test-support";
 import { mockCreateGuardConfigAssetsPort } from "@paynless/overlay-merge-core/guard-config-assets-port/test-support";
 import { buildSelfVerifyFinding } from "@paynless/self-verify-capability/self-verify-types/test-support";
@@ -10,6 +11,7 @@ import {
   isPaynlessCliBinaryPort,
   isPaynlessCliBinaryPortDeps,
   isPaynlessCliCapabilityWiring,
+  isPaynlessCliCheckSpecsWiring,
   isPaynlessCliExitCode,
   isPaynlessCliInvocationOutcome,
   isPaynlessCliOutcomeDisposition,
@@ -33,12 +35,14 @@ import {
   buildPaynlessCliBinaryPort,
   buildPaynlessCliBinaryPortDeps,
   buildPaynlessCliCapabilityWiring,
+  buildPaynlessCliCheckSpecsWiring,
   buildPaynlessCliInvocationOutcome,
   buildPaynlessCliRunParams,
   buildPaynlessCliRunPayload,
   buildPaynlessCliSelfVerifyWiring,
   invalidatePaynlessCliBinaryPort,
   invalidatePaynlessCliBinaryPortDeps,
+  invalidatePaynlessCliCheckSpecsWiring,
   invalidatePaynlessCliInvocationOutcome,
   invalidatePaynlessCliRunParams,
   invalidatePaynlessCliRunPayload,
@@ -436,3 +440,78 @@ test("isPaynlessCliBinaryPort and owned function guards enforce their contracts"
   assert.strictEqual(corruptedPort, false);
   assert.strictEqual(omittedPort, false);
 }); // isPaynlessCliBinaryPort and owned function guards enforce their contracts
+
+/**
+ * Covers: REQ-M3-CLI-01, REQ-M3-CLI-02
+ * Contract: isPaynlessCliCheckSpecsWiring and isPaynlessCliCapabilityWiring satisfy cases 1-6 including optional gitMetadataPort and pass-through spec-guard fields.
+ * Arrange: valid default, valid with all optionals, non-objects, corrupted required/optional fields, and omitted required keys.
+ * Act:     evaluate isPaynlessCliCheckSpecsWiring and isPaynlessCliCapabilityWiring over each sample.
+ * Assert:  valid samples return true and all invalid samples return false.
+ */
+test("isPaynlessCliCheckSpecsWiring and isPaynlessCliCapabilityWiring enforce required and optional surface", () => {
+  // Arrange
+  const validDefault = buildPaynlessCliCheckSpecsWiring();
+  const validWithOptionals = buildPaynlessCliCheckSpecsWiring({
+    gitMetadataPort: buildGitMetadataPort(),
+    ownershipPolicy: { foreignOwnedSpecIds: ["foreign-spec"] },
+    specsDirectory: "specs",
+    gitExecutable: "git",
+    timeoutMs: 5_000,
+    maxOutputBytes: 1_048_576,
+  });
+  const corruptedSamples: readonly unknown[] = [
+    invalidatePaynlessCliCheckSpecsWiring({ kind: "self-verify" }),
+    invalidatePaynlessCliCheckSpecsWiring({ declaration: "bad" }),
+    invalidatePaynlessCliCheckSpecsWiring({ digestAndFragmentPort: {} }),
+    invalidatePaynlessCliCheckSpecsWiring({
+      createSpecHygieneEnginePort: "no",
+    }),
+    invalidatePaynlessCliCheckSpecsWiring({ createNodeGitMetadataAdapter: 1 }),
+    invalidatePaynlessCliCheckSpecsWiring({ createSpecLinterCommandPort: {} }),
+    invalidatePaynlessCliCheckSpecsWiring({ gitMetadataPort: {} }),
+    invalidatePaynlessCliCheckSpecsWiring({ ownershipPolicy: "bad" }),
+    invalidatePaynlessCliCheckSpecsWiring({ specsDirectory: "   " }),
+    invalidatePaynlessCliCheckSpecsWiring({ gitExecutable: "" }),
+    invalidatePaynlessCliCheckSpecsWiring({ timeoutMs: Number.NaN }),
+    invalidatePaynlessCliCheckSpecsWiring({ maxOutputBytes: "100" }),
+  ];
+  const requiredKeys = [
+    "kind",
+    "declaration",
+    "digestAndFragmentPort",
+    "createSpecHygieneEnginePort",
+    "createNodeGitMetadataAdapter",
+    "createSpecLinterCommandPort",
+  ];
+
+  // Act
+  const defaultOk = isPaynlessCliCheckSpecsWiring(validDefault);
+  const withOptionalsOk = isPaynlessCliCheckSpecsWiring(validWithOptionals);
+  const unionOk = isPaynlessCliCapabilityWiring(validDefault);
+  const nonObjectResults = NON_OBJECTS.map((item) =>
+    isPaynlessCliCheckSpecsWiring(item),
+  );
+  const corruptedResults = corruptedSamples.map((item) =>
+    isPaynlessCliCheckSpecsWiring(item),
+  );
+  const omittedResults = requiredKeys.map((key) =>
+    isPaynlessCliCheckSpecsWiring(omitKey(validDefault, key)),
+  );
+
+  // Assert
+  assert.strictEqual(defaultOk, true);
+  assert.strictEqual(withOptionalsOk, true);
+  assert.strictEqual(unionOk, true);
+  assert.strictEqual(
+    nonObjectResults.every((r) => !r),
+    true,
+  );
+  assert.strictEqual(
+    corruptedResults.every((r) => !r),
+    true,
+  );
+  assert.strictEqual(
+    omittedResults.every((r) => !r),
+    true,
+  );
+}); // isPaynlessCliCheckSpecsWiring and isPaynlessCliCapabilityWiring enforce required and optional surface
