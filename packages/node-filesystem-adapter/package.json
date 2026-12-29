@@ -15,5 +15,8 @@
   "devDependencies": {
     "@paynless/telemetry-capture": "0.1.0"
   },
-  "exports": {}
+  "exports": {
+    "./node-fs-settings": "./src/nodeFsSettings/nodeFsSettings.ts",
+    "./node-filesystem-adapter": "./src/nodeFilesystemAdapter/nodeFilesystemAdapter.ts"
+  }
 }
