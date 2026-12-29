@@ -15,5 +15,8 @@
     "@paynless/path-taxonomy-and-fragment-core": "0.1.0",
     "@paynless/standards-corpus": "0.1.0"
   },
-  "exports": {}
+  "exports": {
+    "./self-verify-types": "./src/selfVerifyTypes/selfVerifyTypes.ts",
+    "./self-verify-capability-port": "./src/selfVerifyCapabilityPort/selfVerifyCapabilityPort.ts"
+  }
 }

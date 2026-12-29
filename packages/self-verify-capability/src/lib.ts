@@ -22,8 +22,8 @@
  * and `@paynless/standards-corpus`), with zero uninjected OS calls and zero
  * runtime third-party packages. Exposes flat node folders strictly through
  * explicit `package.json` subpath exports with zero barrel re-exports:
- * - `selfVerifyTypes` (planned: `./self-verify-types`)
+ * - `selfVerifyTypes` (exported: `./self-verify-types`)
  * - `selfSourceAndSchemaVerifier` (package-internal, omitted from `exports`)
  * - `docsAgentsLinkIntegrityVerifier` (package-internal, omitted from `exports`)
- * - `selfVerifyCapabilityPort` (planned: `./self-verify-capability-port`)
+ * - `selfVerifyCapabilityPort` (exported: `./self-verify-capability-port`)
  */
