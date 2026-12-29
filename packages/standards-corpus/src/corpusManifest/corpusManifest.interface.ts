@@ -42,12 +42,12 @@ export interface Item04AmendmentEntry {
 
 /**
  * Canonical ordered member tuple for `LayerRankName` in ascending rank order
- * (`Foundation` < `Protocol Core` < `Host Platform` < `Product` /
+ * (`Foundation` < `Domain Core` < `Host Platform` < `Product` /
  * `Operated Service`).
  */
 export const LAYER_RANK_ORDER = Object.freeze([
   "Foundation",
-  "Protocol Core",
+  "Domain Core",
   "Host Platform",
   "Product",
   "Operated Service",

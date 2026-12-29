@@ -120,7 +120,7 @@ test("REQ-M1-STD-03 declares and verifies placement.md and boundaries.md layer-b
   assert.equal(new Set(LAYER_RANK_ORDER).size, LAYER_RANK_ORDER.length);
   assert.deepEqual(LAYER_BOUNDARY_RULE.orderedLayers, [
     "Foundation",
-    "Protocol Core",
+    "Domain Core",
     "Host Platform",
     "Product",
     "Operated Service",

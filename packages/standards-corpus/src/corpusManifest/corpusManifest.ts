@@ -32,7 +32,7 @@
  *   `docs/agents/standards/structure/boundaries.md`):
  *   Declares the corpus entries and rule contract for the `Layer boundary`
  *   bullet of `placement.md` and the `## Precedence` section of `boundaries.md`
- *   enforcing layer rank ordering (`Foundation` < `Protocol Core` <
+ *   enforcing layer rank ordering (`Foundation` < `Domain Core` <
  *   `Host Platform` < `Product` / `Operated Service`), `rank(dep) <= rank(pkg)`,
  *   sibling-core sharing exclusively via `Foundation`, cross-core bridges at
  *   `Host Platform` or above, and prohibition of upward production dependencies
@@ -124,7 +124,7 @@ export const ITEM_04_AMENDMENTS: readonly Item04AmendmentEntry[] =
       path: "docs/agents/standards/structure/boundaries/placement.md",
       requiredMarkers: Object.freeze([
         "**Layer boundary.**",
-        "`Foundation` < `Protocol Core` < `Host Platform` < `Product` / `Operated Service`",
+        "`Foundation` < `Domain Core` < `Host Platform` < `Product` / `Operated Service`",
         "`rank(dep) <= rank(pkg)`",
         "exclusively via `Foundation`",
         "`Host Platform` or above",
@@ -136,7 +136,7 @@ export const ITEM_04_AMENDMENTS: readonly Item04AmendmentEntry[] =
       path: "docs/agents/standards/structure/boundaries.md",
       requiredMarkers: Object.freeze([
         "## Precedence",
-        "`Foundation` < `Protocol Core` < `Host Platform` < `Product` / `Operated Service`",
+        "`Foundation` < `Domain Core` < `Host Platform` < `Product` / `Operated Service`",
         "`rank(dep) <= rank(pkg)`",
         "outside `Foundation`",
         "below `Host Platform`",

@@ -82,7 +82,7 @@
  *   capability traits, the `Layer boundary` bullet in
  *   `docs/agents/standards/structure/boundaries/placement.md`, and
  *   `## Precedence` in `docs/agents/standards/structure/boundaries.md`
- *   (`Foundation` < `Protocol Core` < `Host Platform` < `Product` /
+ *   (`Foundation` < `Domain Core` < `Host Platform` < `Product` /
  *   `Operated Service`, `rank(dep) <= rank(pkg)`, sibling cores sharing only
  *   via `Foundation`, cross-core bridges at `Host Platform`+, no upward
  *   production or cycle-inducing `[dev-dependencies]`), with all `LIMIT-03`

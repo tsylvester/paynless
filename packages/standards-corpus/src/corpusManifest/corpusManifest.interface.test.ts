@@ -61,12 +61,12 @@ test("Item04AmendmentEntry has the required surface", () => {
 
 /**
  * Covers: REQ-M1-STD-03
- * Contract: LayerRankName admits Foundation, Protocol Core, Host Platform, Product, and Operated Service.
+ * Contract: LayerRankName admits Foundation, Domain Core, Host Platform, Product, and Operated Service.
  */
 test("LayerRankName admits the five architectural layer names", () => {
   const layers: readonly LayerRankName[] = [
     "Foundation",
-    "Protocol Core",
+    "Domain Core",
     "Host Platform",
     "Product",
     "Operated Service",

@@ -48,7 +48,7 @@
  *   `docs/agents/standards/structure/boundaries/placement.md` together with
  *   the `## Precedence` section of
  *   `docs/agents/standards/structure/boundaries.md` for `REQ-M1-STD-03`
- *   enforcing `Foundation` < `Protocol Core` < `Host Platform` < `Product` /
+ *   enforcing `Foundation` < `Domain Core` < `Host Platform` < `Product` /
  *   `Operated Service`, `rank(dep) <= rank(pkg)`, sibling-core sharing only
  *   via `Foundation`, cross-core bridges at `Host Platform` or above, and
  *   prohibition of upward production dependencies or cycle-inducing

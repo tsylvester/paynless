@@ -58,7 +58,7 @@ export function isItem04AmendmentEntry(
 export function isLayerRankName(value: unknown): value is LayerRankName {
   return (
     value === "Foundation" ||
-    value === "Protocol Core" ||
+    value === "Domain Core" ||
     value === "Host Platform" ||
     value === "Product" ||
     value === "Operated Service"

@@ -135,7 +135,7 @@ test("isItem04AmendmentEntry rejects each omitted required property", () => {
 test("isLayerRankName validates closed architectural layer names", () => {
   for (const layer of [
     "Foundation",
-    "Protocol Core",
+    "Domain Core",
     "Host Platform",
     "Product",
     "Operated Service",
@@ -191,7 +191,7 @@ test("isLayerBoundaryRule rejects each corrupted property", () => {
   );
   assert.equal(
     isLayerBoundaryRule(
-      invalidateLayerBoundaryRule({ siblingCoreSharingLayer: "Protocol Core" }),
+      invalidateLayerBoundaryRule({ siblingCoreSharingLayer: "Domain Core" }),
     ),
     false,
   );

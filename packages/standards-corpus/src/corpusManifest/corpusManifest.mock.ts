@@ -36,7 +36,7 @@ export function buildLayerBoundaryRule(
   const base: LayerBoundaryRule = {
     orderedLayers: [
       "Foundation",
-      "Protocol Core",
+      "Domain Core",
       "Host Platform",
       "Product",
       "Operated Service",
