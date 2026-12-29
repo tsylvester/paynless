@@ -12,5 +12,8 @@
     "@paynless/filesystem-boundary-port": "0.1.0",
     "@paynless/harness-json-schema-guards": "0.1.0"
   },
-  "exports": {}
+  "exports": {
+    "./overlay-merge-types": "./src/overlayMergeTypes/overlayMergeTypes.ts",
+    "./guard-overlay-config-port": "./src/guardOverlayConfigPort/guardOverlayConfigPort.ts"
+  }
 }

@@ -17,5 +17,9 @@
  * `@paynless/harness-json-schema-guards` (`HarnessSchemaGuardPort`), with zero
  * uninjected OS calls and zero runtime third-party packages. Exposes flat node
  * folders strictly through explicit `package.json` subpath exports with zero
- * barrel re-exports.
+ * barrel re-exports:
+ * - `overlayMergeTypes` (exported: `./overlay-merge-types`)
+ * - `terminalGuardOverlayMerger` (package-internal, omitted from `exports`)
+ * - `orchestratorSettingsOverlayMerger` (package-internal, omitted from `exports`)
+ * - `guardOverlayConfigPort` (exported: `./guard-overlay-config-port`)
  */
