@@ -8,6 +8,7 @@
   },
   "workspaces": [
     "packages/filesystem-boundary-port",
+    "packages/guard-and-orchestrator-entrypoints",
     "packages/harness-json-schema-guards",
     "packages/node-filesystem-adapter",
     "packages/overlay-merge-core",

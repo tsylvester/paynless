@@ -1,0 +1,21 @@
+{
+  "name": "@paynless/guard-and-orchestrator-entrypoints",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Composition-root package wiring GuardOverlayConfigPort, HarnessSchemaGuardPort, FilesystemPort, and NodeFilesystemAdapterPort across terminal guard, scope guard, and orchestrator loader entrypoints, with baseline guard config asset declarations and structured telemetry.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "dependencies": {
+    "@paynless/filesystem-boundary-port": "0.1.0",
+    "@paynless/harness-json-schema-guards": "0.1.0",
+    "@paynless/node-filesystem-adapter": "0.1.0",
+    "@paynless/overlay-merge-core": "0.1.0"
+  },
+  "devDependencies": {
+    "@paynless/telemetry-capture": "0.1.0"
+  },
+  "exports": {}
+}
