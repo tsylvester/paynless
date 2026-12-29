@@ -6,7 +6,7 @@
  * {@link @paynless/harness-json-schema-guards/harness-schema-guard-port}, and
  * {@link @paynless/filesystem-boundary-port/filesystem-port}.
  *
- * Exposes the single public port boundary for `@paynless/overlay-merge-core`
+ * Exposes the public overlay-configuration port boundary for `@paynless/overlay-merge-core`
  * as a pure, deterministic, read-only, in-memory overlay configuration loader
  * over injected `HarnessSchemaGuardPort` and `FilesystemPort` collaborators,
  * with zero uninjected OS calls, zero runtime third-party npm dependencies,
@@ -226,4 +226,72 @@
  * `@paynless/overlay-merge-core`, ensures zero disk writes or uninjected OS
  * calls across all guard and orchestrator loaders, and decouples loader
  * failure dispositions from CLI exit codes.
+ *
+ * @example
+ * ```ts
+ * // Covers: REQ-M2-OMC-01, REQ-M2-OMC-02, REQ-M2-OMC-03, REQ-M2-OMC-04, REQ-M2-OMC-05, BRANCH-PORT-CREATE-BOUND
+ * import { createGuardOverlayConfigPort } from "./guardOverlayConfigPort.ts";
+ * import type { GuardOverlayConfigPortDeps } from "./guardOverlayConfigPort.interface.ts";
+ *
+ * export function loadAllGuardConfigs(deps: GuardOverlayConfigPortDeps) {
+ *   const port = createGuardOverlayConfigPort(deps);
+ *   return Promise.all([
+ *     port.loadMergedTerminalAllowlist(),
+ *     port.loadScopePolicy(),
+ *     port.loadMergedOrchestratorSettings(),
+ *   ]);
+ * }
+ * ```
  */
+
+import { mergeOrchestratorSettingsOverlay } from "../orchestratorSettingsOverlayMerger/orchestratorSettingsOverlayMerger.ts";
+import {
+  loadScopeGuardPolicy,
+  mergeTerminalGuardAllowlist,
+} from "../terminalGuardOverlayMerger/terminalGuardOverlayMerger.ts";
+import type {
+  CreateGuardOverlayConfigPortFn,
+  GuardOverlayConfigPort,
+  GuardOverlayConfigPortDeps,
+} from "./guardOverlayConfigPort.interface.ts";
+
+export type {
+  CreateGuardOverlayConfigPortFn,
+  GuardOverlayConfigPort,
+  GuardOverlayConfigPortDeps,
+  GuardOverlayConfigPortLoadMergedOrchestratorSettingsFn,
+  GuardOverlayConfigPortLoadMergedTerminalAllowlistFn,
+  GuardOverlayConfigPortLoadScopePolicyFn,
+  LoadMergedOrchestratorSettingsReturn,
+  LoadMergedTerminalAllowlistReturn,
+  LoadScopePolicyReturn,
+} from "./guardOverlayConfigPort.interface.ts";
+
+export {
+  isCreateGuardOverlayConfigPortFn,
+  isGuardOverlayConfigPort,
+  isGuardOverlayConfigPortDeps,
+  isGuardOverlayConfigPortLoadMergedOrchestratorSettingsFn,
+  isGuardOverlayConfigPortLoadMergedTerminalAllowlistFn,
+  isGuardOverlayConfigPortLoadScopePolicyFn,
+  isLoadMergedOrchestratorSettingsReturn,
+  isLoadMergedTerminalAllowlistReturn,
+  isLoadScopePolicyReturn,
+} from "./guardOverlayConfigPort.guard.ts";
+
+/**
+ * Binds injected `FilesystemPort` and `HarnessSchemaGuardPort` collaborators
+ * into an immutable read-only {@link GuardOverlayConfigPort} handle without
+ * performing filesystem I/O, OS calls, or disk mutations (`REQ-M2-OMC-01`,
+ * `REQ-M2-OMC-02`, `REQ-M2-OMC-03`, `REQ-M2-OMC-04`, `REQ-M2-OMC-05`).
+ */
+export const createGuardOverlayConfigPort: CreateGuardOverlayConfigPortFn = (
+  deps: GuardOverlayConfigPortDeps,
+): GuardOverlayConfigPort =>
+  Object.freeze({
+    loadMergedTerminalAllowlist: () =>
+      mergeTerminalGuardAllowlist(deps, {}, {}),
+    loadScopePolicy: () => loadScopeGuardPolicy(deps, {}, {}),
+    loadMergedOrchestratorSettings: () =>
+      mergeOrchestratorSettingsOverlay(deps, {}),
+  });
