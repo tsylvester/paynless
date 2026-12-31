@@ -1,6 +1,6 @@
 {
   "name": "paynless",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Distribute and manage the Paynless agent workflow starter harness.",
   "license": "MIT",
   "repository": {
