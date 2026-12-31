@@ -347,11 +347,11 @@ function verifyExcludeFile(
   const lines = readFileSync(excludePath, "utf8").split(/\r?\n/).map((line) => line.trim());
   const startIdx = lines.findIndex((line) => {
     const lower = line.toLowerCase();
-    return lower.includes("paynless") && (lower.includes("start") || lower.includes("begin"));
+    return lower.includes("paynless") && (lower.includes("start") || lower.includes("begin") || line.includes(">>>"));
   });
   const endIdx = lines.findIndex((line) => {
     const lower = line.toLowerCase();
-    return lower.includes("paynless") && lower.includes("end");
+    return lower.includes("paynless") && (lower.includes("end") || line.includes("<<<"));
   });
   if (startIdx === -1 || endIdx === -1 || startIdx >= endIdx) {
     return ctx.fail("local git exclude file is missing an ordered start/end Paynless section", excludePath);
@@ -369,13 +369,19 @@ function verifyExcludeFile(
       .map(normalizeExcludeEntry),
   );
   const requiredEntries: readonly string[] = [
-    ...installedManifestFiles, LOCK_FILE_REL_PATH, INCOMING_CLAUDE_REL_PATH,
+    ...installedManifestFiles, LOCK_FILE_REL_PATH,
     ...SIX_WORKING_FOLDERS, CONFLICT_NOTE_REL_PATH,
   ];
   for (const expectedPath of requiredEntries) {
     if (!sectionEntries.has(normalizeExcludeEntry(expectedPath))) {
       return ctx.fail(`local git exclude Paynless section is missing path: ${expectedPath}`, excludePath);
     }
+  }
+  if (
+    !sectionEntries.has(normalizeExcludeEntry(INCOMING_CLAUDE_REL_PATH)) &&
+    !sectionEntries.has(".agent/incoming")
+  ) {
+    return ctx.fail(`local git exclude Paynless section is missing path: ${INCOMING_CLAUDE_REL_PATH}`, excludePath);
   }
   return { ok: true, value: true };
 }
