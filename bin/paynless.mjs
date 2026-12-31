@@ -2,23 +2,52 @@
 
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { registerHooks, stripTypeScriptTypes } from "node:module";
+import { dirname, resolve, sep } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { runCli } from "../src/cli-router/cli-router.ts";
-import { stageConflict } from "../src/conflict-staging/conflict-staging.ts";
-import { runInstall } from "../src/install-command/install-command.ts";
-import {
+const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+
+if (packageRoot.split(/[\\/]/).includes("node_modules")) {
+  const isWin32 = process.platform === "win32";
+  const srcUrlPrefixRaw = pathToFileURL(resolve(packageRoot, "src") + sep).href;
+  const srcUrlPrefix = isWin32 ? srcUrlPrefixRaw.toLowerCase() : srcUrlPrefixRaw;
+
+  registerHooks({
+    load(url, context, nextLoad) {
+      const normalizedUrl = isWin32 ? url.toLowerCase() : url;
+      if (normalizedUrl.startsWith(srcUrlPrefix) && normalizedUrl.endsWith(".ts")) {
+        const source = readFileSync(fileURLToPath(url), "utf8");
+        return {
+          format: "module",
+          shortCircuit: true,
+          source: stripTypeScriptTypes(source, { mode: "strip" }),
+        };
+      }
+      return nextLoad(url, context);
+    },
+  });
+}
+
+const { runCli } = await import("../src/cli-router/cli-router.ts");
+const { stageConflict } = await import(
+  "../src/conflict-staging/conflict-staging.ts"
+);
+const { runInstall } = await import(
+  "../src/install-command/install-command.ts"
+);
+const {
   hashRawBytes,
   normalizeRepoRelativePath,
   parseReleaseManifest,
-} from "../src/manifest-contract/manifest-contract.ts";
-import {
+} = await import("../src/manifest-contract/manifest-contract.ts");
+const {
   checkGitPreconditions,
   syncLocalExcludeBlock,
   writePaynlessLock,
-} from "../src/repo-state/repo-state.ts";
+} = await import("../src/repo-state/repo-state.ts");
 
 const GIT_MAX_BUFFER_BYTES = 10 * 1024 * 1024;
 
@@ -98,8 +127,6 @@ async function pathExists(absolutePath) {
     throw caught;
   }
 }
-
-const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 const installDeps = {
   readTextFile,
