@@ -78,7 +78,7 @@ Per `dependency-map/lifecycle-and-state.md` (`Unrefined Clusters`), `product-req
 
 ## Subsystem 3: Shared-Equipment CLI Entrypoint and Command Wiring (`cli-entry` in Package `paynless`)
 
-`TR-CLI-1` and `TR-CLI-2` (`src/cli-router` with `repo-state` need edge and `install-command` `wiring` edge) are refined for Milestone `M-1` — see [docs/planning/technical-requirements/M-1.md](technical-requirements/M-1.md). Unrefined `M-2` shared-equipment widening obligations remain below:
+`TR-CLI-1` and `TR-CLI-2` (`src/cli-router` with `repo-state` and `release-manifest` [deps wiring] need edges, plus `install-command` and `conflict-ledger` [deps wiring] `wiring` edges) are refined for Milestone `M-1` — see [docs/planning/technical-requirements/M-1.md](technical-requirements/M-1.md). Unrefined `M-2` shared-equipment widening obligations remain below:
 
 Per `dependency-map/cli-entry.md` (`Unrefined Clusters (Remaining Shared-Equipment Wiring Edges)`), `system-architecture.md` (`Components`, `Interfaces`, `Integration Points`), `docs/agents/standards/planning/planning-documents/authoring.md` ("Shared equipment is stated by family"), and `docs/agents/standards/families/further-family.md`:
 
@@ -300,7 +300,8 @@ flowchart TD
         rel["Layer 3 / Subgroup: release-packaging (manifest-contract + prepack-postpack)"]
 
         cli -->|"need: repo-state"| life
-        cli -->|"wiring (per-command TR-CLI-2..5)"| life
+        cli -->|"need: release-manifest (deps wiring)"| rel
+        cli -->|"wiring (per-command TR-CLI-2..5 + conflict-ledger deps wiring)"| life
         life -->|"need: release-manifest"| rel
     end
 
@@ -344,7 +345,7 @@ Per `system-architecture.md` (`Components`), `tech-stack.md` (`Component-to-Tech
 | `lifecycle-and-state` / `update-command` | `Import: release-manifest, repo-state, conflict-ledger` / `Export: update-command` | `node:child_process` (`npm`/`npx`), `node:fs`, `node:path`, `node:crypto` | `src/update-command/`: single-hop `paynless@latest` delegation, update diff plan & filesystem/conflict/lock/exclude execution (`TR-CMD-2`, `TR-MOD-1`, `TR-VER-1`). |
 | `lifecycle-and-state` / `verify-command` | `Import: release-manifest, repo-state` / `Export: verify-command` | `node:fs` (`Buffer`), `node:path`, `node:crypto` | `src/verify-command/`: raw-byte disk digest reader & `clean` / `modified` / `missing` / `conflicted` classification (`TR-CMD-3`, `TR-MOD-1`, `TR-VER-1`). |
 | `lifecycle-and-state` / `uninstall-command` | `Import: release-manifest, repo-state, conflict-ledger` / `Export: uninstall-command` | `node:fs` (`unlink`, empty-only `rmdir`), `node:path`, `node:crypto` | `src/uninstall-command/`: hash-verified removal of unmodified managed files, unmodified conflict items & `.gitkeep`, empty-only folder pruning & `--local` exclude removal (`TR-CMD-4`, `TR-MOD-1`, `TR-VER-1`). |
-| `cli-entry` / `cli-router` (shared equipment) | `Import: repo-state` (need); per-command `wiring` edges (`TR-CLI-2`..`5`) / `Export: —` | `bin/paynless.mjs`, `process.argv`, `process.stdout`, `process.stderr` | `src/cli-router/` (+ thin `bin/paynless.mjs`): boundary `argv` parser, wired command dispatch, plain-text formatter (`NG-2`) & exit-code mapper (`OQ-FS-1`) for whatever command port is wired (`TR-CLI-1`; per-command `TR-CLI-2`–`TR-CLI-5`; `TR-MOD-1`, `TR-VER-1`). |
+| `cli-entry` / `cli-router` (shared equipment) | `Import: repo-state` (need), `release-manifest` (need, deps wiring); `conflict-ledger` `wiring` (deps wiring) & per-command `wiring` edges (`TR-CLI-2`..`5`) / `Export: —` | `bin/paynless.mjs`, `process.argv`, `process.stdout`, `process.stderr` | `src/cli-router/` (+ thin `bin/paynless.mjs`): boundary `argv` parser, `release-manifest` and collaborator `deps` wiring (incl. `conflict-ledger` for `install-command`), wired command dispatch, plain-text formatter (`NG-2`) & exit-code mapper (`OQ-FS-1`) for whatever command port is wired (`TR-CLI-1`; per-command `TR-CLI-2`–`TR-CLI-5`; `TR-MOD-1`, `TR-VER-1`). |
 
 # Data Flows
 
@@ -409,9 +410,9 @@ Per `system-architecture.md` (`Internal Module and Cross-Subgroup Port Contracts
 
 Per `system-architecture.md` (`Cross-Subgroup Port Integrations`), `dependency-map.md` (`Integration Points`), and `dependency-map/*.md`:
 
-- **`release-manifest` (`release-packaging` / `manifest-contract` → `lifecycle-and-state`; `TR-PKG-2`, `TR-PKG-3`):** Need edge providing the 16 allowlisted paths (explicitly including `.agent/orchestrate/` while excluding the six working folders, `.agent/incoming/`, `.agent/paynless.lock.json`, `target/` including `.agent/nextest-measure/target/`, and `*.local.(json|toml)`), six empty scaffold paths, raw-byte `SHA-256` helpers, and versioned `paynless-manifest.json` codec to `repo-state` and the four command clusters (and intra-subgroup to `prepack-postpack`).
+- **`release-manifest` (`release-packaging` / `manifest-contract` → `lifecycle-and-state`, `cli-entry`; `TR-PKG-2`, `TR-PKG-3`, `TR-CLI-1`):** Need edge providing the 16 allowlisted paths (explicitly including `.agent/orchestrate/` while excluding the six working folders, `.agent/incoming/`, `.agent/paynless.lock.json`, `target/` including `.agent/nextest-measure/target/`, and `*.local.(json|toml)`), six empty scaffold paths, raw-byte `SHA-256` helpers, and versioned `paynless-manifest.json` codec to `repo-state`, the four command clusters, and `cli-router` (need, composition-root `deps` wiring) (and intra-subgroup to `prepack-postpack`).
 - **`repo-state` (`lifecycle-and-state` / `repo-state` → `cli-entry` / `cli-router`; `TR-STATE-1`, `TR-STATE-3`, `TR-CLI-1`):** Need edge supplying git-repository and `--local` `git rev-parse --git-path info/exclude` precondition validation plus `.agent/paynless.lock.json` receipt access (including `.gitkeep` and conflict-file records) ahead of command execution.
-- **Per-Command `wiring` Edges (`lifecycle-and-state` → `cli-entry` / `cli-router`; `TR-CLI-2`–`TR-CLI-5`):** `install-command` (`TR-CLI-2`), `update-command` (`TR-CLI-3`), `verify-command` (`TR-CLI-4`), and `uninstall-command` (`TR-CLI-5`) attach to `bin/paynless.mjs` as independent `wiring` edges as stories select each verb.
+- **Per-Command and Collaborator `wiring` Edges (`lifecycle-and-state` → `cli-entry` / `cli-router`; `TR-CLI-2`–`TR-CLI-5`):** `install-command` (`TR-CLI-2`, along with `conflict-ledger` from `conflict-staging` for `install-command` `deps` wiring), `update-command` (`TR-CLI-3`), `verify-command` (`TR-CLI-4`), and `uninstall-command` (`TR-CLI-5`) attach to `bin/paynless.mjs` as independent `wiring` edges as stories select each verb.
 
 ## External Runtime, Repository, and Registry Integrations
 
@@ -430,7 +431,7 @@ Per `concept.md` (`US-1`–`US-6`, `REQ-1`–`REQ-10`, `Constraints`, `PREF-1`, 
 Per `concept.md` (`Constraints`, `OQ-DM-1`), `system-architecture.md` (`Dependency Resolution`, `Conflict Flags`), `dependency-map.md` (`Conflict Flags`: `CF-1`–`CF-6`, `Dependencies`), and `docs/agents/standards/structure/boundaries/directionality.md`:
 
 - **Zero External Runtime or Bundler Dependencies (`TR-PKG-1`):** Root `package.json` enforces `"engines": { "node": ">=22.18.0" }`, declares `0` third-party runtime `"dependencies"`, and runs `bin/paynless.mjs` directly as native ESM.
-- **Strictly Acyclic Nine-Cluster DAG (`CF-6`, `TR-MOD-1`):** Every cluster is a singleton strongly connected component (`0` cycles), keeping **1 flat node folder per cluster** during `refine` (splitting only when a sub-part has a genuinely independent consumer): `manifest-contract` and `conflict-staging` have `Import: —`; `prepack-postpack` and cohesive `repo-state` depend only on `manifest-contract`; command clusters depend strictly downward on `release-manifest` and leaf state helpers with `0` lateral edges between commands; and `cli-router` sits at the top holding `repo-state` (`need`) plus per-command `wiring` edges.
+- **Strictly Acyclic Nine-Cluster DAG (`CF-6`, `TR-MOD-1`):** Every cluster is a singleton strongly connected component (`0` cycles), keeping **1 flat node folder per cluster** during `refine` (splitting only when a sub-part has a genuinely independent consumer): `manifest-contract` and `conflict-staging` have `Import: —`; `prepack-postpack` and cohesive `repo-state` depend only on `manifest-contract`; command clusters depend strictly downward on `release-manifest` and leaf state helpers with `0` lateral edges between commands; and `cli-router` sits at the top holding `repo-state` (`need`) and `release-manifest` (`need`, composition-root `deps` wiring) plus per-command `wiring` edges and `conflict-ledger` (`wiring`, `install-command` `deps` wiring).
 - **Settled Conflict Flags (`CF-1`–`CF-6`):** All six architectural tension points in `dependency-map.md` (`CF-1` hash-gated conflict staging, `CF-2` exact `docs/owner-queue/paynless-conflict-<kebab-path>.md` paths in the repo-local exclude file resolved via `git rev-parse --git-path info/exclude` per `REQ-6` and `OQ-TA-3`, `CF-3` single-hop `npm`/`npx` `paynless@latest` resolution per `OQ-TA-4`, `CF-4` `.agent/drop-in/` removal, `.agent/orchestrate/` inclusion, and `prepack` test gate per `OQ-TA-5`, `CF-5` non-destructive exclusion of the six working folders, `target/` including `.agent/nextest-measure/target/`, and `*.local.(json|toml)` plus mode-aware `.gitkeep` and `postpack` cleanup, and `CF-6` 9-cluster acyclic DAG keeping 1 flat node folder per cluster per `Constraints` and `OQ-DM-1`) are closed.
 
 ```mermaid
@@ -446,7 +447,9 @@ flowchart TD
     man["release-packaging / manifest-contract"]
 
     router -->|"need: repo-state (TR-CLI-1)"| repo
+    router -->|"need: release-manifest (deps wiring, TR-CLI-1)"| man
     router -->|"wiring (TR-CLI-2)"| inst
+    router -->|"wiring: conflict-ledger (deps wiring, TR-CLI-2)"| conf
     router -->|"wiring (TR-CLI-3)"| upd
     router -->|"wiring (TR-CLI-4)"| ver
     router -->|"wiring (TR-CLI-5)"| uninst
