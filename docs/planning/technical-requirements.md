@@ -7,7 +7,7 @@ Per `docs/templates/Document descriptors.md` (`technical_requirements`) and `doc
 
 1. `# Executive Summary` — High-level technical scope, runtime constraints, and lifecycle boundaries.
 2. `# Subsystems` — Existing verbatim starter-harness baseline (fact) and numbered technical requirements (`TR-PKG-1`–`TR-PKG-4`, `TR-STATE-1`–`TR-STATE-3`, `TR-CMD-1`–`TR-CMD-4`, `TR-CLI-1`–`TR-CLI-5`, `TR-MOD-1`, `TR-VER-1`).
-3. `# Proposed File Tree` — Root package `paynless` layout, 16 allowlisted verbatim paths, six empty scaffold folders, and consumer repository artefacts (refined `M-1` file tree in [technical-requirements/M-1.md](technical-requirements/M-1.md)).
+3. `# Proposed File Tree` — Refined `M-1` and `M-2` file trees moved to [technical-requirements/M-1.md](technical-requirements/M-1.md) and [technical-requirements/M-2.md](technical-requirements/M-2.md) (indexed in [technical-requirements/README.md](technical-requirements/README.md)).
 4. `# Architecture Overview`, `# Delta Summary`, and `# Iteration Notes` — Topology orientation, delta against existing `main`, and settled `OQ-*` status (`0` open questions).
 5. `# Feature Scope`, `# Feasibility Insights`, and `# Non-Functional Alignment` — Mapping of `F-1`–`F-6`, `PR-1`–`PR-10`, `TF-1`–`TF-6`, and `NFR-*` obligations to `TR-*` identifiers.
 6. `# Outcome Alignment`, `# North Star Metric`, `# Guardrails`, and `# Measurement Plan` — Verification of `6 / 6` core stories (`US-1`–`US-6`) and zero-breach guardrails.
@@ -66,103 +66,23 @@ Refined for Milestone `M-1` (`TR-PKG-1`, `TR-PKG-2`, `TR-PKG-3`, `TR-PKG-4`; `sr
 
 ## Subsystem 2: Consumer Local State and Lifecycle Commands (`lifecycle-and-state` in Package `paynless`)
 
-`TR-STATE-1`, `TR-STATE-2`, `TR-STATE-3`, and `TR-CMD-1` (`src/repo-state`, `src/conflict-staging`, `src/install-command`) are refined for Milestone `M-1` — see [docs/planning/technical-requirements/M-1.md](technical-requirements/M-1.md). Unrefined `M-2` lifecycle command requirements remain below:
-
-Per `dependency-map/lifecycle-and-state.md` (`Unrefined Clusters`), `product-requirements.md` (`PR-1`–`PR-9`, `TF-3`–`TF-6`), `system-architecture.md` (`Components`, `Data Flows`, `Interfaces`, `Resilience Strategy`), `non-functional-requirements.md` (`NFR-SEC-2`, `NFR-SEC-4`, `NFR-REL-1`–`NFR-REL-5`, `NFR-UX-2`, `NFR-UX-3`), and `docs/agents/process/orchestration/owner-queue.md`:
-
-| ID | Cluster & Port | Upstream Sources | Technical Requirement Specification |
-| --- | --- | --- | --- |
-| `TR-CMD-2` | `update-command` (`update-command`) | `US-3`, `REQ-5`–`REQ-7`, `NG-1`, `NG-3`, `OQ-TA-3`–`OQ-TA-5`; `PR-5`–`PR-7`, `TF-4`–`TF-6`; `NFR-SEC-4`, `NFR-REL-1`, `NFR-REL-2`, `NFR-REL-4` | Resolve `paynless@latest` via `npm` / `npx` behind a single-hop delegation guard when an older cached CLI runs (`0` other network calls), update unmodified managed files verbatim while leaving locally edited or differing shared files untouched and staged via `conflict-ledger`, update `.agent/paynless.lock.json`, and refresh the `git rev-parse --git-path info/exclude` block via `repo-state` when `--local` is recorded (`REQ-6`). |
-| `TR-CMD-3` | `verify-command` (`verify-command`) | `US-4`, `REQ-8`, `NG-2`, `OQ-FS-1`; `PR-8`, `TF-6`; `NFR-SEC-2`, `NFR-REL-5`, `NFR-UX-2` | Compare local raw-byte `SHA-256` digests against `paynless-manifest.json` and `.agent/paynless.lock.json`, classify every tracked path as `clean`, `modified`, `missing`, or `conflicted`, and signal drift failure strictly when one or more managed files are `modified` or `missing` post-install (`0` failure on unresolved `conflicted` shared files, `OQ-FS-1`). |
-| `TR-CMD-4` | `uninstall-command` (`uninstall-command`) | `US-5`, `REQ-6`, `REQ-9`, `NG-2`, `OQ-TA-3`, `OQ-TA-5`; `PR-6`, `PR-9`, `TF-3`, `TF-4`; `NFR-REL-3`, `NFR-REL-4`, `NFR-UX-2` | Hash-check managed files and Paynless-generated conflict items against `.agent/paynless.lock.json` and `paynless-manifest.json` before deletion so only unmodified managed files are removed (`0` user or locally modified files deleted); delete `.agent/incoming/`, `.agent/paynless.lock.json`, unmodified Paynless-generated `docs/owner-queue/paynless-conflict-<kebab-path>.md` files, and Paynless-created `.gitkeep` files recorded in the lock before pruning empty scaffold folders and removing any `--local` `git rev-parse --git-path info/exclude` block (leaving `git status` clean in `--local` mode), while preserving and reporting user files, locally modified files (including user-edited conflict items), and user `docs/` content. |
+- Refined for Milestone `M-1` (`TR-STATE-1`, `TR-STATE-2`, `TR-STATE-3`, `TR-CMD-1`; `src/repo-state`, `src/conflict-staging`, `src/install-command`) — see [docs/planning/technical-requirements/M-1.md](technical-requirements/M-1.md) (indexed in [technical-requirements/README.md](technical-requirements/README.md)).
+- Refined for Milestone `M-2` (`TR-CMD-2`, `TR-CMD-3`, `TR-CMD-4`; `src/update-command`, `src/verify-command`, `src/uninstall-command`) — see [docs/planning/technical-requirements/M-2.md](technical-requirements/M-2.md) (indexed in [technical-requirements/README.md](technical-requirements/README.md)).
 
 ## Subsystem 3: Shared-Equipment CLI Entrypoint and Command Wiring (`cli-entry` in Package `paynless`)
 
-`TR-CLI-1` and `TR-CLI-2` (`src/cli-router` with `repo-state` and `release-manifest` [deps wiring] need edges, plus `install-command` and `conflict-ledger` [deps wiring] `wiring` edges) are refined for Milestone `M-1` — see [docs/planning/technical-requirements/M-1.md](technical-requirements/M-1.md). Unrefined `M-2` shared-equipment widening obligations remain below:
-
-Per `dependency-map/cli-entry.md` (`Unrefined Clusters (Remaining Shared-Equipment Wiring Edges)`), `system-architecture.md` (`Components`, `Interfaces`, `Integration Points`), `docs/agents/standards/planning/planning-documents/authoring.md` ("Shared equipment is stated by family"), and `docs/agents/standards/families/further-family.md`:
-
-| ID | Cluster & Edge | Upstream Sources | Technical Requirement Specification |
-| --- | --- | --- | --- |
-| `TR-CLI-3` | `cli-router` (`wiring: update-command`) | `US-3`, `REQ-4`, `REQ-7`, `OQ-TA-4`; `PR-4`, `PR-7`, `F-3` | Wire the `update` verb in `cli-router` to `update-command`, rendering plain-text updated-file, staged-conflict, and `--local` exclude-refresh status on `stdout` and exiting `0` on completion or non-zero on missing/corrupt lock receipt or delegation/execution error. |
-| `TR-CLI-4` | `cli-router` (`wiring: verify-command`) | `US-4`, `REQ-4`, `REQ-8`, `OQ-FS-1`; `PR-4`, `PR-8`, `F-4`; `NFR-REL-5`, `NFR-UX-2` | Wire the `verify` verb in `cli-router` to `verify-command`, rendering categorized plain-text `clean`, `modified`, `missing`, and `conflicted` file lists and exiting `0` when `0` managed files are `modified` or `missing` (including when unresolved `conflicted` shared files exist, `OQ-FS-1`), or non-zero on any post-install `modified` or `missing` managed file or receipt error. |
-| `TR-CLI-5` | `cli-router` (`wiring: uninstall-command`) | `US-5`, `REQ-4`, `REQ-9`; `PR-4`, `PR-9`, `F-5`; `NFR-REL-3`, `NFR-UX-2` | Wire the `uninstall` verb in `cli-router` to `uninstall-command`, rendering plain-text removed-path and preserved user/modified-path summaries on `stdout` and exiting `0` on completion or non-zero on missing/corrupt lock receipt or execution error. |
+- Refined for Milestone `M-1` (`TR-CLI-1`, `TR-CLI-2`; `src/cli-router` with `repo-state` and `release-manifest` [deps wiring] need edges, plus `install-command` and `conflict-ledger` [deps wiring] `wiring` edges) — see [docs/planning/technical-requirements/M-1.md](technical-requirements/M-1.md) (indexed in [technical-requirements/README.md](technical-requirements/README.md)).
+- Widened for Milestone `M-2` (`TR-CLI-3`, `TR-CLI-4`, `TR-CLI-5`; single widening of `src/cli-router` adding `update-command`, `verify-command`, and `uninstall-command` `wiring` edges without altering `TR-CLI-1` or `TR-CLI-2`) — see [docs/planning/technical-requirements/M-2.md](technical-requirements/M-2.md) (indexed in [technical-requirements/README.md](technical-requirements/README.md)).
 
 ## Cross-Cutting Module Discipline and Automated Verification (`paynless`)
 
-For Milestone `M-1` source-unit application of `TR-MOD-1` and `TR-VER-1` (plus `US-1` and `US-2` story-run identifiers `REQ-STORY-US-1` and `REQ-STORY-US-2`), see [docs/planning/technical-requirements/M-1.md](technical-requirements/M-1.md). Cross-cutting specifications retained below govern remaining unrefined milestones:
-
-Per `concept.md` (`REQ-10`, `Constraints`, `OQ-TA-5`, `OQ-DM-1`), `system-architecture.md` (`Package Layout and Module Discipline`, `Internal Module and Cross-Subgroup Port Contracts`, `Sequencing`), `tech-stack.md` (`DevOps Tooling`, `Core Runtime, Built-In Standard Modules, and Module Discipline`), and `docs/agents/standards/best-practices.md`:
-
-| ID | Scope | Upstream Sources | Technical Requirement Specification |
-| --- | --- | --- | --- |
-| `TR-MOD-1` | All planned `src/` folders in `paynless` | `Constraints`, `OQ-DM-1`; `system-architecture.md`; `flat-folders.md`, `standalone-signature.md`, `two-arm-returns.md`, `guard-on-entry.md`, `least-authority.md`, `no-hidden-defaults.md` | Organize planned modules as **1 flat node folder per cluster** under `src/` (9 flat folders during `refine`, splitting a cluster only when a sub-part has a genuinely independent consumer), `0` barrel re-exports (`index.*` or `*.provides.*`), `(deps, params, payload)` standalone signatures holding only narrow called OS/subprocess handles in `deps`, `unknown` entry guards (`0` hidden defaults), and typed two-arm returns (`Success | Error`) without throwing across boundaries. |
-| `TR-VER-1` | `node --test` suites & `prepack` gate | `REQ-10`, `OQ-TA-5`; `PR-10`, `Measurement Plan`; `tech-stack.md` (`DevOps Tooling`); `test-first.md`, `a-test-can-fail.md`, `deterministic-core.md` | Build and verify every planned folder test-first in bottom-up dependency order under `node --test` using injected `deps` (`0` live OS or npm registry mutation in unit tests), and run `node --test .agent/skills-sync/sync.test.mts`, pre-existing `.agent/` guard suites, and CLI/pack lifecycle suites (clean, conflicting, and `--local` borrowed git clones, worktrees, and submodules) automatically in `prepack`. |
+- Refined for Milestone `M-1` (`TR-MOD-1`, `TR-VER-1`, plus `REQ-STORY-US-1` and `REQ-STORY-US-2`) — see [docs/planning/technical-requirements/M-1.md](technical-requirements/M-1.md) (indexed in [technical-requirements/README.md](technical-requirements/README.md)).
+- Refined for Milestone `M-2` (`TR-MOD-1`, `TR-VER-1`, plus `REQ-STORY-US-3`, `REQ-STORY-US-4`, `REQ-STORY-US-5`, and `REQ-STORY-US-6`) — see [docs/planning/technical-requirements/M-2.md](technical-requirements/M-2.md) (indexed in [technical-requirements/README.md](technical-requirements/README.md)).
 
 # Proposed File Tree
 
-Refined `M-1` file tree (6 flat `src/` application folders plus `src/story-us-1` and `src/story-us-2`) lives in [docs/planning/technical-requirements/M-1.md](technical-requirements/M-1.md) (indexed in [technical-requirements/README.md](technical-requirements/README.md)). Full-package reference tree covering unrefined `M-2` clusters remains below:
-
-```
-paynless/                                         # Single unscoped root npm package on main (PREF-1, TR-PKG-1)
-├── package.json                                  # name: "paynless", engines.node >=22.18.0, 0 runtime deps, prepack/postpack
-├── paynless-manifest.json                        # Generated in prepack, shipped in tarball, removed from main in postpack (TR-PKG-3, TR-PKG-4)
-├── bin/
-│   └── paynless.mjs                              # Direct Node 22.18+ ESM CLI binary wrapping src/ (TR-CLI-1–TR-CLI-5)
-├── src/                                          # 9 flat node folders (1 per cluster during refine); 0 index.* or *.provides.* barrels (TR-MOD-1, Constraints)
-│   ├── manifest-contract/                        # Subgroup release-packaging: 16-path allowlist, 6 scaffolds, SHA-256 manifest codec
-│   ├── prepack-postpack/                         # Subgroup release-packaging: prepack test/sync/leak gate & postpack cleanup
-│   ├── repo-state/                               # Subgroup lifecycle-and-state: git preconditions, .agent/paynless.lock.json & git info/exclude block
-│   ├── conflict-staging/                         # Subgroup lifecycle-and-state: .agent/incoming/ copy & docs/owner-queue/ conflict writer/cleanup
-│   ├── install-command/                          # Subgroup lifecycle-and-state: install / install --local diff plan, .gitkeep & execution
-│   ├── update-command/                           # Subgroup lifecycle-and-state: single-hop paynless@latest delegation & update execution
-│   ├── verify-command/                           # Subgroup lifecycle-and-state: SHA-256 clean/modified/missing/conflicted classification
-│   ├── uninstall-command/                        # Subgroup lifecycle-and-state: hash-gated removal, conflict/.gitkeep cleanup & empty-only pruning
-│   └── cli-router/                               # Subgroup cli-entry: argv boundary parser, wired command dispatch & plain-text formatter
-├── .agent/                                       # Existing verbatim path #1 (minus deleted .agent/drop-in/, OQ-TA-5)
-│   ├── nextest-measure/                          # Existing verbatim harness script folder (untouched; target/ excluded from tarball)
-│   ├── orchestrate/                              # Existing verbatim harness script folder (explicitly included, untouched)
-│   ├── scope-guard/                              # Existing verbatim harness script folder (untouched)
-│   ├── skills-sync/                              # Existing verbatim harness script folder (sync.test.mts run in prepack)
-│   ├── terminal-guard/                           # Existing verbatim harness script folder (untouched)
-│   ├── handoffs/                                 # Empty scaffold #1 (live on main, excluded from tarball; created empty for consumers)
-│   └── worktrees/                                # Empty scaffold #2 (live on main, excluded from tarball; created empty for consumers)
-├── .claude/                                      # Existing verbatim path #2 (untouched)
-├── .codex/                                       # Existing verbatim path #3 (untouched)
-├── .config/
-│   └── nextest.toml                              # Existing verbatim path #4 (untouched)
-├── .cursor/                                      # Existing verbatim path #5 (untouched)
-├── .devin/                                       # Existing verbatim path #6 (untouched)
-├── .github/
-│   ├── copilot-instructions.md                   # Existing verbatim path #7 (untouched)
-│   └── skills/                                   # Existing verbatim path #8 (untouched)
-├── .vscode/                                      # Existing verbatim path #9 (untouched)
-├── .windsurf/                                    # Existing verbatim path #10 (untouched)
-├── AGENTS.md                                     # Existing verbatim path #11 (untouched)
-├── CLAUDE.md                                     # Existing verbatim path #12 (untouched)
-└── docs/
-    ├── agents/                                   # Existing verbatim path #13 (untouched)
-    ├── development-flow-README.md                # Existing verbatim path #14 (untouched)
-    ├── development-flow.md                       # Existing verbatim path #15 (untouched)
-    ├── templates/                                # Existing verbatim path #16 (untouched)
-    ├── background/                               # Empty scaffold #3 (live on main, excluded from tarball; created empty for consumers)
-    ├── owner-queue/                              # Empty scaffold #4 (live on main, excluded from tarball; created empty for consumers)
-    ├── planning/                                 # Empty scaffold #5 (live on main, excluded from tarball; created empty for consumers)
-    └── research/                                 # Empty scaffold #6 (live on main, excluded from tarball; created empty for consumers)
-
-# Consumer or Borrowed (--local) Git Repository State Written by npx paynless:
-<consumer-repo>/
-├── .agent/
-│   ├── paynless.lock.json                        # Versioned local lock/receipt incl. .gitkeep & conflict files (OQ-FS-2, TR-STATE-1)
-│   └── incoming/<relative-path>                  # Staged raw-byte incoming copies on divergence (OQ-TA-5, TR-STATE-2)
-├── docs/
-│   ├── {background,owner-queue,planning,research}/.gitkeep  # Standard mode only on newly created empty docs/ scaffolds (REQ-3, TR-CMD-1)
-│   └── owner-queue/
-│       └── paynless-conflict-<kebab-path>.md     # Open conflict items matching owner-queue.md (OQ-TA-3, TR-STATE-2)
-└── <git-path>/info/exclude                       # Resolved via `git rev-parse --git-path info/exclude`; --local block only (REQ-6, TR-STATE-3)
-```
-
-Per `concept.md` (`REQ-1`–`REQ-4`, `REQ-10`, `Constraints`, `PREF-1`, `OQ-FS-2`, `OQ-TA-3`, `OQ-TA-5`, `OQ-DM-1`), `product-requirements.md` (`PR-1`–`PR-10`, `TF-2`–`TF-4`), `system-architecture.md` (`Package Layout and Module Discipline`, `Components`, `Data Flows`), `dependency-map.md` (`Components`), and `docs/agents/standards/structure/boundaries/flat-folders.md`, `refine` keeps **1 flat node folder per cluster** under `src/` (`9` flat folders total), splitting a cluster only when a sub-part acquires a genuinely independent consumer.
+- Refined `M-1` file tree (`src/manifest-contract`, `src/prepack-postpack`, `src/repo-state`, `src/conflict-staging`, `src/install-command`, `src/cli-router` + `bin/paynless.mjs`, `src/story-us-1`, `src/story-us-2`) — see [docs/planning/technical-requirements/M-1.md](technical-requirements/M-1.md) (indexed in [technical-requirements/README.md](technical-requirements/README.md)).
+- Refined `M-2` file tree (`src/update-command`, `src/verify-command`, `src/uninstall-command`, widened `src/cli-router` + `bin/paynless.mjs`, `src/story-us-3`, `src/story-us-4`, `src/story-us-5`, `src/story-us-6`) — see [docs/planning/technical-requirements/M-2.md](technical-requirements/M-2.md) (indexed in [technical-requirements/README.md](technical-requirements/README.md)).
 
 # Architecture Overview
 
@@ -185,7 +105,7 @@ Per `concept.md` (`Research Areas`, `Answers to Document Questions`), `product-r
 
 - **Settled Scope, Ownership, and Exit Semantics (`OQ-1`–`OQ-4`, `OQ-FS-1`):** Public npm access to unscoped `paynless` (owner-controlled per `OQ-4`) satisfying `US-1` through `US-6` is the whole goal (`OQ-1`–`OQ-3`), and `verify` exits non-zero strictly on post-install `modified` or `missing` managed files (`0` exit on unresolved `conflicted` shared files, `OQ-FS-1`; `TR-CMD-3`, `TR-CLI-4`).
 - **Settled Paths, `.agent/drop-in/` Deletion, Conflict Ledger, and `update` Delegation (`OQ-FS-2`, `OQ-TA-3`–`OQ-TA-5`):** `.agent/drop-in/` is deleted (`TR-PKG-1`); `.agent/orchestrate/` is explicitly included while `target/` (including `.agent/nextest-measure/target/`) and `*.local.(json|toml)` are excluded alongside the six working folders (`TR-PKG-2`, `TR-PKG-4`); `.agent/paynless.lock.json` (including `.gitkeep` and conflict-file records) and `.agent/incoming/` paired with `docs/owner-queue/paynless-conflict-<kebab-path>.md` (excluded verbatim via `git rev-parse --git-path info/exclude` under `--local`, `REQ-6`) own local state (`TR-STATE-1`–`TR-STATE-3`); `update` resolves `paynless@latest` via single-hop `npm` / `npx` (`TR-CMD-2`); and `prepack` executes `node --test .agent/skills-sync/sync.test.mts` plus guard and CLI suites (`TR-PKG-4`, `TR-VER-1`).
-- **Settled Lean Build Footprint and Split Seams (`Constraints`, `OQ-DM-1`):** `OQ-DM-1` raised in the presumptive `dependency-map.md` (`Open Questions`) is answered in `concept.md` (`Constraints`, `OQ-DM-1`): `repo-state` merges lock/repo-state and git-exclude into **9 clusters** total, `refine` keeps **1 flat node folder per cluster** inside root package `paynless` (splitting only when a sub-part has a genuinely independent consumer; `TR-MOD-1`), delivery consolidates into **2 milestones** (`M-1` closing `US-1`–`US-2` against local `npm pack` tarballs; `M-2` closing `US-3`–`US-6` with single `cli-router` widening and live `npm publish` last), and refined milestone entries live under [docs/planning/technical-requirements/README.md](technical-requirements/README.md) (`M-1` refined in [technical-requirements/M-1.md](technical-requirements/M-1.md); `authoring.md`, "Move and link").
+- **Settled Lean Build Footprint and Split Seams (`Constraints`, `OQ-DM-1`):** `OQ-DM-1` raised in the presumptive `dependency-map.md` (`Open Questions`) is answered in `concept.md` (`Constraints`, `OQ-DM-1`): `repo-state` merges lock/repo-state and git-exclude into **9 clusters** total, `refine` keeps **1 flat node folder per cluster** inside root package `paynless` (splitting only when a sub-part has a genuinely independent consumer; `TR-MOD-1`), delivery consolidates into **2 milestones** (`M-1` closing `US-1`–`US-2` against local `npm pack` tarballs; `M-2` closing `US-3`–`US-6` with single `cli-router` widening and live `npm publish` last), and refined milestone entries live under [docs/planning/technical-requirements/README.md](technical-requirements/README.md) (`M-1` refined in [technical-requirements/M-1.md](technical-requirements/M-1.md) and `M-2` refined in [technical-requirements/M-2.md](technical-requirements/M-2.md); `authoring.md`, "Move and link").
 
 # Feature Scope
 

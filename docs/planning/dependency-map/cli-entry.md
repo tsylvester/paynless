@@ -9,27 +9,25 @@ CLI entrypoint and command-routing composition root (`npx paynless` via `bin/pay
 | Cluster | Package | Module Path | Ownership | Compile-Time Folder Dependencies | Ports (`Import:` / `Export:`) | Requirements | Sources |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `cli-router` (shared equipment) | `paynless` | `src/cli-router` (+ thin wrapper `bin/paynless.mjs`) | `composition root` | `src/repo-state`, `src/manifest-contract`, `src/install-command`, `src/conflict-staging` | `Import:` `repo-state` (need, from `lifecycle-and-state` / `src/repo-state`); `release-manifest` (need, for composition-root `deps` wiring, from `release-packaging` / `src/manifest-contract`); `install-command` `wiring` (including `--local` flag intake, from `lifecycle-and-state` / `src/install-command`); `conflict-ledger` `wiring` (for `install-command` `deps` wiring, from `lifecycle-and-state` / `src/conflict-staging`). `Export:` `—`. | `TR-CLI-1`, `TR-CLI-2`, `TR-MOD-1`, `TR-VER-1` | [technical-requirements/M-1.md](../technical-requirements/M-1.md); `concept.md`; `feature-spec.md` (`F-1`, `F-2`); `technical-approach.md` |
+| `cli-router` (`M-2` widening) | `paynless` | `src/cli-router` (+ thin wrapper `bin/paynless.mjs`) | `composition root` | `M-2` additions: `src/update-command`, `src/verify-command`, `src/uninstall-command` | `Import:` `M-2` additions: `update-command` `wiring` (`lifecycle-and-state` / `src/update-command`); `verify-command` `wiring` (`lifecycle-and-state` / `src/verify-command`); `uninstall-command` `wiring` (`lifecycle-and-state` / `src/uninstall-command`), reusing `M-1` `release-manifest`, `repo-state`, and `conflict-ledger` `deps` wiring. `Export:` `—`. | `M-2` additions: `TR-CLI-3`, `TR-CLI-4`, `TR-CLI-5` | [technical-requirements/M-2.md](../technical-requirements/M-2.md); `concept.md`; `feature-spec.md` (`F-3`–`F-5`); `technical-approach.md` |
 
 - **`src/cli-router` (`cli-router`, wrapped by `bin/paynless.mjs`):** Direct Node `>=22.18.0` ESM CLI entrypoint: narrows untrusted `process.argv` from `unknown` on entry, refuses unknown or unwired subcommands and flags closed with plain-text `stderr` and non-zero exit code, validates `src/repo-state` preconditions, dispatches whatever command port is wired (`src/install-command` with optional `--local` flag), prints plain-text reports (`NG-2`), and sets deterministic exit codes (`TR-CLI-1`, `TR-CLI-2`).
+- **`src/cli-router` (`M-2` widening, wrapped by `bin/paynless.mjs`):** Adds `update` (`TR-CLI-3` → `src/update-command`), `verify` (`TR-CLI-4` → `src/verify-command`, `OQ-FS-1` exit semantics), and `uninstall` (`TR-CLI-5` → `src/uninstall-command`) closed-set command arms, plain-text renderers, and collaborator `deps` wiring in `bin/paynless.mjs` without altering `TR-CLI-1` or `TR-CLI-2` (`authoring.md`, "Widening").
 
 ## Story Test Source Units (Refined)
 
-Per [e2e.md](../../agents/standards/testing/scopes/e2e.md), each story-test folder lives in composition-root package `paynless`, drives `npm pack` and `bin/paynless.mjs` externally outside package unit checks, and cites only its story-run identifier (`0` application requirements):
+Per [e2e.md](../../agents/standards/testing/scopes/e2e.md), each story-test folder lives in composition-root package `paynless`, drives `npm pack` and `bin/paynless.mjs` externally outside package unit checks (gated on `PAYNLESS_RUN_STORY_TESTS=1`), and cites only its story-run identifier (`0` application requirements):
 
 | Story | Package | Module Path | Ownership | Compile-Time Folder Dependencies | Ports (`Import:` / `Export:`) | Requirements | Sources |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `US-1` | `paynless` | `src/story-us-1` | `composition root` (e2e story test) | `—` (drives `npm pack` and `bin/paynless.mjs` externally after application folders are done) | `Import:` `—`. `Export:` `—`. | `REQ-STORY-US-1` | [technical-requirements/M-1.md](../technical-requirements/M-1.md); `story-book.md` (`US-1`); [milestones/M-1.md](../milestones/M-1.md) |
 | `US-2` | `paynless` | `src/story-us-2` | `composition root` (e2e story test) | `—` (drives `npm pack` and `bin/paynless.mjs` externally after application folders are done) | `Import:` `—`. `Export:` `—`. | `REQ-STORY-US-2` | [technical-requirements/M-1.md](../technical-requirements/M-1.md); `story-book.md` (`US-2`); [milestones/M-1.md](../milestones/M-1.md) |
+| `US-3` | `paynless` | `src/story-us-3` | `composition root` (e2e story test) | `—` (drives `npm pack` and `bin/paynless.mjs` externally after `M-2` application folders are done; gated on `PAYNLESS_RUN_STORY_TESTS=1`) | `Import:` `—`. `Export:` `—`. | `REQ-STORY-US-3` | [technical-requirements/M-2.md](../technical-requirements/M-2.md); `story-book.md` (`US-3`); [milestones/M-2.md](../milestones/M-2.md) |
+| `US-4` | `paynless` | `src/story-us-4` | `composition root` (e2e story test) | `—` (drives `npm pack` and `bin/paynless.mjs` externally after `M-2` application folders are done; gated on `PAYNLESS_RUN_STORY_TESTS=1`) | `Import:` `—`. `Export:` `—`. | `REQ-STORY-US-4` | [technical-requirements/M-2.md](../technical-requirements/M-2.md); `story-book.md` (`US-4`); [milestones/M-2.md](../milestones/M-2.md) |
+| `US-5` | `paynless` | `src/story-us-5` | `composition root` (e2e story test) | `—` (drives `npm pack` and `bin/paynless.mjs` externally after `M-2` application folders are done; gated on `PAYNLESS_RUN_STORY_TESTS=1`) | `Import:` `—`. `Export:` `—`. | `REQ-STORY-US-5` | [technical-requirements/M-2.md](../technical-requirements/M-2.md); `story-book.md` (`US-5`); [milestones/M-2.md](../milestones/M-2.md) |
+| `US-6` | `paynless` | `src/story-us-6` | `composition root` (e2e story test) | `—` (drives local `npm pack` / `npm pack --dry-run` externally after `M-2` application folders are done; gated on `PAYNLESS_RUN_STORY_TESTS=1`; `0` live `npm publish`) | `Import:` `—`. `Export:` `—`. | `REQ-STORY-US-6` | [technical-requirements/M-2.md](../technical-requirements/M-2.md); `story-book.md` (`US-6`); [milestones/M-2.md](../milestones/M-2.md) |
 
-## Unrefined Clusters (Remaining Shared-Equipment Wiring Edges)
-
-Per [dependency-map.md](../../agents/standards/planning/planning-documents/dependency-map.md), the shared-equipment cluster row stays while unwired `wiring` edges remain for future widening into `src/cli-router`:
-
-| Cluster | Package | Work Set and Scope | Ports (`Import:` / `Export:`) | Sources |
-| --- | --- | --- | --- | --- |
-| `cli-router` (shared equipment — remaining `wiring` edges) | `paynless` | Remaining CLI command wirings awaiting future widening into `src/cli-router` (`bin/paynless.mjs`) without altering already-wired paths (`authoring.md`, "Widening"; `further-family.md`). | `Import:` `update-command` `wiring`, `verify-command` `wiring`, `uninstall-command` `wiring` (each matched in `lifecycle-and-state`). `Export:` `—`. | `concept.md` (`US-3`–`US-5`, `REQ-4`, `REQ-6`–`REQ-9`, `NG-2`, `NG-3`, `OQ-FS-1`, `OQ-TA-4`); `feature-spec.md` (`F-3`–`F-5`); `technical-approach.md` (`Layers`, `Components`, `Deployment`) |
-
-## Cluster and Source-Unit Graph
+## Source-Unit Graph
 
 Edges point from importer to exporter and distinguish need edges from `wiring` edges.
 
@@ -37,17 +35,20 @@ Edges point from importer to exporter and distinguish need edges from `wiring` e
 flowchart TD
     subgraph cli_entry["Subgroup: cli-entry (package: paynless)"]
         cli_router_refined["src/cli-router (composition root; bin/paynless.mjs)"]
-        cli_router_cluster["cli-router (unrefined remaining wiring)"]
         story_us_1["src/story-us-1 (e2e story test: REQ-STORY-US-1)"]
         story_us_2["src/story-us-2 (e2e story test: REQ-STORY-US-2)"]
+        story_us_3["src/story-us-3 (e2e story test: REQ-STORY-US-3)"]
+        story_us_4["src/story-us-4 (e2e story test: REQ-STORY-US-4)"]
+        story_us_5["src/story-us-5 (e2e story test: REQ-STORY-US-5)"]
+        story_us_6["src/story-us-6 (e2e story test: REQ-STORY-US-6; local pack only)"]
     end
     subgraph peer_lifecycle["Peer subgroup: lifecycle-and-state"]
         repo_state["src/repo-state"]
         conflict_stg["src/conflict-staging"]
         install_cmd["src/install-command"]
-        update_cmd["update-command"]
-        verify_cmd["verify-command"]
-        uninstall_cmd["uninstall-command"]
+        update_cmd["src/update-command"]
+        verify_cmd["src/verify-command"]
+        uninstall_cmd["src/uninstall-command"]
     end
     subgraph peer_release["Peer subgroup: release-packaging"]
         manifest_contract["src/manifest-contract"]
@@ -57,9 +58,9 @@ flowchart TD
     cli_router_refined -->|"imports release-manifest (need, deps wiring)"| manifest_contract
     cli_router_refined -->|"imports install-command (wiring)"| install_cmd
     cli_router_refined -->|"imports conflict-ledger (wiring, deps wiring)"| conflict_stg
-    cli_router_cluster -->|"imports update-command (wiring)"| update_cmd
-    cli_router_cluster -->|"imports verify-command (wiring)"| verify_cmd
-    cli_router_cluster -->|"imports uninstall-command (wiring)"| uninstall_cmd
+    cli_router_refined -->|"imports update-command (wiring, M-2)"| update_cmd
+    cli_router_refined -->|"imports verify-command (wiring, M-2)"| verify_cmd
+    cli_router_refined -->|"imports uninstall-command (wiring, M-2)"| uninstall_cmd
 ```
 
 ## Threshold Splits

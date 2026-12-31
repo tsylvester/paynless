@@ -8,7 +8,7 @@ Allowlisted payload paths (`OQ-FS-2`, `OQ-TA-5`, `REQ-10`): 16 verbatim harness 
 
 | Cluster | Package | Module Path | Ownership | Compile-Time Folder Dependencies | Ports (`Import:` / `Export:`) | Requirements | Sources |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `manifest-contract` | `paynless` | `src/manifest-contract` | `standalone module` | `—` | `Import:` `—`. `Export:` `release-manifest` (matched by `release-packaging` / `src/prepack-postpack`; `lifecycle-and-state` / `src/repo-state`, `src/install-command`, `update-command`, `verify-command`, `uninstall-command`; `cli-entry` / `src/cli-router` [need, deps wiring]). | `TR-PKG-1`, `TR-PKG-2`, `TR-PKG-3`, `TR-MOD-1`, `TR-VER-1` | [technical-requirements/M-1.md](../technical-requirements/M-1.md); `concept.md`; `feature-spec.md` (`F-6`); `technical-approach.md` |
+| `manifest-contract` | `paynless` | `src/manifest-contract` | `standalone module` | `—` | `Import:` `—`. `Export:` `release-manifest` (matched by `release-packaging` / `src/prepack-postpack`; `lifecycle-and-state` / `src/repo-state`, `src/install-command`, `src/update-command`, `src/verify-command`, `src/uninstall-command`; `cli-entry` / `src/cli-router` [need, deps wiring]). | `TR-PKG-1`, `TR-PKG-2`, `TR-PKG-3`, `TR-MOD-1`, `TR-VER-1` | [technical-requirements/M-1.md](../technical-requirements/M-1.md); `concept.md`; `feature-spec.md` (`F-6`); `technical-approach.md` |
 | `prepack-postpack` | `paynless` | `src/prepack-postpack` | `composition root` | `src/manifest-contract` | `Import:` `release-manifest` (`release-packaging` / `src/manifest-contract`). `Export:` `—` (`npm pack` / `npm publish` entrypoint on `main`). | `TR-PKG-4`, `TR-MOD-1`, `TR-VER-1` | [technical-requirements/M-1.md](../technical-requirements/M-1.md); `concept.md`; `feature-spec.md` (`F-6`); `technical-approach.md` |
 
 - **`src/manifest-contract` (`manifest-contract`):** Deletes `.agent/drop-in/` (`OQ-TA-5`, `TR-PKG-1`), configures root `package.json` (`paynless`, `"type": "module"`, Node `>=22.18.0`, `0` runtime `dependencies`, `bin/paynless.mjs`, `prepack`/`postpack`), declares the 16 verbatim paths (explicitly including `.agent/orchestrate/` and filtering out the six working folders, `.agent/incoming/`, `.agent/paynless.lock.json`, `target/` including `.agent/nextest-measure/target/`, and `*.local.(json|toml)`) and six empty scaffolds, and encodes/narrows versioned raw-byte `SHA-256` `paynless-manifest.json`.
@@ -25,7 +25,7 @@ flowchart TD
         manifest_contract["src/manifest-contract (standalone module)"]
         prepack_postpack -->|"imports release-manifest"| manifest_contract
     end
-    peer_lifecycle["Peer subgroup: lifecycle-and-state (src/repo-state, src/install-command; unrefined update-command, verify-command, uninstall-command)"]
+    peer_lifecycle["Peer subgroup: lifecycle-and-state (src/repo-state, src/install-command, src/update-command, src/verify-command, src/uninstall-command)"]
     peer_cli["Peer subgroup: cli-entry (src/cli-router)"]
     peer_lifecycle -->|"imports release-manifest"| manifest_contract
     peer_cli -->|"imports release-manifest (need, deps wiring)"| manifest_contract
