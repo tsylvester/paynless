@@ -120,3 +120,77 @@
  *   no tarball emitted, or typed error result if packing exits `0`, omits `stderr` diagnostics, or
  *   produces a tarball.
  */
+
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { isStoryUs6Params } from "./story-us-6.guard.ts";
+import { STORY_US_6_BRANCH_IDS } from "./story-us-6.interface.ts";
+import type {
+  RunStoryUs6,
+  StoryUs6BranchCheck,
+  StoryUs6BranchId,
+  StoryUs6Params,
+  StoryUs6Return,
+} from "./story-us-6.interface.ts";
+import { formatCaughtError, makeError, runBranch } from "./story-us-6.internal.ts";
+
+export {
+  STORY_US_6_BRANCH_IDS,
+  STORY_US_6_ERROR_CODES,
+  STORY_US_6_RUN_TARGETS,
+} from "./story-us-6.interface.ts";
+
+export type {
+  RunStoryUs6,
+  StoryUs6BranchCheck,
+  StoryUs6BranchId,
+  StoryUs6ErrorCode,
+  StoryUs6ErrorReturn,
+  StoryUs6ExitCode,
+  StoryUs6Params,
+  StoryUs6Return,
+  StoryUs6RunTarget,
+  StoryUs6SuccessReturn,
+} from "./story-us-6.interface.ts";
+
+/**
+ * Executes end-to-end story `US-6` (`REQ-STORY-US-6`) using local `npm pack --dry-run --json`
+ * and local `npm pack` on isolated temporary copies of the repository (zero live `npm publish`).
+ */
+export const runStoryUs6: RunStoryUs6 = (params: StoryUs6Params): StoryUs6Return => {
+  if (!isStoryUs6Params(params)) {
+    return makeError(
+      "invalid-params",
+      "Story US-6 params must specify a non-empty packageRootDir and valid branch target",
+      "invalid StoryUs6Params",
+    );
+  }
+  const branches: readonly StoryUs6BranchId[] =
+    params.branch === "all" ? STORY_US_6_BRANCH_IDS : [params.branch];
+  let tempRoot: string;
+  try {
+    tempRoot = mkdtempSync(path.join(tmpdir(), "paynless-story-us-6-"));
+  } catch (caught: unknown) {
+    return makeError(
+      "repo-copy-failed",
+      "Failed to create temporary workspace directory",
+      formatCaughtError(caught),
+    );
+  }
+  try {
+    const checks: StoryUs6BranchCheck[] = [];
+    for (const branch of branches) {
+      const outcome = runBranch(branch, params.packageRootDir, tempRoot);
+      if (!outcome.ok) return outcome;
+      checks.push(outcome.value);
+    }
+    return { ok: true, checks };
+  } finally {
+    try {
+      rmSync(tempRoot, { recursive: true, force: true });
+    } catch {
+      // Best-effort cleanup so runStoryUs6 never throws across its boundary.
+    }
+  }
+};
