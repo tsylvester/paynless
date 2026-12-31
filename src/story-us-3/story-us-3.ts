@@ -485,7 +485,7 @@ export const runStoryUs3: RunStoryUs3 = async (params: StoryUs3Params): Promise<
     mkdirSync(params.tempRootDir, { recursive: true });
     const baseline = packAndExtract(params.packageRootDir, params.tempRootDir, "baseline");
     if (!baseline.ok) return baseline;
-    const newer = buildAndPackNewerRelease(baseline.value, params.tempRootDir);
+    const newer = buildAndPackNewerRelease(params.packageRootDir, baseline.value, params.tempRootDir);
     if (!newer.ok) return newer;
     const pair: PackedPair = { baseline: baseline.value, newer: newer.value };
     const scenarios: readonly StoryUs3Scenario[] =

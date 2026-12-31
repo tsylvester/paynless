@@ -248,10 +248,28 @@ export function packAndExtract(
   return { ok: true, value: { tarballPath, extractedPackageDir, version: pkgResult.value.version.trim() } };
 }
 
-export function buildAndPackNewerRelease(baseline: PackInfo, workDir: string): StepResult<PackInfo> {
+function shouldCopyRepoEntry(sourceRoot: string, sourcePath: string): boolean {
+  const rel = path.relative(sourceRoot, sourcePath).replaceAll("\\", "/");
+  if (rel.length === 0) return true;
+  if (rel === ".git" || rel.startsWith(".git/")) return false;
+  if (rel === ".agent/worktrees" || rel.startsWith(".agent/worktrees/")) return false;
+  if (rel === ".agent/handoffs" || rel.startsWith(".agent/handoffs/")) return false;
+  if (rel === ".agent/drop-in" || rel.startsWith(".agent/drop-in/")) return false;
+  if (rel === "paynless-manifest.json" || rel.endsWith(".tgz")) return false;
+  return !rel.split("/").includes("target");
+}
+
+export function buildAndPackNewerRelease(
+  packageRootDir: string,
+  baseline: PackInfo,
+  workDir: string,
+): StepResult<PackInfo> {
   const ctx = makeCtx("pack-failure", "pack-failed");
   const stageDir = path.join(workDir, "newer-package-stage");
-  cpSync(baseline.extractedPackageDir, stageDir, { recursive: true });
+  cpSync(packageRootDir, stageDir, {
+    recursive: true,
+    filter: (src: string) => shouldCopyRepoEntry(packageRootDir, src),
+  });
   const nextVersionResult = bumpPatchVersion(baseline.version, ctx);
   if (!nextVersionResult.ok) return nextVersionResult;
 
