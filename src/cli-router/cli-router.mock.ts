@@ -6,13 +6,28 @@ import {
   buildCheckGitPreconditionsSuccessReturn,
   buildRepoStateOwnErrorReturn,
 } from "../repo-state/repo-state.mock.ts";
+import {
+  buildUninstallCommandOwnErrorReturn,
+  buildUninstallCommandSuccessReturn,
+} from "../uninstall-command/uninstall-command.mock.ts";
+import {
+  buildUpdateCommandLocalSuccessReturn,
+  buildUpdateCommandOwnErrorReturn,
+} from "../update-command/update-command.mock.ts";
+import {
+  buildVerifyCommandOwnErrorReturn,
+  buildVerifyCommandSuccessReturn,
+} from "../verify-command/verify-command.mock.ts";
 import type {
   CliInstallCommandError,
   CliInvalidFlagsError,
   CliInvalidInputError,
   CliMissingCommandError,
   CliRepoStateError,
+  CliUninstallCommandError,
   CliUnknownCommandError,
+  CliUpdateCommandError,
+  CliVerifyCommandError,
   InstallCliInvocation,
   ParseCliInvocationDeps,
   ParseCliInvocationFn,
@@ -25,6 +40,11 @@ import type {
   RunCliParams,
   RunCliPayload,
   RunCliSuccessReturn,
+  RunUpdateHandleParams,
+  RunUpdateHandlePayload,
+  UninstallCliInvocation,
+  UpdateCliInvocation,
+  VerifyCliInvocation,
   WriteStreamPayload,
   WriteStreamResult,
 } from "./cli-router.interface.ts";
@@ -37,10 +57,7 @@ export type InstallCliInvocationCorruptions = {
 export function buildInstallCliInvocation(
   overrides?: InstallCliInvocationOverrides,
 ): InstallCliInvocation {
-  const base: InstallCliInvocation = {
-    command: "install",
-    local: false,
-  };
+  const base: InstallCliInvocation = { command: "install", local: false };
   return overrides ? { ...base, ...overrides } : base;
 }
 
@@ -48,6 +65,60 @@ export function invalidateInstallCliInvocation(
   corruptions: InstallCliInvocationCorruptions,
 ): unknown {
   return { ...buildInstallCliInvocation(), ...corruptions };
+}
+
+export type UpdateCliInvocationOverrides = Partial<UpdateCliInvocation>;
+export type UpdateCliInvocationCorruptions = {
+  [K in keyof UpdateCliInvocation]?: unknown;
+};
+
+export function buildUpdateCliInvocation(
+  overrides?: UpdateCliInvocationOverrides,
+): UpdateCliInvocation {
+  const base: UpdateCliInvocation = { command: "update" };
+  return overrides ? { ...base, ...overrides } : base;
+}
+
+export function invalidateUpdateCliInvocation(
+  corruptions: UpdateCliInvocationCorruptions,
+): unknown {
+  return { ...buildUpdateCliInvocation(), ...corruptions };
+}
+
+export type VerifyCliInvocationOverrides = Partial<VerifyCliInvocation>;
+export type VerifyCliInvocationCorruptions = {
+  [K in keyof VerifyCliInvocation]?: unknown;
+};
+
+export function buildVerifyCliInvocation(
+  overrides?: VerifyCliInvocationOverrides,
+): VerifyCliInvocation {
+  const base: VerifyCliInvocation = { command: "verify" };
+  return overrides ? { ...base, ...overrides } : base;
+}
+
+export function invalidateVerifyCliInvocation(
+  corruptions: VerifyCliInvocationCorruptions,
+): unknown {
+  return { ...buildVerifyCliInvocation(), ...corruptions };
+}
+
+export type UninstallCliInvocationOverrides = Partial<UninstallCliInvocation>;
+export type UninstallCliInvocationCorruptions = {
+  [K in keyof UninstallCliInvocation]?: unknown;
+};
+
+export function buildUninstallCliInvocation(
+  overrides?: UninstallCliInvocationOverrides,
+): UninstallCliInvocation {
+  const base: UninstallCliInvocation = { command: "uninstall" };
+  return overrides ? { ...base, ...overrides } : base;
+}
+
+export function invalidateUninstallCliInvocation(
+  corruptions: UninstallCliInvocationCorruptions,
+): unknown {
+  return { ...buildUninstallCliInvocation(), ...corruptions };
 }
 
 export type CliMissingCommandErrorOverrides = Partial<CliMissingCommandError>;
@@ -61,7 +132,7 @@ export function buildCliMissingCommandError(
   const base: CliMissingCommandError = {
     ok: false,
     code: "missingCommand",
-    message: "Missing command. Supported commands: install.",
+    message: "Missing command. Supported commands: install, update, verify, uninstall.",
   };
   return overrides ? { ...base, ...overrides } : base;
 }
@@ -84,7 +155,7 @@ export function buildCliUnknownCommandError(
     ok: false,
     code: "unknownCommand",
     command: "status",
-    message: 'Unknown command "status". Supported commands: install.',
+    message: 'Unknown command "status". Supported commands: install, update, verify, uninstall.',
   };
   return overrides ? { ...base, ...overrides } : base;
 }
@@ -196,6 +267,89 @@ export function invalidateCliInstallCommandError(
   return { ...buildCliInstallCommandError(), ...corruptions };
 }
 
+export type CliUpdateCommandErrorOverrides = Partial<CliUpdateCommandError>;
+export type CliUpdateCommandErrorCorruptions = {
+  [K in keyof CliUpdateCommandError]?: unknown;
+};
+
+export function buildCliUpdateCommandError(
+  overrides?: CliUpdateCommandErrorOverrides,
+): CliUpdateCommandError {
+  const cause = buildUpdateCommandOwnErrorReturn({
+    code: "delegationFailure",
+    message: "Failed to resolve paynless@latest.",
+  });
+  const base: CliUpdateCommandError = {
+    ok: false,
+    code: "updateCommand",
+    message: cause.message,
+    cause,
+  };
+  return overrides ? { ...base, ...overrides } : base;
+}
+
+export function invalidateCliUpdateCommandError(
+  corruptions: CliUpdateCommandErrorCorruptions,
+): unknown {
+  return { ...buildCliUpdateCommandError(), ...corruptions };
+}
+
+export type CliVerifyCommandErrorOverrides = Partial<CliVerifyCommandError>;
+export type CliVerifyCommandErrorCorruptions = {
+  [K in keyof CliVerifyCommandError]?: unknown;
+};
+
+export function buildCliVerifyCommandError(
+  overrides?: CliVerifyCommandErrorOverrides,
+): CliVerifyCommandError {
+  const cause = buildVerifyCommandOwnErrorReturn({
+    code: "ioFailure",
+    message: "Failed to read paynless-manifest.json.",
+    path: "/package-root/paynless-manifest.json",
+  });
+  const base: CliVerifyCommandError = {
+    ok: false,
+    code: "verifyCommand",
+    message: cause.message,
+    cause,
+  };
+  return overrides ? { ...base, ...overrides } : base;
+}
+
+export function invalidateCliVerifyCommandError(
+  corruptions: CliVerifyCommandErrorCorruptions,
+): unknown {
+  return { ...buildCliVerifyCommandError(), ...corruptions };
+}
+
+export type CliUninstallCommandErrorOverrides = Partial<CliUninstallCommandError>;
+export type CliUninstallCommandErrorCorruptions = {
+  [K in keyof CliUninstallCommandError]?: unknown;
+};
+
+export function buildCliUninstallCommandError(
+  overrides?: CliUninstallCommandErrorOverrides,
+): CliUninstallCommandError {
+  const cause = buildUninstallCommandOwnErrorReturn({
+    code: "ioFailure",
+    message: "Failed to remove managed file.",
+    path: "/repo/AGENTS.md",
+  });
+  const base: CliUninstallCommandError = {
+    ok: false,
+    code: "uninstallCommand",
+    message: cause.message,
+    cause,
+  };
+  return overrides ? { ...base, ...overrides } : base;
+}
+
+export function invalidateCliUninstallCommandError(
+  corruptions: CliUninstallCommandErrorCorruptions,
+): unknown {
+  return { ...buildCliUninstallCommandError(), ...corruptions };
+}
+
 export type WriteStreamPayloadOverrides = Partial<WriteStreamPayload>;
 export type WriteStreamPayloadCorruptions = {
   [K in keyof WriteStreamPayload]?: unknown;
@@ -232,6 +386,31 @@ export function invalidateWriteStreamResult(
   return { ...buildWriteStreamResult(), ...corruptions };
 }
 
+export function buildRunUpdateHandleParams(): RunUpdateHandleParams {
+  return {};
+}
+
+export type RunUpdateHandlePayloadOverrides = Partial<RunUpdateHandlePayload>;
+export type RunUpdateHandlePayloadCorruptions = {
+  [K in keyof RunUpdateHandlePayload]?: unknown;
+};
+
+export function buildRunUpdateHandlePayload(
+  overrides?: RunUpdateHandlePayloadOverrides,
+): RunUpdateHandlePayload {
+  const base: RunUpdateHandlePayload = {
+    repoRoot: "/repo",
+    packageRoot: "/package-root",
+  };
+  return overrides ? { ...base, ...overrides } : base;
+}
+
+export function invalidateRunUpdateHandlePayload(
+  corruptions: RunUpdateHandlePayloadCorruptions,
+): unknown {
+  return { ...buildRunUpdateHandlePayload(), ...corruptions };
+}
+
 export function buildParseCliInvocationDeps(): ParseCliInvocationDeps {
   return {};
 }
@@ -248,9 +427,7 @@ export type ParseCliInvocationPayloadCorruptions = {
 export function buildParseCliInvocationPayload(
   overrides?: ParseCliInvocationPayloadOverrides,
 ): ParseCliInvocationPayload {
-  const base: ParseCliInvocationPayload = {
-    args: ["install"],
-  };
+  const base: ParseCliInvocationPayload = { args: ["install"] };
   return overrides ? { ...base, ...overrides } : base;
 }
 
@@ -291,6 +468,9 @@ export function buildRunCliDeps(overrides?: RunCliDepsOverrides): RunCliDeps {
   const base: RunCliDeps = {
     checkGitPreconditions: async () => buildCheckGitPreconditionsSuccessReturn(),
     runInstall: async () => buildInstallCommandSuccessReturn(),
+    runUpdate: async () => buildUpdateCommandLocalSuccessReturn(),
+    runVerify: async () => buildVerifyCommandSuccessReturn(),
+    runUninstall: async () => buildUninstallCommandSuccessReturn(),
     writeStdout: () => buildWriteStreamResult(),
     writeStderr: () => buildWriteStreamResult(),
   };

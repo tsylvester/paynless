@@ -3,7 +3,16 @@
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { access, mkdir, readFile, writeFile } from "node:fs/promises";
+import {
+  access,
+  mkdir,
+  readdir,
+  readFile,
+  rm,
+  rmdir,
+  unlink,
+  writeFile,
+} from "node:fs/promises";
 import { registerHooks, stripTypeScriptTypes } from "node:module";
 import { dirname, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -32,7 +41,7 @@ if (packageRoot.split(/[\\/]/).includes("node_modules")) {
 }
 
 const { runCli } = await import("../src/cli-router/cli-router.ts");
-const { stageConflict } = await import(
+const { cleanupConflicts, stageConflict } = await import(
   "../src/conflict-staging/conflict-staging.ts"
 );
 const { runInstall } = await import(
@@ -45,21 +54,33 @@ const {
 } = await import("../src/manifest-contract/manifest-contract.ts");
 const {
   checkGitPreconditions,
+  readPaynlessLock,
+  removePaynlessLock,
   syncLocalExcludeBlock,
   writePaynlessLock,
 } = await import("../src/repo-state/repo-state.ts");
+const { runUninstall } = await import(
+  "../src/uninstall-command/uninstall-command.ts"
+);
+const { runUpdate, UPDATE_DELEGATION_GUARD_ENV } = await import(
+  "../src/update-command/update-command.ts"
+);
+const { runVerify } = await import(
+  "../src/verify-command/verify-command.ts"
+);
 
-const GIT_MAX_BUFFER_BYTES = 10 * 1024 * 1024;
+const MAX_BUFFER_BYTES = 10 * 1024 * 1024;
+const IS_WIN32 = process.platform === "win32";
 
-function runGit(request) {
+function execProcess(command, args, options) {
   return new Promise((resolveResult) => {
     execFile(
-      "git",
-      [...request.args],
+      command,
+      [...args],
       {
-        cwd: request.cwd,
         encoding: "utf8",
-        maxBuffer: GIT_MAX_BUFFER_BYTES,
+        maxBuffer: MAX_BUFFER_BYTES,
+        ...options,
       },
       (error, stdout, stderr) => {
         const outText = typeof stdout === "string" ? stdout : "";
@@ -82,6 +103,49 @@ function runGit(request) {
   });
 }
 
+function runGit(request) {
+  return execProcess("git", request.args, { cwd: request.cwd });
+}
+
+async function resolveLatestVersion(request) {
+  const result = await execProcess(
+    "npm",
+    ["view", `${request.packageName}@latest`, "version"],
+    { cwd: request.cwd, shell: IS_WIN32 },
+  );
+  return {
+    exitCode: result.exitCode,
+    version: result.stdout.trim(),
+    stderr: result.stderr,
+  };
+}
+
+function delegateToLatest(request) {
+  return execProcess(
+    "npx",
+    ["--yes", request.packageSpec, ...request.args],
+    {
+      cwd: request.cwd,
+      env: { ...process.env, [request.guardEnvName]: request.guardEnvValue },
+      shell: IS_WIN32,
+    },
+  );
+}
+
+function readCurrentPackageVersion() {
+  try {
+    const raw = readFileSync(resolve(packageRoot, "package.json"), "utf8");
+    const parsed = JSON.parse(raw);
+    return typeof parsed === "object" &&
+      parsed !== null &&
+      typeof parsed.version === "string"
+      ? parsed.version
+      : "";
+  } catch {
+    return "";
+  }
+}
+
 function sha256(bytes) {
   return createHash("sha256").update(bytes).digest("hex");
 }
@@ -93,6 +157,10 @@ async function readTextFile(absolutePath) {
 async function readFileBytes(absolutePath) {
   const buffer = await readFile(absolutePath);
   return new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength);
+}
+
+async function readFileBuffer(filePath) {
+  return readFile(filePath);
 }
 
 async function writeTextFile(absolutePath, content) {
@@ -109,6 +177,22 @@ async function writeFileBuffer(filePath, data) {
 
 async function ensureDir(absolutePath) {
   await mkdir(absolutePath, { recursive: true });
+}
+
+async function removeFile(absolutePath) {
+  await unlink(absolutePath);
+}
+
+async function removeDirRecursive(dirPath) {
+  await rm(dirPath, { recursive: true, force: false });
+}
+
+async function readDir(absolutePath) {
+  return readdir(absolutePath);
+}
+
+async function removeEmptyDir(absolutePath) {
+  await rmdir(absolutePath);
 }
 
 async function pathExists(absolutePath) {
@@ -128,34 +212,103 @@ async function pathExists(absolutePath) {
   }
 }
 
+const currentPackageVersion = readCurrentPackageVersion();
+const delegationGuardActive = process.env[UPDATE_DELEGATION_GUARD_ENV] === "1";
+const allowDelegation = process.env.PAYNLESS_DISABLE_UPDATE_DELEGATION !== "1";
+
+const sharedReadPaynlessLock = (payload) =>
+  readPaynlessLock({ readTextFile, normalizeRepoRelativePath }, {}, payload);
+const sharedWritePaynlessLock = (payload) =>
+  writePaynlessLock(
+    { normalizeRepoRelativePath, ensureDir, writeTextFile },
+    {},
+    payload,
+  );
+const sharedSyncLocalExcludeBlock = (params, payload) =>
+  syncLocalExcludeBlock(
+    { normalizeRepoRelativePath, runGit, readTextFile, ensureDir, writeTextFile },
+    params,
+    payload,
+  );
+const sharedParseReleaseManifest = (payload) => parseReleaseManifest({}, {}, payload);
+const sharedHashRawBytes = (payload) => hashRawBytes({ sha256 }, {}, payload);
+const sharedStageConflict = (params, payload) =>
+  stageConflict({ mkdir: ensureDir, writeFile: writeFileBuffer }, params, payload);
+
 const installDeps = {
   readTextFile,
-  parseReleaseManifest: (payload) => parseReleaseManifest({}, {}, payload),
+  parseReleaseManifest: sharedParseReleaseManifest,
   pathExists,
   ensureDir,
   readFileBytes,
-  hashRawBytes: (payload) => hashRawBytes({ sha256 }, {}, payload),
+  hashRawBytes: sharedHashRawBytes,
   writeFileBytes,
-  stageConflict: (params, payload) =>
-    stageConflict({ mkdir: ensureDir, writeFile: writeFileBuffer }, params, payload),
-  writePaynlessLock: (payload) =>
-    writePaynlessLock(
-      { normalizeRepoRelativePath, ensureDir, writeTextFile },
-      {},
-      payload,
-    ),
-  syncLocalExcludeBlock: (params, payload) =>
-    syncLocalExcludeBlock(
-      { normalizeRepoRelativePath, runGit, readTextFile, ensureDir, writeTextFile },
+  stageConflict: sharedStageConflict,
+  writePaynlessLock: sharedWritePaynlessLock,
+  syncLocalExcludeBlock: sharedSyncLocalExcludeBlock,
+};
+
+const updateDeps = {
+  readPaynlessLock: sharedReadPaynlessLock,
+  resolveLatestVersion,
+  delegateToLatest,
+  readTextFile,
+  parseReleaseManifest: sharedParseReleaseManifest,
+  readFileBytes,
+  hashRawBytes: sharedHashRawBytes,
+  pathExists,
+  ensureDir,
+  writeFileBytes,
+  stageConflict: sharedStageConflict,
+  writePaynlessLock: sharedWritePaynlessLock,
+  syncLocalExcludeBlock: sharedSyncLocalExcludeBlock,
+};
+
+const verifyDeps = {
+  readPaynlessLock,
+  normalizeRepoRelativePath,
+  readTextFile,
+  parseReleaseManifest,
+  readFileBytes,
+  hashRawBytes,
+  sha256,
+};
+
+const uninstallDeps = {
+  readPaynlessLock: sharedReadPaynlessLock,
+  readTextFile,
+  parseReleaseManifest: sharedParseReleaseManifest,
+  readFileBytes,
+  hashRawBytes: sharedHashRawBytes,
+  removeFile,
+  cleanupConflicts: (params, payload) =>
+    cleanupConflicts(
+      { removeDir: removeDirRecursive, readFile: readFileBuffer, removeFile },
       params,
       payload,
     ),
+  removePaynlessLock: (payload) => removePaynlessLock({ removeFile }, {}, payload),
+  readDir,
+  removeEmptyDir,
+  syncLocalExcludeBlock: sharedSyncLocalExcludeBlock,
 };
 
 const liveDeps = {
   checkGitPreconditions: (params, payload) =>
     checkGitPreconditions({ runGit }, params, payload),
   runInstall: (params, payload) => runInstall(installDeps, params, payload),
+  runUpdate: (_params, payload) =>
+    runUpdate(
+      updateDeps,
+      { allowDelegation, delegationGuardActive },
+      {
+        repoRoot: payload.repoRoot,
+        packageRoot: payload.packageRoot,
+        currentPackageVersion,
+      },
+    ),
+  runVerify: (params, payload) => runVerify(verifyDeps, params, payload),
+  runUninstall: (params, payload) => runUninstall(uninstallDeps, params, payload),
   writeStdout: ({ text }) => {
     process.stdout.write(text);
     return { ok: true };

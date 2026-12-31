@@ -172,10 +172,10 @@ test("runCli refuses invalid args before git or install and preserves parse erro
     {
       name: "unknown command",
       branch: "BRANCH-CLI-REFUSED-ARGS",
-      args: ["verify"],
+      args: ["status"],
       expectedError: buildCliUnknownCommandError({
-        command: "verify",
-        message: 'Unknown command "verify". Supported commands: install.',
+        command: "status",
+        message: 'Unknown command "status". Supported commands: install, update, verify, uninstall.',
       }),
     },
     {

@@ -11,8 +11,32 @@ import type {
   CheckGitPreconditionsReturn,
   RepoStateErrorReturn,
 } from "../repo-state/repo-state.interface.ts";
+import type {
+  UninstallCommandErrorReturn,
+  UninstallCommandParams,
+  UninstallCommandPayload,
+  UninstallCommandReturn,
+  UninstallCommandSuccessReturn,
+} from "../uninstall-command/uninstall-command.interface.ts";
+import type {
+  UpdateCommandErrorReturn,
+  UpdateCommandReturn,
+  UpdateCommandSuccessReturn,
+} from "../update-command/update-command.interface.ts";
+import type {
+  VerifyCommandErrorReturn,
+  VerifyCommandParams,
+  VerifyCommandPayload,
+  VerifyCommandReturn,
+  VerifyCommandSuccessReturn,
+} from "../verify-command/verify-command.interface.ts";
 
-export const WIRED_CLI_COMMANDS = ["install"] as const;
+export const WIRED_CLI_COMMANDS = [
+  "install",
+  "update",
+  "verify",
+  "uninstall",
+] as const;
 
 export type WiredCliCommand = (typeof WIRED_CLI_COMMANDS)[number];
 
@@ -35,11 +59,16 @@ export const CLI_ROUTER_ERROR_CODES = [
   ...CLI_ROUTER_OWN_ERROR_CODES,
   "repoState",
   "installCommand",
+  "updateCommand",
+  "verifyCommand",
+  "uninstallCommand",
 ] as const;
 
 export type CliRouterErrorCode = (typeof CLI_ROUTER_ERROR_CODES)[number];
 
-export type CliSuccessExitCode = 0;
+export const CLI_SUCCESS_EXIT_CODES = [0, 1] as const;
+
+export type CliSuccessExitCode = (typeof CLI_SUCCESS_EXIT_CODES)[number];
 
 export type CliErrorExitCode = 1;
 
@@ -48,7 +77,23 @@ export interface InstallCliInvocation {
   readonly local: boolean;
 }
 
-export type CliInvocation = InstallCliInvocation;
+export interface UpdateCliInvocation {
+  readonly command: "update";
+}
+
+export interface VerifyCliInvocation {
+  readonly command: "verify";
+}
+
+export interface UninstallCliInvocation {
+  readonly command: "uninstall";
+}
+
+export type CliInvocation =
+  | InstallCliInvocation
+  | UpdateCliInvocation
+  | VerifyCliInvocation
+  | UninstallCliInvocation;
 
 export interface CliMissingCommandError {
   readonly ok: false;
@@ -96,11 +141,35 @@ export interface CliInstallCommandError {
   readonly cause: InstallCommandErrorReturn;
 }
 
+export interface CliUpdateCommandError {
+  readonly ok: false;
+  readonly code: "updateCommand";
+  readonly message: string;
+  readonly cause: UpdateCommandErrorReturn;
+}
+
+export interface CliVerifyCommandError {
+  readonly ok: false;
+  readonly code: "verifyCommand";
+  readonly message: string;
+  readonly cause: VerifyCommandErrorReturn;
+}
+
+export interface CliUninstallCommandError {
+  readonly ok: false;
+  readonly code: "uninstallCommand";
+  readonly message: string;
+  readonly cause: UninstallCommandErrorReturn;
+}
+
 export type CliRouterError =
   | CliInvalidInputError
   | ParseCliInvocationErrorReturn
   | CliRepoStateError
-  | CliInstallCommandError;
+  | CliInstallCommandError
+  | CliUpdateCommandError
+  | CliVerifyCommandError
+  | CliUninstallCommandError;
 
 export interface WriteStreamPayload {
   readonly text: string;
@@ -121,6 +190,28 @@ export type RunInstallHandleFn = (
   params: InstallCommandParams,
   payload: InstallCommandPayload,
 ) => Promise<InstallCommandReturn>;
+
+export interface RunUpdateHandleParams {}
+
+export interface RunUpdateHandlePayload {
+  readonly repoRoot: string;
+  readonly packageRoot: string;
+}
+
+export type RunUpdateHandleFn = (
+  params: RunUpdateHandleParams,
+  payload: RunUpdateHandlePayload,
+) => Promise<UpdateCommandReturn>;
+
+export type RunVerifyHandleFn = (
+  params: VerifyCommandParams,
+  payload: VerifyCommandPayload,
+) => Promise<VerifyCommandReturn>;
+
+export type RunUninstallHandleFn = (
+  params: UninstallCommandParams,
+  payload: UninstallCommandPayload,
+) => Promise<UninstallCommandReturn>;
 
 export interface ParseCliInvocationDeps {}
 
@@ -148,6 +239,9 @@ export type ParseCliInvocationFn = (
 export interface RunCliDeps {
   readonly checkGitPreconditions: CheckGitPreconditionsHandleFn;
   readonly runInstall: RunInstallHandleFn;
+  readonly runUpdate: RunUpdateHandleFn;
+  readonly runVerify: RunVerifyHandleFn;
+  readonly runUninstall: RunUninstallHandleFn;
   readonly writeStdout: WriteStreamFn;
   readonly writeStderr: WriteStreamFn;
 }
@@ -160,11 +254,17 @@ export interface RunCliPayload {
   readonly packageRoot: string;
 }
 
+export type CliCommandSuccessResult =
+  | InstallCommandSuccessReturn
+  | UpdateCommandSuccessReturn
+  | VerifyCommandSuccessReturn
+  | UninstallCommandSuccessReturn;
+
 export interface RunCliSuccessReturn {
   readonly ok: true;
   readonly exitCode: CliSuccessExitCode;
   readonly stdout: string;
-  readonly result: InstallCommandSuccessReturn;
+  readonly result: CliCommandSuccessResult;
 }
 
 export interface RunCliErrorReturn {

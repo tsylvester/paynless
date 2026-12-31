@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { buildInstallCommandSuccessReturn } from "../install-command/install-command.mock.ts";
+import { buildVerifyCommandSuccessReturn } from "../verify-command/verify-command.mock.ts";
 import {
   isParseCliInvocationDeps,
   isParseCliInvocationParams,
@@ -148,12 +149,21 @@ test("isRunCliDeps satisfies the 6-case guard checklist", () => {
   for (const x of NON_OBJECTS) assert.equal(isRunCliDeps(x), false);
   assert.equal(isRunCliDeps(invalidateRunCliDeps({ checkGitPreconditions: "bad" })), false);
   assert.equal(isRunCliDeps(invalidateRunCliDeps({ runInstall: null })), false);
+  assert.equal(isRunCliDeps(invalidateRunCliDeps({ runUpdate: 42 })), false);
+  assert.equal(isRunCliDeps(invalidateRunCliDeps({ runVerify: false })), false);
+  assert.equal(isRunCliDeps(invalidateRunCliDeps({ runUninstall: [] })), false);
   assert.equal(isRunCliDeps(invalidateRunCliDeps({ writeStdout: 123 })), false);
   assert.equal(isRunCliDeps(invalidateRunCliDeps({ writeStderr: {} })), false);
   const { checkGitPreconditions: _c, ...noCheck } = buildRunCliDeps();
   assert.equal(isRunCliDeps(noCheck), false);
   const { runInstall: _r, ...noInstall } = buildRunCliDeps();
   assert.equal(isRunCliDeps(noInstall), false);
+  const { runUpdate: _ru, ...noUpdate } = buildRunCliDeps();
+  assert.equal(isRunCliDeps(noUpdate), false);
+  const { runVerify: _rv, ...noVerify } = buildRunCliDeps();
+  assert.equal(isRunCliDeps(noVerify), false);
+  const { runUninstall: _run, ...noUninstall } = buildRunCliDeps();
+  assert.equal(isRunCliDeps(noUninstall), false);
   const { writeStdout: _out, ...noStdout } = buildRunCliDeps();
   assert.equal(isRunCliDeps(noStdout), false);
   const { writeStderr: _err, ...noStderr } = buildRunCliDeps();
@@ -198,11 +208,34 @@ test("isRunCliSuccessReturn satisfies the 6-case guard checklist", () => {
     ),
     true,
   );
+  assert.equal(
+    isRunCliSuccessReturn(
+      buildRunCliSuccessReturn({
+        exitCode: 1,
+        stdout: "Drift detected\n",
+        result: buildVerifyCommandSuccessReturn({ hasDrift: true, modified: ["AGENTS.md"] }),
+      }),
+    ),
+    true,
+  );
   for (const x of NON_OBJECTS) assert.equal(isRunCliSuccessReturn(x), false);
   assert.equal(isRunCliSuccessReturn(invalidateRunCliSuccessReturn({ ok: false })), false);
-  assert.equal(isRunCliSuccessReturn(invalidateRunCliSuccessReturn({ exitCode: 1 })), false);
+  assert.equal(isRunCliSuccessReturn(invalidateRunCliSuccessReturn({ exitCode: 2 })), false);
+  assert.equal(isRunCliSuccessReturn(invalidateRunCliSuccessReturn({ exitCode: -1 })), false);
+  assert.equal(isRunCliSuccessReturn(invalidateRunCliSuccessReturn({ exitCode: 0.5 })), false);
+  assert.equal(
+    isRunCliSuccessReturn(invalidateRunCliSuccessReturn({ exitCode: Number.NaN })),
+    false,
+  );
+  assert.equal(isRunCliSuccessReturn(invalidateRunCliSuccessReturn({ exitCode: "0" })), false);
   assert.equal(isRunCliSuccessReturn(invalidateRunCliSuccessReturn({ stdout: 123 })), false);
   assert.equal(isRunCliSuccessReturn(invalidateRunCliSuccessReturn({ result: null })), false);
+  assert.equal(
+    isRunCliSuccessReturn(
+      invalidateRunCliSuccessReturn({ result: { ok: true, command: "unknown" } }),
+    ),
+    false,
+  );
   const { ok: _ok, ...noOk } = buildRunCliSuccessReturn();
   assert.equal(isRunCliSuccessReturn(noOk), false);
   const { exitCode: _ec, ...noEc } = buildRunCliSuccessReturn();
@@ -231,6 +264,8 @@ test("isRunCliErrorReturn and isRunCliReturn satisfy the 6-case guard checklist"
   }
   assert.equal(isRunCliErrorReturn(invalidateRunCliErrorReturn({ ok: true })), false);
   assert.equal(isRunCliErrorReturn(invalidateRunCliErrorReturn({ exitCode: 0 })), false);
+  assert.equal(isRunCliErrorReturn(invalidateRunCliErrorReturn({ exitCode: 2 })), false);
+  assert.equal(isRunCliErrorReturn(invalidateRunCliErrorReturn({ exitCode: 1.5 })), false);
   assert.equal(isRunCliErrorReturn(invalidateRunCliErrorReturn({ stderr: 123 })), false);
   assert.equal(isRunCliErrorReturn(invalidateRunCliErrorReturn({ error: {} })), false);
   const { ok: _ok, ...noOk } = buildRunCliErrorReturn();
@@ -243,7 +278,17 @@ test("isRunCliErrorReturn and isRunCliReturn satisfy the 6-case guard checklist"
   assert.equal(isRunCliErrorReturn(noError), false);
 
   assert.equal(isRunCliReturn(buildRunCliSuccessReturn()), true);
+  assert.equal(
+    isRunCliReturn(
+      buildRunCliSuccessReturn({
+        exitCode: 1,
+        result: buildVerifyCommandSuccessReturn({ hasDrift: true, modified: ["AGENTS.md"] }),
+      }),
+    ),
+    true,
+  );
   assert.equal(isRunCliReturn(buildRunCliErrorReturn()), true);
+  assert.equal(isRunCliReturn(invalidateRunCliSuccessReturn({ exitCode: 2 })), false);
   assert.equal(
     isRunCliReturn(invalidateRunCliSuccessReturn({ result: null })),
     false,
