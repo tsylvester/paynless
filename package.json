@@ -13,7 +13,10 @@
     "./manifest-contract": "./src/manifest-contract/manifest-contract.ts",
     "./repo-state": "./src/repo-state/repo-state.ts",
     "./conflict-staging": "./src/conflict-staging/conflict-staging.ts",
-    "./install-command": "./src/install-command/install-command.ts"
+    "./install-command": "./src/install-command/install-command.ts",
+    "./update-command": "./src/update-command/update-command.ts",
+    "./verify-command": "./src/verify-command/verify-command.ts",
+    "./uninstall-command": "./src/uninstall-command/uninstall-command.ts"
   },
   "files": [
     "bin/paynless.mjs",
