@@ -200,3 +200,400 @@
  *   Outcome: returns `RunLifecycleCliSuccessReturn` with `{ ok: true, hook: "postpack",
  *   exitCode: 0, postpack }`.
  */
+
+import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { lstat, readdir, readFile, unlink, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { isPlainRecord } from "../manifest-contract/manifest-contract.guard.ts";
+import {
+  buildReleaseManifest,
+  normalizeRepoRelativePath,
+  serializeReleaseManifest,
+} from "../manifest-contract/manifest-contract.ts";
+import type { PathEntryKind } from "../manifest-contract/manifest-contract.interface.ts";
+import {
+  isLifecycleHook, isRunLifecycleCliPayload, isRunPrepackParams, isRunPrepackPayload,
+} from "./prepack-postpack.guard.ts";
+import type {
+  IoOperationFailure, IoOperationResult, LifecycleHook, ListPackFilesResult, NodeTestRunResult,
+  PackageManifestFailureCause, PrepackPostpackErrorReturn, ReadFileUtf8Result, RunLifecycleCliDeps,
+  RunLifecycleCliParams, RunLifecycleCliReturn, RunPostpackDeps, RunPostpackParams,
+  RunPostpackPayload, RunPostpackReturn, RunPrepackDeps, RunPrepackParams, RunPrepackPayload,
+  RunPrepackReturn, SubprocessExitCode,
+} from "./prepack-postpack.interface.ts";
+
+export {
+  LIFECYCLE_HOOKS, PACKAGE_MANIFEST_PARSE_REASONS, PREPACK_POSTPACK_ERROR_CODES,
+} from "./prepack-postpack.interface.ts";
+
+export type {
+  InvalidInputErrorReturn, IoOperationFailure, IoOperationResult, IoOperationSuccess,
+  LifecycleHook, ListPackFilesFailure, ListPackFilesFn, ListPackFilesResult, ListPackFilesSuccess,
+  ManifestCleanupFailureErrorReturn, ManifestContractWrappedErrorReturn,
+  ManifestWriteFailureErrorReturn, MissingOrchestratePayloadErrorReturn, NodeTestRunFailure,
+  NodeTestRunResult, NodeTestRunSuccess, PackageManifestFailureCause,
+  PackageManifestFailureErrorReturn, PackageManifestParseFailure, PackageManifestParseReason,
+  PacklistLeakDetectedErrorReturn, PacklistReadFailureErrorReturn, PrepackPostpackErrorCode,
+  PrepackPostpackErrorReturn, ReadFileUtf8Fn, ReadFileUtf8Result, ReadFileUtf8Success,
+  RemoveFileFn, RunLifecycleCliDeps, RunLifecycleCliFn, RunLifecycleCliParams,
+  RunLifecycleCliPayload, RunLifecycleCliPostpackSuccessReturn,
+  RunLifecycleCliPrepackSuccessReturn, RunLifecycleCliReturn, RunLifecycleCliSuccessReturn,
+  RunNodeTestFn, RunPostpackDeps, RunPostpackFn, RunPostpackParams, RunPostpackPayload,
+  RunPostpackReturn, RunPostpackSuccessReturn, RunPrepackDeps, RunPrepackFn, RunPrepackParams,
+  RunPrepackPayload, RunPrepackReturn, RunPrepackSuccessReturn, SubprocessExitCode,
+  TestSuiteFailureErrorReturn, WriteFileUtf8Fn, WriteStreamFn,
+} from "./prepack-postpack.interface.ts";
+
+interface SpawnCaptureResult {
+  readonly exitCode: SubprocessExitCode;
+  readonly stdout: string;
+  readonly stderr: string;
+  readonly error?: string;
+}
+
+export const SYNC_TEST_PATH = ".agent/skills-sync/sync.test.mts";
+export const MANIFEST_FILE_NAME = "paynless-manifest.json";
+const DEFAULT_GUARD_TEST_PATHS: readonly string[] = Object.freeze([".agent/scope-guard/engine.test.mts", ".agent/terminal-guard/engine.test.mts", ".claude/hooks/scope-guard.test.mts", ".claude/terminal-guard/guard.test.mts", ".cursor/scope-guard/guard.test.mts", ".cursor/terminal-guard/guard.test.mts"]);
+const DEFAULT_CLI_TEST_PATHS: readonly string[] = Object.freeze(["src/manifest-contract/manifest-contract.interface.test.ts", "src/manifest-contract/manifest-contract.guard.test.ts", "src/manifest-contract/manifest-contract.test.ts", "src/prepack-postpack/prepack-postpack.interface.test.ts", "src/prepack-postpack/prepack-postpack.guard.test.ts", "src/prepack-postpack/prepack-postpack.error-guard.test.ts", "src/prepack-postpack/prepack-postpack.test.ts", "src/prepack-postpack/prepack-postpack.cli.test.ts"]);
+
+function compareLex(a: string, b: string): number { return a < b ? -1 : a > b ? 1 : 0; }
+function joinRepoPath(repoRoot: string, relPosixPath: string): string { return `${repoRoot.replace(/[\\/]+$/, "")}/${relPosixPath.replace(/^\/+/, "")}`; }
+function errorMessage(caught: unknown, fallback: string): string { return caught instanceof Error && caught.message.length > 0 ? caught.message : fallback; }
+function isEnoentError(caught: unknown): boolean { return typeof caught === "object" && caught !== null && "code" in caught && caught.code === "ENOENT"; }
+function toIoFailure(caught: unknown, fallback: string): IoOperationFailure {
+  const message = errorMessage(caught, fallback);
+  return typeof caught === "object" && caught !== null && "code" in caught && typeof caught.code === "string" ? { ok: false, message, code: caught.code } : { ok: false, message };
+}
+
+function formatErrorDiagnostic(error: PrepackPostpackErrorReturn): string {
+  switch (error.code) {
+    case "invalidInput":
+    case "missingOrchestratePayload":
+      return `error [${error.code}]: ${error.message}\n`;
+    case "testSuiteFailure":
+      return `error [${error.code}]: ${error.message} (exitCode=${String(error.cause.exitCode)})\n`;
+    case "manifestContract":
+      return `error [${error.code}/${error.cause.code}]: ${error.message}\n`;
+    case "manifestWriteFailure":
+    case "manifestCleanupFailure":
+    case "packlistReadFailure":
+    case "packageManifestFailure":
+      return `error [${error.code}]: ${error.message} (${error.cause.message})\n`;
+    case "packlistLeakDetected":
+      return `error [${error.code}]: ${error.message} [${error.leakedPaths.join(", ")}]\n`;
+  }
+  const exhaustive: never = error;
+  return exhaustive;
+}
+
+/**
+ * Covers: TR-PKG-4, TR-MOD-1, TR-VER-1, BRANCH-PREPACK-SUCCESS
+ * Executes the sync, guard, and CLI test suites, builds and writes temporary
+ * `paynless-manifest.json`, verifies the candidate npm packlist against all exclusion rules, and
+ * confirms `.agent/orchestrate/` remains present.
+ *
+ * @example
+ * ```ts
+ * import { runPrepack } from "./prepack-postpack.ts";
+ * import { buildRunPrepackDeps, buildRunPrepackParams, buildRunPrepackPayload } from "./prepack-postpack.mock.ts";
+ * const result = await runPrepack(buildRunPrepackDeps(), buildRunPrepackParams(), buildRunPrepackPayload());
+ * ```
+ */
+export async function runPrepack(deps: RunPrepackDeps, params: RunPrepackParams, payload: RunPrepackPayload): Promise<RunPrepackReturn> {
+  if (!isRunPrepackParams(params) || !isRunPrepackPayload(payload)) {
+    return { ok: false, code: "invalidInput", message: "repoRoot, packageVersion, guardTestPaths, and cliTestPaths must be non-empty." };
+  }
+
+  const testTargets: readonly string[] = [SYNC_TEST_PATH, ...params.guardTestPaths, ...params.cliTestPaths];
+  for (const target of testTargets) {
+    let runResult: NodeTestRunResult;
+    try {
+      runResult = await deps.runNodeTest(target, payload.repoRoot);
+    } catch (caught: unknown) {
+      runResult = { ok: false, exitCode: null, message: errorMessage(caught, `Failed to execute test target: ${target}`) };
+    }
+    if (!runResult.ok) {
+      return { ok: false, code: "testSuiteFailure", message: `Test suite failed: ${target}`, target, cause: runResult };
+    }
+  }
+
+  const built = await buildReleaseManifest(
+    { statPath: deps.statPath, readDir: deps.readDir, readFileBytes: deps.readFileBytes, sha256: deps.sha256 },
+    { packageVersion: params.packageVersion },
+    { repoRoot: payload.repoRoot },
+  );
+  if (!built.ok) return { ok: false, code: "manifestContract", message: built.message, cause: built };
+
+  const serialized = serializeReleaseManifest({}, {}, built.manifest);
+  if (!serialized.ok) return { ok: false, code: "manifestContract", message: serialized.message, cause: serialized };
+
+  const manifestPath = joinRepoPath(payload.repoRoot, MANIFEST_FILE_NAME);
+  let writeResult: IoOperationResult;
+  try {
+    writeResult = await deps.writeFileUtf8(manifestPath, serialized.json);
+  } catch (caught: unknown) {
+    writeResult = toIoFailure(caught, `Failed to write ${manifestPath}`);
+  }
+  if (!writeResult.ok) {
+    return { ok: false, code: "manifestWriteFailure", message: `Failed to write temporary manifest: ${manifestPath}`, manifestPath, cause: writeResult };
+  }
+
+  let packlistResult: ListPackFilesResult;
+  try {
+    packlistResult = await deps.listPackFiles(payload.repoRoot);
+  } catch (caught: unknown) {
+    packlistResult = { ok: false, exitCode: null, message: errorMessage(caught, "Failed to inspect candidate npm packlist.") };
+  }
+  if (!packlistResult.ok) {
+    return { ok: false, code: "packlistReadFailure", message: "Failed to inspect candidate npm packlist.", cause: packlistResult };
+  }
+
+  const leakedSet = new Set<string>();
+  let hasOrchestratePayload = false;
+  for (const entry of packlistResult.files) {
+    const normalized = normalizeRepoRelativePath({}, {}, { path: entry });
+    if (!normalized.ok) return { ok: false, code: "manifestContract", message: normalized.message, cause: normalized };
+    if (normalized.excluded) {
+      leakedSet.add(normalized.normalizedPath);
+      continue;
+    }
+    if (normalized.normalizedPath === ".agent/orchestrate" || normalized.normalizedPath.startsWith(".agent/orchestrate/")) {
+      hasOrchestratePayload = true;
+    }
+  }
+  if (leakedSet.size > 0) {
+    const leakedPaths = [...leakedSet].sort(compareLex);
+    return { ok: false, code: "packlistLeakDetected", message: `Candidate packlist contains ${leakedPaths.length} excluded path(s).`, leakedPaths };
+  }
+  if (!hasOrchestratePayload) {
+    return { ok: false, code: "missingOrchestratePayload", message: "Candidate packlist contains zero entries under .agent/orchestrate/." };
+  }
+  return {
+    ok: true,
+    manifestPath,
+    executedTestSuites: testTargets,
+    manifestFileCount: Object.keys(built.manifest.files).length,
+    verifiedPackFileCount: packlistResult.files.length,
+  };
+}
+
+/**
+ * Covers: TR-PKG-4, TR-MOD-1, TR-VER-1, BRANCH-POSTPACK-SUCCESS
+ * Deletes only temporary `paynless-manifest.json` under `payload.repoRoot`, treating an
+ * already-absent manifest as a clean idempotent no-op without modifying any live maintainer file.
+ *
+ * @example
+ * ```ts
+ * import { runPostpack } from "./prepack-postpack.ts";
+ * import { buildRunPostpackDeps, buildRunPostpackParams, buildRunPostpackPayload } from "./prepack-postpack.mock.ts";
+ * const result = await runPostpack(buildRunPostpackDeps(), buildRunPostpackParams(), buildRunPostpackPayload());
+ * ```
+ */
+export async function runPostpack(deps: RunPostpackDeps, _params: RunPostpackParams, payload: RunPostpackPayload): Promise<RunPostpackReturn> {
+  if (typeof payload.repoRoot !== "string" || payload.repoRoot.trim().length === 0) {
+    return { ok: false, code: "invalidInput", message: "repoRoot must be a non-empty string." };
+  }
+
+  const manifestPath = joinRepoPath(payload.repoRoot, MANIFEST_FILE_NAME);
+  let entryKind: PathEntryKind;
+  try {
+    entryKind = await deps.statPath(manifestPath);
+  } catch (caught: unknown) {
+    return { ok: false, code: "manifestCleanupFailure", message: `Failed to inspect temporary manifest: ${manifestPath}`, manifestPath, cause: toIoFailure(caught, `Failed to stat ${manifestPath}`) };
+  }
+
+  switch (entryKind) {
+    case "missing":
+      return { ok: true, manifestPath, removed: false };
+    case "file": {
+      let removeResult: IoOperationResult;
+      try {
+        removeResult = await deps.removeFile(manifestPath);
+      } catch (caught: unknown) {
+        removeResult = toIoFailure(caught, `Failed to remove ${manifestPath}`);
+      }
+      if (!removeResult.ok) {
+        return { ok: false, code: "manifestCleanupFailure", message: `Failed to remove temporary manifest: ${manifestPath}`, manifestPath, cause: removeResult };
+      }
+      return { ok: true, manifestPath, removed: true };
+    }
+    case "directory":
+    case "other":
+      return {
+        ok: false,
+        code: "manifestCleanupFailure",
+        message: `Refusing to remove non-file manifest path: ${manifestPath}`,
+        manifestPath,
+        cause: { ok: false, message: `Expected regular file at ${manifestPath}, found ${entryKind}.` },
+      };
+  }
+  const exhaustive: never = entryKind;
+  return exhaustive;
+}
+
+function failCli(deps: RunLifecycleCliDeps, err: PrepackPostpackErrorReturn): PrepackPostpackErrorReturn {
+  deps.writeStderr(formatErrorDiagnostic(err));
+  return err;
+}
+
+function pkgManifestError(packageJsonPath: string, message: string, cause: PackageManifestFailureCause): PrepackPostpackErrorReturn {
+  return { ok: false, code: "packageManifestFailure", message, packageJsonPath, cause };
+}
+
+/**
+ * Covers: TR-PKG-4, TR-MOD-1, TR-VER-1, BRANCH-CLI-PREPACK-SUCCESS, BRANCH-CLI-POSTPACK-SUCCESS
+ * Narrows untrusted `{ argv, repoRoot }` from `unknown` to dispatch `"prepack"` or `"postpack"`,
+ * emits plain-text diagnostics via `deps.writeStdout` / `deps.writeStderr`, and returns a typed
+ * two-arm result without throwing across module boundaries.
+ *
+ * @example
+ * ```ts
+ * import { runLifecycleCli } from "./prepack-postpack.ts";
+ * import { buildRunLifecycleCliDeps, buildRunLifecycleCliParams, buildRunLifecycleCliPayload } from "./prepack-postpack.mock.ts";
+ * const result = await runLifecycleCli(buildRunLifecycleCliDeps(), buildRunLifecycleCliParams(), buildRunLifecycleCliPayload());
+ * ```
+ */
+export async function runLifecycleCli(deps: RunLifecycleCliDeps, params: RunLifecycleCliParams, payload: unknown): Promise<RunLifecycleCliReturn> {
+  if (!isRunLifecycleCliPayload(payload) || payload.argv.length !== 1 || !isLifecycleHook(payload.argv[0])) {
+    return failCli(deps, { ok: false, code: "invalidInput", message: "Expected payload { argv: [\"prepack\" | \"postpack\"], repoRoot: string }." });
+  }
+
+  const hook: LifecycleHook = payload.argv[0];
+  switch (hook) {
+    case "prepack": {
+      const packageJsonPath = joinRepoPath(payload.repoRoot, "package.json");
+      let readResult: ReadFileUtf8Result;
+      try {
+        readResult = await deps.readFileUtf8(packageJsonPath);
+      } catch (caught: unknown) {
+        readResult = toIoFailure(caught, `Failed to read ${packageJsonPath}`);
+      }
+      if (!readResult.ok) return failCli(deps, pkgManifestError(packageJsonPath, `Failed to read package.json: ${packageJsonPath}`, readResult));
+
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(readResult.content);
+      } catch (caught: unknown) {
+        return failCli(deps, pkgManifestError(packageJsonPath, `Failed to parse package.json: ${packageJsonPath}`, { ok: false, reason: "invalidJson", message: errorMessage(caught, "package.json contains invalid JSON.") }));
+      }
+      if (!isPlainRecord(parsed)) {
+        return failCli(deps, pkgManifestError(packageJsonPath, `package.json root must be a plain JSON object: ${packageJsonPath}`, { ok: false, reason: "invalidRoot", message: "package.json root must be a plain JSON object." }));
+      }
+      if (typeof parsed.version !== "string" || parsed.version.trim().length === 0) {
+        return failCli(deps, pkgManifestError(packageJsonPath, `package.json must declare a non-empty string version: ${packageJsonPath}`, { ok: false, reason: "missingVersion", message: "package.json version must be a non-empty string." }));
+      }
+
+      const prepack = await runPrepack(
+        { runNodeTest: deps.runNodeTest, statPath: deps.statPath, readDir: deps.readDir, readFileBytes: deps.readFileBytes, sha256: deps.sha256, writeFileUtf8: deps.writeFileUtf8, listPackFiles: deps.listPackFiles },
+        { packageVersion: parsed.version, guardTestPaths: params.guardTestPaths, cliTestPaths: params.cliTestPaths },
+        { repoRoot: payload.repoRoot },
+      );
+      if (!prepack.ok) return failCli(deps, prepack);
+      deps.writeStdout(`prepack ok: ${prepack.manifestPath} (${prepack.manifestFileCount} manifest files, ${prepack.verifiedPackFileCount} pack files)\n`);
+      return { ok: true, hook: "prepack", exitCode: 0, prepack };
+    }
+    case "postpack": {
+      const postpack = await runPostpack({ statPath: deps.statPath, removeFile: deps.removeFile }, {}, { repoRoot: payload.repoRoot });
+      if (!postpack.ok) return failCli(deps, postpack);
+      deps.writeStdout(`postpack ok: ${postpack.manifestPath} (removed=${String(postpack.removed)})\n`);
+      return { ok: true, hook: "postpack", exitCode: 0, postpack };
+    }
+  }
+  const exhaustive: never = hook;
+  return exhaustive;
+}
+
+function spawnCapture(command: string, args: readonly string[], cwd: string, useShell: boolean): Promise<SpawnCaptureResult> {
+  return new Promise((resolve) => {
+    const child = spawn(command, args, { cwd, shell: useShell, stdio: ["ignore", "pipe", "pipe"] });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", (chunk: Buffer) => { stdout += chunk.toString("utf8"); });
+    child.stderr.on("data", (chunk: Buffer) => { stderr += chunk.toString("utf8"); });
+    child.on("error", (err: Error) => { resolve({ exitCode: null, stdout, stderr, error: err.message }); });
+    child.on("close", (code: SubprocessExitCode) => { resolve({ exitCode: code, stdout, stderr }); });
+  });
+}
+
+async function runIo(op: () => Promise<void>, fallback: string): Promise<IoOperationResult> {
+  try {
+    await op();
+    return { ok: true };
+  } catch (caught: unknown) {
+    return toIoFailure(caught, fallback);
+  }
+}
+
+async function concreteListPackFiles(repoRoot: string): Promise<ListPackFilesResult> {
+  const res = await spawnCapture("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], repoRoot, process.platform === "win32");
+  if (res.error !== undefined) return { ok: false, exitCode: null, message: res.error, stderr: res.stderr };
+  if (res.exitCode !== 0) return { ok: false, exitCode: res.exitCode, message: `npm pack --dry-run --json exited ${String(res.exitCode)}`, stderr: res.stderr };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(res.stdout);
+  } catch (caught: unknown) {
+    return { ok: false, exitCode: 0, message: errorMessage(caught, "Invalid npm pack JSON output.") };
+  }
+  if (!Array.isArray(parsed) || parsed.length === 0 || !isPlainRecord(parsed[0]) || !Array.isArray(parsed[0].files)) {
+    return { ok: false, exitCode: 0, message: "Unexpected npm pack --dry-run --json output shape." };
+  }
+  const files: string[] = [];
+  for (const entry of parsed[0].files) {
+    if (!isPlainRecord(entry) || typeof entry.path !== "string") {
+      return { ok: false, exitCode: 0, message: "Malformed file entry in npm pack --dry-run --json output." };
+    }
+    files.push(entry.path);
+  }
+  return { ok: true, files };
+}
+
+function createConcreteLifecycleCliDeps(): RunLifecycleCliDeps {
+  return {
+    readFileUtf8: async (p) => {
+      try { return { ok: true, content: await readFile(p, "utf8") }; } catch (c: unknown) { return toIoFailure(c, `Failed to read ${p}`); }
+    },
+    writeStdout: (text) => { process.stdout.write(text); },
+    writeStderr: (text) => { process.stderr.write(text); },
+    runNodeTest: async (testPath, repoRoot) => {
+      const res = await spawnCapture(process.execPath, ["--test", testPath], repoRoot, false);
+      if (res.error !== undefined) return { ok: false, exitCode: null, message: res.error, stderr: res.stderr };
+      if (res.exitCode === 0) return { ok: true, exitCode: 0 };
+      return { ok: false, exitCode: res.exitCode, message: `node --test ${testPath} exited ${String(res.exitCode)}`, stderr: res.stderr };
+    },
+    statPath: async (p) => {
+      try {
+        const info = await lstat(p);
+        return info.isFile() ? "file" : info.isDirectory() ? "directory" : "other";
+      } catch (c: unknown) {
+        if (isEnoentError(c)) return "missing";
+        throw c;
+      }
+    },
+    readDir: async (p) => readdir(p),
+    readFileBytes: async (p) => { const buf = await readFile(p); return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength); },
+    sha256: (bytes) => createHash("sha256").update(bytes).digest("hex"),
+    writeFileUtf8: (p, content) => runIo(() => writeFile(p, content, "utf8"), `Failed to write ${p}`),
+    listPackFiles: concreteListPackFiles,
+    removeFile: (p) => runIo(() => unlink(p), `Failed to unlink ${p}`),
+  };
+}
+
+function isDirectExecution(): boolean {
+  const entryArg = process.argv[1];
+  if (typeof entryArg !== "string" || entryArg.length === 0) return false;
+  const resolvedEntry = path.resolve(entryArg);
+  const resolvedSelf = path.resolve(fileURLToPath(import.meta.url));
+  return process.platform === "win32" ? resolvedEntry.toLowerCase() === resolvedSelf.toLowerCase() : resolvedEntry === resolvedSelf;
+}
+
+if (isDirectExecution()) {
+  const result = await runLifecycleCli(
+    createConcreteLifecycleCliDeps(),
+    { guardTestPaths: DEFAULT_GUARD_TEST_PATHS, cliTestPaths: DEFAULT_CLI_TEST_PATHS },
+    { argv: process.argv.slice(2), repoRoot: process.cwd() },
+  );
+  process.exitCode = result.ok ? 0 : 1;
+}
