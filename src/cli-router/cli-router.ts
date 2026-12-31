@@ -159,3 +159,323 @@
  *   `{ ok: true, exitCode: 0, stdout, result }` carrying `InstallCommandSuccessReturn` under
  *   `result`.
  */
+
+import type { InstallCommandSuccessReturn } from "../install-command/install-command.interface.ts";
+import {
+  isRunCliPayload,
+  isWiredCliCommand,
+} from "./cli-router.guard.ts";
+import {
+  WIRED_CLI_COMMANDS,
+} from "./cli-router.interface.ts";
+import type {
+  CliInstallCommandError,
+  CliInvalidInputError,
+  CliRepoStateError,
+  CliRouterError,
+  ParseCliInvocationDeps,
+  ParseCliInvocationParams,
+  ParseCliInvocationPayload,
+  ParseCliInvocationReturn,
+  RunCliDeps,
+  RunCliErrorReturn,
+  RunCliParams,
+  RunCliReturn,
+  WiredCliCommand,
+} from "./cli-router.interface.ts";
+
+export {
+  CLI_ROUTER_ERROR_CODES,
+  CLI_ROUTER_OWN_ERROR_CODES,
+  PARSE_CLI_ERROR_CODES,
+  WIRED_CLI_COMMANDS,
+} from "./cli-router.interface.ts";
+export type {
+  CheckGitPreconditionsHandleFn,
+  CliErrorExitCode,
+  CliInstallCommandError,
+  CliInvalidFlagsError,
+  CliInvalidInputError,
+  CliInvocation,
+  CliMissingCommandError,
+  CliRepoStateError,
+  CliRouterError,
+  CliRouterErrorCode,
+  CliRouterOwnErrorCode,
+  CliSuccessExitCode,
+  CliUnknownCommandError,
+  InstallCliInvocation,
+  ParseCliErrorCode,
+  ParseCliInvocationDeps,
+  ParseCliInvocationErrorReturn,
+  ParseCliInvocationFn,
+  ParseCliInvocationParams,
+  ParseCliInvocationPayload,
+  ParseCliInvocationReturn,
+  ParseCliInvocationSuccessReturn,
+  RunCliDeps,
+  RunCliErrorReturn,
+  RunCliFn,
+  RunCliParams,
+  RunCliPayload,
+  RunCliReturn,
+  RunCliSuccessReturn,
+  RunInstallHandleFn,
+  WiredCliCommand,
+  WriteStreamFn,
+  WriteStreamPayload,
+  WriteStreamResult,
+} from "./cli-router.interface.ts";
+
+const MISSING_COMMAND_MESSAGE = `Missing command. Supported commands: ${WIRED_CLI_COMMANDS.join(", ")}.`;
+const INVALID_PAYLOAD_MESSAGE =
+  "CLI payload must provide args (string[]), non-empty repoRoot, and non-empty packageRoot.";
+
+function formatCliError(error: CliRouterError): string {
+  switch (error.code) {
+    case "invalidInput":
+    case "missingCommand":
+    case "unknownCommand":
+    case "invalidFlags":
+      return `Error [${error.code}]: ${error.message}\n`;
+    case "repoState":
+      return `Error [repoState/${error.cause.code}]: ${error.message}\n`;
+    case "installCommand":
+      return `Error [installCommand/${error.cause.code}]: ${error.message}\n`;
+  }
+  const exhaustive: never = error;
+  return exhaustive;
+}
+
+function formatInstallSuccessReport(result: InstallCommandSuccessReturn): string {
+  const modeLabel = result.local ? "--local" : "standard";
+  const lines: string[] = [
+    `Paynless install complete (v${result.packageVersion}, mode: ${modeLabel})`,
+  ];
+
+  const installedPaths = Object.keys(result.installedFiles).sort();
+  lines.push(`Installed files (${installedPaths.length}):`);
+  if (installedPaths.length === 0) {
+    lines.push("  (none)");
+  } else {
+    for (const filePath of installedPaths) {
+      lines.push(`  - ${filePath}`);
+    }
+  }
+
+  lines.push(`Created directories (${result.createdDirs.length}):`);
+  if (result.createdDirs.length === 0) {
+    lines.push("  (none)");
+  } else {
+    for (const dirPath of result.createdDirs) {
+      lines.push(`  - ${dirPath}`);
+    }
+  }
+
+  if (result.gitkeepPaths.length > 0) {
+    lines.push(`Created .gitkeep files (${result.gitkeepPaths.length}):`);
+    for (const gitkeepPath of result.gitkeepPaths) {
+      lines.push(`  - ${gitkeepPath}`);
+    }
+  }
+
+  const conflictItemPaths = Object.keys(result.conflictFiles).sort();
+  if (result.conflictedPaths.length === 0 && conflictItemPaths.length === 0) {
+    lines.push("Staged conflicts: 0");
+  } else {
+    lines.push(`Staged conflicts (${result.conflictedPaths.length}):`);
+    for (const conflictedPath of result.conflictedPaths) {
+      lines.push(`  - ${conflictedPath} -> .agent/incoming/${conflictedPath}`);
+    }
+    for (const conflictItemPath of conflictItemPaths) {
+      lines.push(`  - Conflict item: ${conflictItemPath}`);
+    }
+  }
+
+  lines.push(`Lock file: ${result.lockPath}`);
+
+  if (result.local && result.excludeResult !== null) {
+    lines.push(
+      `Local exclude: ${result.excludeResult.action} (${result.excludeResult.entryCount} entries) at ${result.excludeResult.excludePath}`,
+    );
+  }
+
+  return `${lines.join("\n")}\n`;
+}
+
+function failCli(deps: RunCliDeps, error: CliRouterError): RunCliErrorReturn {
+  const stderr = formatCliError(error);
+  deps.writeStderr({ text: stderr });
+  return {
+    ok: false,
+    exitCode: 1,
+    stderr,
+    error,
+  };
+}
+
+/**
+ * Covers: TR-CLI-1, TR-CLI-2, TR-MOD-1, BRANCH-PARSE-INSTALL-SUCCESS, BRANCH-PARSE-UNKNOWN-COMMAND
+ * Parses CLI arguments against the closed wired command set and per-command flag rules.
+ *
+ * @example
+ * ```ts
+ * import { parseCliInvocation } from "./cli-router.ts";
+ *
+ * const ok = parseCliInvocation({}, {}, { args: ["install", "--local"] });
+ * // ok => { ok: true, invocation: { command: "install", local: true } }
+ *
+ * const err = parseCliInvocation({}, {}, { args: ["unknown"] });
+ * // err => { ok: false, code: "unknownCommand", command: "unknown", message: ... }
+ * ```
+ */
+export function parseCliInvocation(
+  _deps: ParseCliInvocationDeps,
+  _params: ParseCliInvocationParams,
+  payload: ParseCliInvocationPayload,
+): ParseCliInvocationReturn {
+  if (payload.args.length === 0) {
+    return {
+      ok: false,
+      code: "missingCommand",
+      message: MISSING_COMMAND_MESSAGE,
+    };
+  }
+
+  const rawCommand = payload.args[0];
+  if (rawCommand.trim().length === 0 || rawCommand.startsWith("-")) {
+    return {
+      ok: false,
+      code: "missingCommand",
+      message: MISSING_COMMAND_MESSAGE,
+    };
+  }
+
+  if (!isWiredCliCommand(rawCommand)) {
+    return {
+      ok: false,
+      code: "unknownCommand",
+      command: rawCommand,
+      message: `Unknown command "${rawCommand}". Supported commands: ${WIRED_CLI_COMMANDS.join(", ")}.`,
+    };
+  }
+
+  const command: WiredCliCommand = rawCommand;
+  switch (command) {
+    case "install": {
+      let local = false;
+      const invalidTokens: string[] = [];
+      for (const token of payload.args.slice(1)) {
+        if (token === "--local" && !local) {
+          local = true;
+        } else {
+          invalidTokens.push(token);
+        }
+      }
+      if (invalidTokens.length > 0) {
+        return {
+          ok: false,
+          code: "invalidFlags",
+          command: "install",
+          invalidTokens,
+          message: `Invalid arguments for "install": ${invalidTokens.join(", ")}. Supported flags: --local.`,
+        };
+      }
+      return {
+        ok: true,
+        invocation: {
+          command: "install",
+          local,
+        },
+      };
+    }
+  }
+  const exhaustive: never = command;
+  return exhaustive;
+}
+
+/**
+ * Covers: TR-CLI-1, TR-CLI-2, TR-MOD-1, TR-VER-1, BRANCH-CLI-INSTALL-SUCCESS
+ * Validates untrusted CLI payload, parses the wired command, enforces git preconditions,
+ * dispatches the command, writes plain-text output, and returns a deterministic exit outcome.
+ *
+ * @example
+ * ```ts
+ * import { runCli } from "./cli-router.ts";
+ *
+ * const outcome = await runCli(deps, {}, {
+ *   args: ["install"],
+ *   repoRoot: "/repo",
+ *   packageRoot: "/package-root",
+ * });
+ * // outcome.ok === true -> outcome.exitCode === 0
+ * // outcome.ok === false -> outcome.exitCode === 1
+ * ```
+ */
+export async function runCli(
+  deps: RunCliDeps,
+  _params: RunCliParams,
+  payload: unknown,
+): Promise<RunCliReturn> {
+  if (!isRunCliPayload(payload)) {
+    const error: CliInvalidInputError = {
+      ok: false,
+      code: "invalidInput",
+      message: INVALID_PAYLOAD_MESSAGE,
+    };
+    return failCli(deps, error);
+  }
+
+  const parsed = parseCliInvocation({}, {}, { args: payload.args });
+  if (!parsed.ok) {
+    return failCli(deps, parsed);
+  }
+
+  const command: WiredCliCommand = parsed.invocation.command;
+  switch (command) {
+    case "install": {
+      const { local } = parsed.invocation;
+      const preconditions = await deps.checkGitPreconditions(
+        { requireLocalExclude: local },
+        { repoRoot: payload.repoRoot },
+      );
+      if (!preconditions.ok) {
+        const error: CliRepoStateError = {
+          ok: false,
+          code: "repoState",
+          message: preconditions.message,
+          cause: preconditions,
+        };
+        return failCli(deps, error);
+      }
+
+      const installOutcome = await deps.runInstall(
+        { local },
+        {
+          repoRoot: preconditions.gitTopLevel,
+          packageRoot: payload.packageRoot,
+        },
+      );
+      if (!installOutcome.ok) {
+        const error: CliInstallCommandError = {
+          ok: false,
+          code: "installCommand",
+          message: installOutcome.message,
+          cause: installOutcome,
+        };
+        return failCli(deps, error);
+      }
+
+      const stdout = formatInstallSuccessReport(installOutcome);
+      deps.writeStdout({ text: stdout });
+      return {
+        ok: true,
+        exitCode: 0,
+        stdout,
+        result: installOutcome,
+      };
+    }
+  }
+  const exhaustive: never = command;
+  return exhaustive;
+}
