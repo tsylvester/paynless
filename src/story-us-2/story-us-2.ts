@@ -311,7 +311,12 @@ function seedExcludeFile(repoDir: string, label: string): RepoSetupResult {
 function initBorrowedStandardRepo(repoDir: string): RepoSetupResult {
   mkdirSync(repoDir, { recursive: true });
   const initErr = runGitSteps(
-    [["init"], ["config", "user.name", "Paynless Story Test"], ["config", "user.email", "story-test@paynless.local"]],
+    [
+      ["init"],
+      ["config", "core.autocrlf", "false"],
+      ["config", "user.name", "Paynless Story Test"],
+      ["config", "user.email", "story-test@paynless.local"],
+    ],
     repoDir,
   );
   if (initErr !== null) return { ok: false, detail: initErr };
