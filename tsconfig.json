@@ -14,10 +14,13 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
     "noImplicitOverride": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "allowJs": true,
+    "checkJs": true
   },
   "include": [
     "src/**/*.ts",
+    "bin/**/*.mjs",
     ".agent/orchestrate/**/*.mts",
     ".agent/scope-guard/**/*.mts",
     ".agent/skills-sync/**/*.mts",
