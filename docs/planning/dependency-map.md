@@ -3,7 +3,7 @@
 
 ## Overview
 
-This dependency map defines how the planned parts of Paynless Package Distribution fit together and their bottom-up build order, reconciled against `concept.md`, `feature-spec.md`, and `technical-approach.md` (`docs/templates/Document descriptors.md`, `dependency_map`; `docs/agents/standards/planning/planning-documents/dependency-map.md`).
+This dependency map defines how the planned parts of Paynless Package Distribution fit together and their bottom-up build order, reconciled against `concept.md`, `feature-spec.md`, `technical-approach.md`, and `technical-requirements/M-1.md` (`docs/templates/Document descriptors.md`, `dependency_map`; `docs/agents/standards/planning/planning-documents/dependency-map.md`).
 
 Per `concept.md` (`Concept`, `REQ-4`, `Constraints`, `PREF-1`, `NG-1`–`NG-5`), `feature-spec.md` (`Feature Name`, `Additional Content`), and `technical-approach.md` (`Architecture`), the entire product is delivered as a single unscoped npm package named `paynless` at the repository root using Node 22.18+ built-in modules only, zero third-party runtime npm dependencies, no consumer CLI build or bundler step, and no multi-package workspace splits or unnecessary ports/adapters/family ceremony.
 
@@ -128,6 +128,7 @@ From `concept.md` (`Constraints`, `Preferences, Concessions and Non-Goals`), `fe
 - [docs/planning/concept.md](concept.md)
 - [docs/planning/feature-spec.md](feature-spec.md)
 - [docs/planning/technical-approach.md](technical-approach.md)
+- [docs/planning/technical-requirements/M-1.md](technical-requirements/M-1.md)
 - [docs/planning/dependency-map/README.md](dependency-map/README.md)
 - [docs/planning/dependency-map/release-packaging.md](dependency-map/release-packaging.md)
 - [docs/planning/dependency-map/lifecycle-and-state.md](dependency-map/lifecycle-and-state.md)
