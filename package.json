@@ -1,0 +1,51 @@
+{
+  "name": "paynless",
+  "version": "0.1.0",
+  "description": "Distribute and manage the Paynless agent workflow starter harness.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "bin": {
+    "paynless": "bin/paynless.mjs"
+  },
+  "files": [
+    "bin/paynless.mjs",
+    "src/",
+    "paynless-manifest.json",
+    ".agent/",
+    ".claude/",
+    ".codex/",
+    ".config/nextest.toml",
+    ".cursor/",
+    ".devin/",
+    ".github/copilot-instructions.md",
+    ".github/skills/",
+    ".vscode/",
+    ".windsurf/",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "docs/agents/",
+    "docs/development-flow-README.md",
+    "docs/development-flow.md",
+    "docs/templates/",
+    "!.agent/handoffs/",
+    "!.agent/worktrees/",
+    "!.agent/incoming/",
+    "!.agent/paynless.lock.json",
+    "!.agent/drop-in/",
+    "!docs/background/",
+    "!docs/planning/",
+    "!docs/research/",
+    "!docs/owner-queue/",
+    "!**/target/**",
+    "!**/*.local.json",
+    "!**/*.local.toml"
+  ],
+  "scripts": {
+    "prepack": "node src/prepack-postpack/prepack-postpack.ts prepack",
+    "postpack": "node src/prepack-postpack/prepack-postpack.ts postpack",
+    "test": "node --test"
+  },
+  "dependencies": {}
+}
