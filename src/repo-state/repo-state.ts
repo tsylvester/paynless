@@ -264,3 +264,313 @@
  *   Outcome: returns `SyncLocalExcludeSuccessReturn` with
  *   `{ ok: true, excludePath, action: "removed", entryCount: 0 }`.
  */
+
+import { isParsePaynlessLockPayload } from "./repo-state.guard.ts";
+import {
+  LOCK_FILE_RELATIVE_PATH, LOCK_SCHEMA_VERSION, compareLex, errorMessage, fail, isEnoentError,
+  joinRepoPath, locateExcludeBlock, normalizeExcludeEntries, removeExcludeBlock,
+  resolveGitExcludeFile, sortRecord, upsertExcludeBlock, validatePaynlessLockInvariants,
+} from "./repo-state.internal.ts";
+import type {
+  CheckGitPreconditionsDeps, CheckGitPreconditionsParams, CheckGitPreconditionsPayload,
+  CheckGitPreconditionsReturn, GitCommandResult, ParsePaynlessLockDeps, ParsePaynlessLockParams,
+  ParsePaynlessLockReturn, PaynlessLock, ReadPaynlessLockDeps, ReadPaynlessLockParams,
+  ReadPaynlessLockPayload, ReadPaynlessLockReturn, RemovePaynlessLockDeps,
+  RemovePaynlessLockParams, RemovePaynlessLockPayload, RemovePaynlessLockReturn,
+  SerializePaynlessLockDeps, SerializePaynlessLockParams, SerializePaynlessLockPayload,
+  SerializePaynlessLockReturn, SyncLocalExcludeBlockDeps, SyncLocalExcludeBlockParams,
+  SyncLocalExcludeBlockPayload, SyncLocalExcludeBlockReturn, WritePaynlessLockDeps,
+  WritePaynlessLockParams, WritePaynlessLockPayload, WritePaynlessLockReturn,
+} from "./repo-state.interface.ts";
+
+export {
+  EXCLUDE_BLOCK_END, EXCLUDE_BLOCK_START, LOCK_FILE_RELATIVE_PATH, LOCK_SCHEMA_VERSION,
+} from "./repo-state.internal.ts";
+
+export {
+  LOCAL_EXCLUDE_ACTIONS, LOCAL_EXCLUDE_MODES, REPO_STATE_ERROR_CODES, REPO_STATE_OWN_ERROR_CODES,
+} from "./repo-state.interface.ts";
+
+export type {
+  CheckGitPreconditionsDeps, CheckGitPreconditionsFn, CheckGitPreconditionsParams,
+  CheckGitPreconditionsPayload, CheckGitPreconditionsReturn, CheckGitPreconditionsSuccessReturn,
+  EnsureDirFn, GitCommandResult, LocalExcludeAction, LocalExcludeMode, LockSchemaVersion,
+  ParsePaynlessLockDeps, ParsePaynlessLockFn, ParsePaynlessLockParams, ParsePaynlessLockPayload,
+  ParsePaynlessLockReturn, ParsePaynlessLockSuccessReturn, PaynlessLock, ReadPaynlessLockDeps,
+  ReadPaynlessLockFn, ReadPaynlessLockParams, ReadPaynlessLockPayload, ReadPaynlessLockReturn,
+  ReadPaynlessLockSuccessReturn, ReadTextFileFn, RemoveFileFn, RemovePaynlessLockDeps,
+  RemovePaynlessLockFn, RemovePaynlessLockParams, RemovePaynlessLockPayload,
+  RemovePaynlessLockReturn, RemovePaynlessLockSuccessReturn, RepoStateErrorCode,
+  RepoStateErrorReturn, RepoStateManifestContractErrorReturn, RepoStateOwnErrorCode,
+  RepoStateOwnErrorReturn, RunGitFn, RunGitRequest, SerializePaynlessLockDeps,
+  SerializePaynlessLockFn, SerializePaynlessLockParams, SerializePaynlessLockPayload,
+  SerializePaynlessLockReturn, SerializePaynlessLockSuccessReturn, SyncLocalExcludeBlockDeps,
+  SyncLocalExcludeBlockFn, SyncLocalExcludeBlockParams, SyncLocalExcludeBlockPayload,
+  SyncLocalExcludeBlockReturn, SyncLocalExcludeSuccessReturn, WritePaynlessLockDeps,
+  WritePaynlessLockFn, WritePaynlessLockParams, WritePaynlessLockPayload, WritePaynlessLockReturn,
+  WritePaynlessLockSuccessReturn, WriteTextFileFn,
+} from "./repo-state.interface.ts";
+
+/**
+ * Covers: TR-STATE-1, TR-STATE-3, BRANCH-GIT-PRECONDITIONS-OK
+ * Validates that `payload.repoRoot` is a git working tree and, when `params.requireLocalExclude`
+ * is `true`, resolves the repo-local exclude path via `git rev-parse --git-path info/exclude`.
+ *
+ * @example
+ * ```ts
+ * import { checkGitPreconditions } from "./repo-state.ts";
+ * const res = await checkGitPreconditions({ runGit }, { requireLocalExclude: true }, { repoRoot: "/repo" });
+ * ```
+ */
+export async function checkGitPreconditions(
+  deps: CheckGitPreconditionsDeps,
+  params: CheckGitPreconditionsParams,
+  payload: CheckGitPreconditionsPayload,
+): Promise<CheckGitPreconditionsReturn> {
+  if (payload.repoRoot.trim().length === 0) {
+    return fail("invalidInput", "Repository root must be a non-empty string.");
+  }
+  let workTree: GitCommandResult;
+  try {
+    workTree = await deps.runGit({ cwd: payload.repoRoot, args: ["rev-parse", "--is-inside-work-tree"] });
+  } catch (caught: unknown) {
+    return fail("gitCommandFailure", errorMessage(caught, "git rev-parse --is-inside-work-tree failed."));
+  }
+  if (workTree.exitCode !== 0 || workTree.stdout.trim() !== "true") {
+    return fail("notAGitRepo", "Target directory is not inside a git working tree.", payload.repoRoot);
+  }
+  let topLevel: GitCommandResult;
+  try {
+    topLevel = await deps.runGit({ cwd: payload.repoRoot, args: ["rev-parse", "--show-toplevel"] });
+  } catch (caught: unknown) {
+    return fail("gitCommandFailure", errorMessage(caught, "git rev-parse --show-toplevel failed."));
+  }
+  const gitTopLevel = topLevel.stdout.trim();
+  if (topLevel.exitCode !== 0 || gitTopLevel.length === 0) {
+    return fail("gitCommandFailure", "git rev-parse --show-toplevel failed to resolve repository top-level.", payload.repoRoot);
+  }
+  if (!params.requireLocalExclude) {
+    return { ok: true, gitTopLevel, excludePath: null };
+  }
+  const excludeOrErr = await resolveGitExcludeFile(deps.runGit, payload.repoRoot);
+  return typeof excludeOrErr === "string"
+    ? { ok: true, gitTopLevel, excludePath: excludeOrErr }
+    : excludeOrErr;
+}
+
+/**
+ * Covers: TR-STATE-1, TR-MOD-1, BRANCH-LOCK-PARSE-SUCCESS
+ * Parses and validates an untrusted JSON payload into a version-1 `PaynlessLock`, failing closed
+ * on syntax errors, unsupported schema versions, malformed fields, escaping/non-canonical paths,
+ * duplicates, or invalid SHA-256 digests.
+ *
+ * @example
+ * ```ts
+ * import { normalizeRepoRelativePath } from "../manifest-contract/manifest-contract.ts";
+ * import { parsePaynlessLock } from "./repo-state.ts";
+ * const json = JSON.stringify({
+ *   schemaVersion: 1, packageVersion: "0.1.0", local: false,
+ *   files: {}, conflictedPaths: [], createdDirs: [], gitkeepPaths: [], conflictFiles: {},
+ * });
+ * const result = parsePaynlessLock({ normalizeRepoRelativePath }, {}, { json });
+ * ```
+ */
+export function parsePaynlessLock(
+  deps: ParsePaynlessLockDeps,
+  _params: ParsePaynlessLockParams,
+  payload: unknown,
+): ParsePaynlessLockReturn {
+  if (!isParsePaynlessLockPayload(payload)) {
+    return fail("invalidLockJson", "Payload must be an object with a string json property.");
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(payload.json);
+  } catch (caught: unknown) {
+    return fail("invalidLockJson", errorMessage(caught, "Lock JSON could not be parsed."));
+  }
+  return validatePaynlessLockInvariants(deps.normalizeRepoRelativePath, parsed);
+}
+
+/**
+ * Covers: TR-STATE-1, TR-VER-1, BRANCH-LOCK-SERIALIZE-SUCCESS
+ * Validates a `PaynlessLock` and emits deterministic 2-space UTF-8 JSON with sorted keys and
+ * sorted path arrays followed by a trailing newline.
+ *
+ * @example
+ * ```ts
+ * import { normalizeRepoRelativePath } from "../manifest-contract/manifest-contract.ts";
+ * import { serializePaynlessLock } from "./repo-state.ts";
+ * const result = serializePaynlessLock({ normalizeRepoRelativePath }, {}, { lock });
+ * ```
+ */
+export function serializePaynlessLock(
+  deps: SerializePaynlessLockDeps,
+  _params: SerializePaynlessLockParams,
+  payload: SerializePaynlessLockPayload,
+): SerializePaynlessLockReturn {
+  const validated = validatePaynlessLockInvariants(deps.normalizeRepoRelativePath, payload.lock);
+  if (!validated.ok) return validated;
+  const canonical: PaynlessLock = {
+    schemaVersion: LOCK_SCHEMA_VERSION,
+    packageVersion: validated.lock.packageVersion,
+    local: validated.lock.local,
+    files: sortRecord(validated.lock.files),
+    conflictedPaths: [...validated.lock.conflictedPaths].sort(compareLex),
+    createdDirs: [...validated.lock.createdDirs].sort(compareLex),
+    gitkeepPaths: [...validated.lock.gitkeepPaths].sort(compareLex),
+    conflictFiles: sortRecord(validated.lock.conflictFiles),
+  };
+  return { ok: true, json: `${JSON.stringify(canonical, null, 2)}\n` };
+}
+
+/**
+ * Covers: TR-STATE-1, TR-MOD-1, BRANCH-LOCK-READ-SUCCESS
+ * Reads `.agent/paynless.lock.json` under `payload.repoRoot` and validates it via `parsePaynlessLock`.
+ *
+ * @example
+ * ```ts
+ * import { readPaynlessLock } from "./repo-state.ts";
+ * const result = await readPaynlessLock({ readTextFile, normalizeRepoRelativePath }, {}, { repoRoot: "/repo" });
+ * ```
+ */
+export async function readPaynlessLock(
+  deps: ReadPaynlessLockDeps,
+  _params: ReadPaynlessLockParams,
+  payload: ReadPaynlessLockPayload,
+): Promise<ReadPaynlessLockReturn> {
+  if (payload.repoRoot.trim().length === 0) {
+    return fail("invalidInput", "Repository root must be a non-empty string.");
+  }
+  const lockPath = joinRepoPath(payload.repoRoot, LOCK_FILE_RELATIVE_PATH);
+  let json: string;
+  try {
+    json = await deps.readTextFile(lockPath);
+  } catch (caught: unknown) {
+    return isEnoentError(caught)
+      ? fail("lockNotFound", `Lock file not found: ${lockPath}`, lockPath)
+      : fail("ioFailure", errorMessage(caught, `Failed to read lock file: ${lockPath}`), lockPath);
+  }
+  return parsePaynlessLock({ normalizeRepoRelativePath: deps.normalizeRepoRelativePath }, {}, { json });
+}
+
+/**
+ * Covers: TR-STATE-1, TR-MOD-1, BRANCH-LOCK-WRITE-SUCCESS
+ * Serializes `payload.lock`, ensures `.agent/` exists, and writes `.agent/paynless.lock.json`.
+ *
+ * @example
+ * ```ts
+ * import { writePaynlessLock } from "./repo-state.ts";
+ * const result = await writePaynlessLock({ normalizeRepoRelativePath, ensureDir, writeTextFile }, {}, { repoRoot: "/repo", lock });
+ * ```
+ */
+export async function writePaynlessLock(
+  deps: WritePaynlessLockDeps,
+  _params: WritePaynlessLockParams,
+  payload: WritePaynlessLockPayload,
+): Promise<WritePaynlessLockReturn> {
+  if (payload.repoRoot.trim().length === 0) {
+    return fail("invalidInput", "Repository root must be a non-empty string.");
+  }
+  const serialized = serializePaynlessLock(
+    { normalizeRepoRelativePath: deps.normalizeRepoRelativePath },
+    {},
+    { lock: payload.lock },
+  );
+  if (!serialized.ok) return serialized;
+  const lockDir = joinRepoPath(payload.repoRoot, ".agent");
+  const lockPath = joinRepoPath(payload.repoRoot, LOCK_FILE_RELATIVE_PATH);
+  try {
+    await deps.ensureDir(lockDir);
+  } catch (caught: unknown) {
+    return fail("ioFailure", errorMessage(caught, `Failed to create directory: ${lockDir}`), lockDir);
+  }
+  try {
+    await deps.writeTextFile(lockPath, serialized.json);
+  } catch (caught: unknown) {
+    return fail("ioFailure", errorMessage(caught, `Failed to write lock file: ${lockPath}`), lockPath);
+  }
+  return { ok: true, lockPath };
+}
+
+/**
+ * Covers: TR-STATE-1, TR-MOD-1, BRANCH-LOCK-REMOVE-SUCCESS
+ * Idempotently removes `.agent/paynless.lock.json` under `payload.repoRoot`.
+ *
+ * @example
+ * ```ts
+ * import { removePaynlessLock } from "./repo-state.ts";
+ * const result = await removePaynlessLock({ removeFile }, {}, { repoRoot: "/repo" });
+ * ```
+ */
+export async function removePaynlessLock(
+  deps: RemovePaynlessLockDeps,
+  _params: RemovePaynlessLockParams,
+  payload: RemovePaynlessLockPayload,
+): Promise<RemovePaynlessLockReturn> {
+  if (payload.repoRoot.trim().length === 0) {
+    return fail("invalidInput", "Repository root must be a non-empty string.");
+  }
+  const lockPath = joinRepoPath(payload.repoRoot, LOCK_FILE_RELATIVE_PATH);
+  try {
+    await deps.removeFile(lockPath);
+  } catch (caught: unknown) {
+    return isEnoentError(caught)
+      ? { ok: true, removed: false }
+      : fail("ioFailure", errorMessage(caught, `Failed to remove lock file: ${lockPath}`), lockPath);
+  }
+  return { ok: true, removed: true };
+}
+
+/**
+ * Covers: TR-STATE-3, TR-MOD-1, BRANCH-EXCLUDE-UPSERT-INSERT, BRANCH-EXCLUDE-REMOVE-SUCCESS
+ * Idempotently inserts, refreshes, or removes the delimited Paynless managed block inside the
+ * repo-local exclude file resolved via `git rev-parse --git-path info/exclude`.
+ *
+ * @example
+ * ```ts
+ * import { syncLocalExcludeBlock } from "./repo-state.ts";
+ * const res = await syncLocalExcludeBlock(deps, { mode: "upsert" }, { repoRoot: "/repo", paths: ["AGENTS.md"] });
+ * ```
+ */
+export async function syncLocalExcludeBlock(
+  deps: SyncLocalExcludeBlockDeps,
+  params: SyncLocalExcludeBlockParams,
+  payload: SyncLocalExcludeBlockPayload,
+): Promise<SyncLocalExcludeBlockReturn> {
+  if (payload.repoRoot.trim().length === 0) {
+    return fail("invalidInput", "Repository root must be a non-empty string.");
+  }
+  let sortedEntries: readonly string[] = [];
+  if (params.mode === "upsert") {
+    const normalizedEntries = normalizeExcludeEntries(deps.normalizeRepoRelativePath, payload.paths);
+    if ("ok" in normalizedEntries) return normalizedEntries;
+    sortedEntries = normalizedEntries;
+  }
+  const excludeOrErr = await resolveGitExcludeFile(deps.runGit, payload.repoRoot);
+  if (typeof excludeOrErr !== "string") return excludeOrErr;
+  const excludePath = excludeOrErr;
+
+  let fileExists = true;
+  let existingContent = "";
+  try {
+    existingContent = await deps.readTextFile(excludePath);
+  } catch (caught: unknown) {
+    if (isEnoentError(caught)) {
+      fileExists = false;
+    } else {
+      return fail("ioFailure", errorMessage(caught, `Failed to read exclude file: ${excludePath}`), excludePath);
+    }
+  }
+  const located = locateExcludeBlock(existingContent, excludePath);
+  if ("ok" in located) return located;
+
+  switch (params.mode) {
+    case "upsert":
+      return upsertExcludeBlock(deps, excludePath, existingContent, located, sortedEntries);
+    case "remove":
+      return removeExcludeBlock(deps, excludePath, fileExists, located);
+  }
+  const exhaustive: never = params.mode;
+  return exhaustive;
+}
