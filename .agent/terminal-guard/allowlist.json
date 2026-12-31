@@ -32,7 +32,10 @@
       "format-check": ["forge fmt --check"],
       "test": ["forge test"]
     },
-    "typescript": {}
+    "typescript": {
+      "typecheck": ["tsc --noEmit"],
+      "test": ["node --test"]
+    }
   },
   "allow": ["@typecheck", "@lint", "@format-check", "@doc"],
   "root": [

@@ -1,12 +1,21 @@
-# Agent Starter Repo
+# Paynless
 
-An empty project preloaded with a complete, harness-agnostic operating system for coding agents working in **Rust and TypeScript**: one source-of-truth instruction set, a planning flow that turns a concept into milestones, an orchestrated build flow that turns milestones into tested, committed code, role prompts and subagents for every step, and hooks that hold each agent to its role's files and to read-only terminal commands.
+A harness-agnostic operating system and CLI installer for coding agents working in **Rust and TypeScript**: 
+- one source-of-truth instruction set
+- a planning flow that turns a concept into milestones
+- an orchestrated build flow that turns milestones into tested, committed code
+- role prompts and subagents for every step 
+- hooks that hold each agent to its role's files and to read-only terminal commands
 
-Fork it, point a capable agent at it, and answer its questions. The same rules apply whether the agent runs in Claude Code, Codex, GitHub Copilot, Cursor, Windsurf, or Devin.
+Install it into any git repository with 
+
+**`npx paynless install`**
+
+Point a capable agent at it, and answer its questions. The same rules apply whether the agent runs in Claude Code, Codex, GitHub Copilot, Cursor, or Devin.
 
 ## What it's for
 
-Coding agents are strong at instantiating a well-specified shape and weak at inventing structure on the fly. This repo leans into that split:
+Coding agents are strong at instantiating a well-specified shape and weak at enforcing architecture and application structure on the fly. Paynless leans into that split:
 
 - **The owner decides.** An interview records only what you state: the concept, each feature, and every open question. Anything with an outcome but no known method becomes a research area, worked to a conclusion before the document it gates is written.
 - **Planning roles resolve.** A chain of planning documents carries the concept to milestones and a dependency map. Planning roles then structure each milestone inside the application itself, as plan-only packages and folders whose module documentation holds `Requirements:` tags and branch contracts. There is no separate markdown workplan.
@@ -16,28 +25,66 @@ Every rule is written **once**, in `docs/agents/`. Planning and implementation r
 
 ## The flow
 
-```
-interview ─► research areas ─► planning document chain ─► milestones + dependency map
-                                  (orchestrate-planning)
-                                                                    │  you start building
-                                                                    ▼
-          refine ─► frame ─► plan ─► generate ─► validate ─► planning commit
-                                                                    │
-                                                                    ▼
-          implement ─► checks & tests ─► validate ─► node commit ─► next ready folder
-             ▲               │
-             └── lint-complaint · test-failure · optimize · revise · fix · correction
-                                  (orchestrate)
+```mermaid
+flowchart TD
+  subgraph P["Planning (orchestrate-planning)"]
+    direction LR
+    IV["interview"] --> RES["research areas"] --> DOC["planning document chain"] --> MS["milestones + dependency map"]
+  end
+
+  subgraph B["Building (orchestrate)"]
+    direction TB
+    subgraph BP["Milestone planning"]
+      direction LR
+      REF["refine"] --> FRM["frame"] --> PLN["plan"] --> GEN["generate"] --> VALP["validate"] --> PCOM["planning commit"]
+    end
+    subgraph BN["Folder build loop"]
+      direction LR
+      IMP["implement"] --> CHK["checks & tests"] --> VALB["validate"] --> NCOM["node commit"] --> NXT["next ready folder"]
+      CHK --> REP["lint-complaint · test-failure · optimize · revise · fix · correction"] --> IMP
+    end
+    PCOM --> IMP
+  end
+
+  MS -->|"you start building"| REF
 ```
 
 The full diagram is in [docs/development-flow.md](docs/development-flow.md). The owner's guide, [docs/development-flow-README.md](docs/development-flow-README.md), shows where to join the flow from any repo state and which prompt to hand an agent there.
+
+## Installation & CLI
+
+**Prerequisite:** Node.js `>= 22.18.0`, run inside a git repository.
+
+> **Important:** Do **not** run `npm i paynless` expecting it to install the harness. `npm i paynless` only downloads the package into `node_modules/` and runs no install script. Run `npx paynless install` (or `npx paynless install --local`) to install Paynless into your repository.
+
+```sh
+# Standard tracked install into a git repository
+npx paynless install
+
+# Local-only install on a borrowed repository (excluded via .git/info/exclude; clean git status/diff)
+npx paynless install --local
+# A local install lets you use Paynless in a shared project without leaving any Paynless artifacts in the repo when you commit. 
+
+# Update managed files safely without overwriting user-owned conflicts
+npx paynless update
+
+# Check managed files against the package manifest without modifying disk
+npx paynless verify
+
+# Remove Paynless-managed files, lockfile, and empty scaffold folders (preserves user-owned files)
+npx paynless uninstall
+```
+
+- **Conflict safety:** Existing files you already own (such as `AGENTS.md` or `CLAUDE.md`) are never overwritten. Incoming Paynless copies are staged under `.agent/incoming/` with conflict notes created under `docs/owner-queue/paynless-conflict-*.md` for you to review and merge.
+- **State tracking:** Each install records its mode (`standard` or `--local`), managed files, and conflicts in `.agent/paynless.lock.json`.
 
 ## Quickstart
 
 **Orchestrated (recommended).**
 
-1. Put anything you've already written about the project in `docs/background/`, unsorted. It is read, compared, and turned into proposals before you're asked anything. Then start a root session in a high-end agent and hand it `orchestratePlanning`. Answer its interview questions until it reports that planning is complete. Commit each chain document it reports as validated.
-2. Start a new root session and hand it `orchestrate`. It walks the milestones and the folder graph, dispatches every ready run in parallel (each unit in its own git worktree), has `run-checks` runs run the checks and tests, routes failures, and commits each unit once it's clean. Anything it can't settle waits for you in the owner queue.
+1. Install Paynless into your git repository with `npx paynless install` (or `npx paynless install --local`).
+2. Put anything you've already written about the project in `docs/background/`, unsorted. It is read, compared, and turned into proposals before you're asked anything. Then start a root session in a high-end agent and hand it `orchestratePlanning`. Answer its interview questions until it reports that planning is complete. Commit each chain document it reports as validated.
+3. Start a new root session and hand it `orchestrate`. It walks the milestones and the folder graph, dispatches every ready run in parallel (each unit in its own git worktree), has `run-checks` runs run the checks and tests, routes failures, and commits each unit once it's clean. Anything it can't settle waits for you in the owner queue.
 
 **Hand-fed.** Drive a single agent through the same roles yourself, one prompt and one selection per turn. You then do the orchestrator's work: decide what's ready, run the tests, route each report, and make each commit. See [Hand-feeding the planning flow](docs/development-flow-README.md#hand-feeding-the-planning-flow) and [Hand-feeding the build flow](docs/development-flow-README.md#hand-feeding-the-build-flow).
 
@@ -45,9 +92,13 @@ Building never starts on its own. A complete planning chain is not an instructio
 
 ### Existing repos (untested)
 
-> **Warning: drop-in has never been run on a real project.** Try it only on a clean branch made for it, review every change before you merge, and keep the branch away from anything you deploy.
+> **Warning: integrating Paynless into a pre-existing repo has never been tested end-to-end on a real project.** Although `npx paynless install` safely places files without overwriting yours, the full `orchestratePlanning` → `research` → `orchestrate` flow has not yet been proven to parse an existing codebase, mark pre-existing packages as adopted, and avoid reworking existing assets to match Paynless standards. Try it only on a clean branch made for it, review every change before you merge, and keep the branch away from anything you deploy.
 
-The harness can be added to a repo that already holds code. An installer adds its files without changing yours, a survey records what your code does, and drafts the stories it already serves for you to accept, revise, or refute. New work is built beside your code, and existing code changes only by proposals you release. The steps and limits are in [Dropping into an existing repo](docs/development-flow-README.md#dropping-into-an-existing-repo).
+To try Paynless on a repo that already holds code:
+
+1. Switch to a clean branch made for it and run `npx paynless install` (or `npx paynless install --local` for a borrowed repo).
+2. Start a root session and hand it [`.cursor/commands/dropIn.prompt.md`](.cursor/commands/dropIn.prompt.md) (or the `dropin` skill in GitHub Copilot). It reads `.agent/paynless.lock.json`, compares staged conflicts under `.agent/incoming/` against your files, helps resolve `docs/owner-queue/paynless-conflict-*.md`, binds your repo's toolchains in `.agent/terminal-guard/allowlist.json`, and sets `workspaceManifests` in `.agent/orchestrate/settings.json` — changing none of your source code, tests, manifests, or pipelines.
+3. Review the diff, delete `.agent/incoming/` and resolved conflict notes, commit on that branch, and start a new session with `orchestratePlanning`.
 
 ## What's in it
 
@@ -73,7 +124,7 @@ docs/development-flow-README.md    the owner's guide
 .claude/agents/*.md                each dispatched role as a Claude Code subagent
 
 .agent/orchestrate/settings.json   loopBound, worktreeRoot, the author list, and the test budgets
-.agent/drop-in/                    the installer for an existing repo (untested on a real project)
+.agent/skills-sync/                syncs .cursor/commands/*.prompt.md to .github/skills/*/SKILL.md
 .agent/scope-guard/                per-role read/write path policy, protected paths, and its engine
 .agent/terminal-guard/             the terminal allowlist and its engine
 .agent/nextest-measure/            the Rust test wrapper that measures each test's time and memory
@@ -85,6 +136,13 @@ CLAUDE.md  AGENTS.md               harness entry files: each one only points the
 .cursor/rules/rules.mdc
 .windsurf/rules/agent-instructions.md
 ```
+
+When installed into a consumer repository, `npx paynless install` also creates:
+
+- **Six empty working folders:** `docs/background/`, `docs/planning/`, `docs/research/`, `docs/owner-queue/`, `.agent/handoffs/`, and `.agent/worktrees/`.
+- **Install state:** `.agent/paynless.lock.json`, plus `.agent/incoming/` and `docs/owner-queue/paynless-conflict-*.md` when a pre-existing file conflicts.
+
+In this repository itself, `bin/paynless.mjs` and `src/` implement the Paynless CLI and its test suites. Only the runtime CLI modules and starter harness are published to npm; `src/` unit tests, mocks, story suites, and `src/prepack-postpack/` are excluded from the tarball.
 
 ## Supported harnesses
 

@@ -1,0 +1,99 @@
+{
+  "name": "paynless",
+  "version": "0.1.1",
+  "description": "Distribute and manage the Paynless agent workflow starter harness.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tsylvester/paynless.git"
+  },
+  "bugs": {
+    "url": "https://github.com/tsylvester/paynless/issues"
+  },
+  "keywords": [
+    "ai-agents",
+    "coding-agents",
+    "agent-harness",
+    "agent-orchestration",
+    "agent-workflow",
+    "claude-code",
+    "cursor",
+    "github-copilot",
+    "codex",
+    "windsurf",
+    "devin",
+    "agents-md",
+    "claude-md",
+    "tdd",
+    "spec-driven-development",
+    "guardrails",
+    "typescript",
+    "rust",
+    "cli",
+    "paynless"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "bin": {
+    "paynless": "bin/paynless.mjs"
+  },
+  "exports": {
+    "./manifest-contract": "./src/manifest-contract/manifest-contract.ts",
+    "./repo-state": "./src/repo-state/repo-state.ts",
+    "./conflict-staging": "./src/conflict-staging/conflict-staging.ts",
+    "./install-command": "./src/install-command/install-command.ts",
+    "./update-command": "./src/update-command/update-command.ts",
+    "./verify-command": "./src/verify-command/verify-command.ts",
+    "./uninstall-command": "./src/uninstall-command/uninstall-command.ts"
+  },
+  "files": [
+    "bin/paynless.mjs",
+    "src/",
+    "paynless-manifest.json",
+    ".agent/",
+    ".claude/",
+    ".codex/",
+    ".config/nextest.toml",
+    ".cursor/",
+    ".devin/",
+    ".github/copilot-instructions.md",
+    ".github/skills/",
+    ".vscode/",
+    ".windsurf/",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "docs/agents/",
+    "docs/development-flow-README.md",
+    "docs/development-flow.md",
+    "docs/templates/",
+    "!.agent/handoffs/",
+    "!.agent/worktrees/",
+    "!.agent/incoming/",
+    "!.agent/paynless.lock.json",
+    "!.agent/drop-in/",
+    "!docs/background/",
+    "!docs/planning/",
+    "!docs/research/",
+    "!docs/owner-queue/",
+    "!**/target/**",
+    "!**/*.local.json",
+    "!**/*.local.toml",
+    "!src/**/*.test.ts",
+    "!src/**/*.mock.ts",
+    "!src/story-us-*/",
+    "!src/prepack-postpack/",
+    "!src/lib.ts"
+  ],
+  "scripts": {
+    "prepack": "node src/prepack-postpack/prepack-postpack.ts prepack",
+    "postpack": "node src/prepack-postpack/prepack-postpack.ts postpack",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^26.6.12"
+  }
+}

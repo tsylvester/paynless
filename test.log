@@ -1,32 +1,58 @@
-   Compiling nextest-measure v0.1.0 (I:\Coding\paynless\.agent\nextest-measure)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.53s
-     Running unittests src\main.rs (.agent\nextest-measure\target\debug\deps\nextest_measure-62f611d8a8b6d7dd.exe)
-
-running 13 tests
-test test::line_keeps_each_record_on_one_line ... ok
-test test::find_root_returns_the_nearest_folder_holding_the_settings ... ok
-test test::line_writes_the_fields_in_column_order ... ok
-test test::memory_cap_mib_is_none_without_a_whole_number_above_zero ... ok
-test test::memory_cap_mib_reads_the_whole_number_value ... ok
-test test::find_root_is_none_without_settings_above ... ok
-test test::child_does_what_its_parent_asks ... ok
-test test::path_places_the_receipt_beneath_the_target_dir ... ok
-test test::name_from_args_finds_the_test_name ... ok
-test test::append_creates_the_file_and_adds_each_line ... ok
-
-running 1 test
-test test::child_does_what_its_parent_asks ... test test::run_returns_the_test_exit_status ... ok
-
-running 1 test
-test test::child_does_what_its_parent_asks ... 
-running 1 test
-memory allocation of 67108864 bytes failed
-test test::child_does_what_its_parent_asks ... ok
-
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.04s
-
-test test::run_measures_the_peak_memory_of_the_test ... ok
-test test::run_ends_a_test_that_reaches_the_cap ... ok
-
-test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.90s
-
+✔ runPostpack fails closed on empty or whitespace repoRoot (1.619ms)
+✔ runPostpack treats absent paynless-manifest.json as an idempotent no-op (0.2734ms)
+✔ runPostpack surfaces statPath, non-file, and removeFile errors under manifestCleanupFailure (0.5651ms)
+✔ runPostpack deletes only temporary paynless-manifest.json and returns removed: true (0.236ms)
+✔ runLifecycleCli fails closed on invalid payload or hook argument and writes stderr (0.7154ms)
+✔ runLifecycleCli fails closed on unreadable or malformed package.json (0.6258ms)
+✔ runLifecycleCli surfaces prepack failure unchanged and writes stderr (0.5436ms)
+✔ runLifecycleCli dispatches prepack success and writes stdout (2.5913ms)
+✔ runLifecycleCli surfaces postpack failure unchanged and writes stderr (1.0369ms)
+✔ runLifecycleCli dispatches postpack success and writes stdout (0.4311ms)
+✔ isInvalidInputErrorReturn satisfies the 6-case checklist (1.4411ms)
+✔ isTestSuiteFailureErrorReturn satisfies the 6-case checklist (0.3716ms)
+✔ isManifestContractWrappedErrorReturn satisfies the 6-case checklist (0.3471ms)
+✔ isManifestWriteFailureErrorReturn satisfies the 6-case checklist (0.2873ms)
+✔ isPacklistReadFailureErrorReturn satisfies the 6-case checklist (0.2724ms)
+✔ isPacklistLeakDetectedErrorReturn satisfies the 6-case checklist (0.2535ms)
+✔ isMissingOrchestratePayloadErrorReturn satisfies the 6-case checklist (0.1954ms)
+✔ isManifestCleanupFailureErrorReturn satisfies the 6-case checklist (0.2494ms)
+✔ isPackageManifestFailureErrorReturn satisfies the 6-case checklist (0.3507ms)
+✔ isPrepackPostpackErrorReturn validates all 9 error variants (0.374ms)
+✔ closed-set guards accept declared members and reject invalid values (0.9762ms)
+✔ handle result guards satisfy the 6-case checklist (1.1689ms)
+✔ RunPrepack guards satisfy the 6-case checklist (0.7581ms)
+✔ RunPostpack guards satisfy the 6-case checklist (0.459ms)
+✔ RunLifecycleCli guards satisfy the 6-case checklist (0.9479ms)
+✔ LifecycleHook admits prepack and postpack (0.9625ms)
+✔ PrepackPostpackErrorCode admits all 9 error codes (0.1287ms)
+✔ PackageManifestParseReason admits all parse reasons (0.1153ms)
+✔ SubprocessExitCode admits number and null (0.1032ms)
+✔ NodeTestRun types have required surfaces (0.1488ms)
+✔ IO operation and ReadFileUtf8 types have required surfaces (0.1314ms)
+✔ ListPackFiles types have required surfaces (0.148ms)
+✔ PackageManifestParseFailure and PackageManifestFailureCause have required surfaces (0.1666ms)
+✔ PrepackPostpackErrorReturn admits all 9 typed error arms (0.2533ms)
+✔ RunPrepack types and RunPrepackFn have required surfaces (0.293ms)
+✔ RunPostpack types and RunPostpackFn have required surfaces (0.1546ms)
+✔ RunLifecycleCli types and RunLifecycleCliFn have required surfaces (0.1782ms)
+✔ handle function types have required signatures (0.1681ms)
+✔ default prepack test suites are frozen, sorted, duplicate-free, and exclude story suites (1.411ms)
+✔ every path in DEFAULT_GUARD_TEST_PATHS and DEFAULT_CLI_TEST_PATHS exists on disk (9.839ms)
+✔ fixed lifecycle constants and closed-set arrays match contract with unique members (0.8375ms)
+✔ runPrepack fails closed on invalid input without invoking any handle (1.1119ms)
+✔ runPrepack aborts before manifest generation on failing test suite (0.3488ms)
+✔ runPrepack surfaces buildReleaseManifest error unchanged without writing manifest (1.8782ms)
+✔ runPrepack surfaces serializeReleaseManifest error unchanged without writing manifest (1.6062ms)
+✔ runPrepack surfaces manifest write failure unchanged (0.6771ms)
+✔ runPrepack surfaces packlist read failure unchanged (0.5536ms)
+✔ runPrepack fails closed on leaked or invalid candidate packlist entries (1.3381ms)
+✔ runPrepack fails closed when .agent/orchestrate/ is absent from packlist (0.4855ms)
+✔ runPrepack executes tests in order, writes paynless-manifest.json, verifies packlist, and returns summary (0.6018ms)
+ℹ tests 50
+ℹ suites 0
+ℹ pass 50
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 181.8008
