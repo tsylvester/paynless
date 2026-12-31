@@ -253,7 +253,7 @@ Per `concept.md` (`REQ-1`, `REQ-2`, `REQ-10`, `NG-5`, `OQ-FS-2`, `OQ-TA-5`), `sy
 
 ## Planned Clusters in Root Package `paynless`
 
-Per `system-architecture.md` (`Components`), `tech-stack.md` (`Component-to-Technology Mapping`), `dependency-map.md` (`Components`), and `dependency-map/*.md` (`Source Units (Refined)`, `Unrefined Clusters`, `Threshold Splits`; `Constraints`, `OQ-DM-1`), **9 clusters** across three subgroups implement `paynless`, keeping **1 flat node folder per cluster** during `refine` (splitting only when a sub-part has a genuinely independent consumer):
+Per `system-architecture.md` (`Components`), `tech-stack.md` (`Component-to-Technology Mapping`), `dependency-map.md` (`Components`), and `dependency-map/*.md` (`Source Units (Refined)`, `Threshold Splits`; `Constraints`, `OQ-DM-1`), **9 clusters** across three subgroups implement `paynless`, keeping **1 flat node folder per cluster** during `refine` (splitting only when a sub-part has a genuinely independent consumer):
 
 | Subgroup & Cluster | Ports (`Import:` / `Export:`) | Node 22.18+ Built-Ins | Default Flat Node Folder (`src/<cluster>/`) & `TR-*` |
 | --- | --- | --- | --- |
