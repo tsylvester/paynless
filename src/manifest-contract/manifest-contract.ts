@@ -167,3 +167,391 @@
  *   Dependency: none.
  *   Outcome: returns `SerializeReleaseManifestSuccessReturn` with `{ ok: true, json }`.
  */
+
+import path from "node:path";
+
+import {
+  isManifestSchemaVersion, isNormalizePathPayload, isParseReleaseManifestPayload,
+  isPlainRecord, isReleaseManifest, isSha256Hex,
+} from "./manifest-contract.guard.ts";
+import type {
+  BuildReleaseManifestDeps, BuildReleaseManifestParams, BuildReleaseManifestPayload,
+  BuildReleaseManifestReturn, HashRawBytesDeps, HashRawBytesParams, HashRawBytesPayload,
+  HashRawBytesReturn, ManifestContractErrorCode, ManifestContractErrorReturn,
+  ManifestSchemaVersion, NormalizePathDeps, NormalizePathParams, NormalizePathReturn,
+  PackageContract, ParseReleaseManifestDeps, ParseReleaseManifestParams,
+  ParseReleaseManifestReturn, PathEntryKind, ReleaseManifest, SerializeReleaseManifestDeps,
+  SerializeReleaseManifestParams, SerializeReleaseManifestReturn,
+} from "./manifest-contract.interface.ts";
+
+export { MANIFEST_CONTRACT_ERROR_CODES, PATH_ENTRY_KINDS } from "./manifest-contract.interface.ts";
+
+export type {
+  BuildReleaseManifestDeps, BuildReleaseManifestFn, BuildReleaseManifestParams,
+  BuildReleaseManifestPayload, BuildReleaseManifestReturn, BuildReleaseManifestSuccessReturn,
+  HashRawBytesDeps, HashRawBytesFn, HashRawBytesParams, HashRawBytesPayload,
+  HashRawBytesReturn, HashRawBytesSuccessReturn, ManifestContractErrorCode,
+  ManifestContractErrorReturn, ManifestSchemaVersion, NormalizePathDeps, NormalizePathParams,
+  NormalizePathPayload, NormalizePathReturn, NormalizePathSuccessReturn,
+  NormalizeRepoRelativePathFn, PackageContract, PackageContractBin, PackageContractEngines,
+  ParseReleaseManifestDeps, ParseReleaseManifestFn, ParseReleaseManifestParams,
+  ParseReleaseManifestPayload, ParseReleaseManifestReturn, ParseReleaseManifestSuccessReturn,
+  PathEntryKind, ReadDirFn, ReadFileBytesFn, ReleaseManifest, SerializeReleaseManifestDeps,
+  SerializeReleaseManifestFn, SerializeReleaseManifestParams, SerializeReleaseManifestReturn,
+  SerializeReleaseManifestSuccessReturn, Sha256Fn, StatPathFn,
+} from "./manifest-contract.interface.ts";
+
+export const MANIFEST_SCHEMA_VERSION: ManifestSchemaVersion = 1;
+
+const LIFECYCLE_SCRIPTS: readonly ["prepack", "postpack"] = Object.freeze(["prepack", "postpack"]);
+
+const REMOVED_OBSOLETE_PATHS: readonly [".agent/drop-in/", ".agent/drop-in/install.mts"] =
+  Object.freeze([".agent/drop-in/", ".agent/drop-in/install.mts"]);
+
+/**
+ * Covers: TR-PKG-1
+ * Root `package.json` packaging policy contract for `paynless`.
+ *
+ * @example
+ * ```ts
+ * import assert from "node:assert/strict";
+ * import { PACKAGE_CONTRACT } from "./manifest-contract.ts";
+ * assert.equal(PACKAGE_CONTRACT.name, "paynless");
+ * assert.equal(PACKAGE_CONTRACT.type, "module");
+ * assert.equal(PACKAGE_CONTRACT.engines.node, ">=22.18.0");
+ * assert.equal(PACKAGE_CONTRACT.bin.paynless, "bin/paynless.mjs");
+ * assert.equal(PACKAGE_CONTRACT.runtimeDependencyCount, 0);
+ * assert.equal(PACKAGE_CONTRACT.buildStepCount, 0);
+ * ```
+ */
+export const PACKAGE_CONTRACT: PackageContract = Object.freeze({
+  name: "paynless",
+  type: "module",
+  engines: Object.freeze({ node: ">=22.18.0" }),
+  bin: Object.freeze({ paynless: "bin/paynless.mjs" }),
+  lifecycleScripts: LIFECYCLE_SCRIPTS,
+  runtimeDependencyCount: 0,
+  buildStepCount: 0,
+  removedObsoletePaths: REMOVED_OBSOLETE_PATHS,
+});
+
+export const VERBATIM_ALLOWLIST_PATHS: readonly string[] = Object.freeze([
+  ".agent/", ".claude/", ".codex/", ".config/nextest.toml", ".cursor/", ".devin/",
+  ".github/copilot-instructions.md", ".github/skills/", ".vscode/", ".windsurf/",
+  "AGENTS.md", "CLAUDE.md", "docs/agents/", "docs/development-flow-README.md",
+  "docs/development-flow.md", "docs/templates/",
+]);
+
+export const EMPTY_SCAFFOLD_DIRS: readonly string[] = Object.freeze([
+  "docs/background/", "docs/planning/", "docs/research/", "docs/owner-queue/",
+  ".agent/handoffs/", ".agent/worktrees/",
+]);
+
+const EXCLUDED_DIR_PREFIXES: readonly string[] = Object.freeze([
+  "docs/background", "docs/planning", "docs/research", "docs/owner-queue",
+  ".agent/handoffs", ".agent/worktrees", ".agent/incoming", ".agent/drop-in",
+]);
+
+const EXCLUDED_EXACT_FILES: ReadonlySet<string> = new Set([".agent/paynless.lock.json"]);
+const EMPTY_SCAFFOLD_SET: ReadonlySet<string> = new Set(EMPTY_SCAFFOLD_DIRS);
+const WINDOWS_DRIVE_PREFIX = /^[A-Za-z]:/;
+
+function compareLex(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+function fail(code: ManifestContractErrorCode, message: string, errPath?: string): ManifestContractErrorReturn {
+  return errPath !== undefined ? { ok: false, code, message, path: errPath } : { ok: false, code, message };
+}
+
+function isExcludedRepoRelativePath(normalizedPosixPath: string): boolean {
+  const trimmed = normalizedPosixPath.endsWith("/") ? normalizedPosixPath.slice(0, -1) : normalizedPosixPath;
+  if (EXCLUDED_EXACT_FILES.has(trimmed)) return true;
+  for (const dirPrefix of EXCLUDED_DIR_PREFIXES) {
+    if (trimmed === dirPrefix || trimmed.startsWith(`${dirPrefix}/`)) return true;
+  }
+  const segments = trimmed.split("/");
+  if (segments.includes("target")) return true;
+  const lastSegment = segments[segments.length - 1] ?? "";
+  return lastSegment.endsWith(".local.json") || lastSegment.endsWith(".local.toml");
+}
+
+function joinRepoPath(repoRoot: string, relPosixPath: string): string {
+  return `${repoRoot.replace(/[\\/]+$/, "")}/${relPosixPath.replace(/^\/+/, "")}`;
+}
+
+function errorMessage(caught: unknown, fallback: string): string {
+  return caught instanceof Error && caught.message.length > 0 ? caught.message : fallback;
+}
+
+async function hashFileAt(deps: BuildReleaseManifestDeps, repoRoot: string, relPosixPath: string): Promise<HashRawBytesReturn> {
+  let bytes: Uint8Array;
+  try {
+    bytes = await deps.readFileBytes(joinRepoPath(repoRoot, relPosixPath));
+  } catch (caught: unknown) {
+    return fail("ioFailure", errorMessage(caught, `Failed to read file: ${relPosixPath}`), relPosixPath);
+  }
+  const hashed = hashRawBytes({ sha256: deps.sha256 }, {}, { bytes });
+  return hashed.ok ? hashed : fail("hashFailure", hashed.message, relPosixPath);
+}
+
+/**
+ * Covers: TR-PKG-2, TR-MOD-1, BRANCH-NORM-ALLOWED
+ * Normalizes a repository-relative path to `path.posix` form, enforcing repository-root
+ * confinement and classifying non-destructive exclusions.
+ *
+ * @example
+ * ```ts
+ * import { normalizeRepoRelativePath } from "./manifest-contract.ts";
+ * const result = normalizeRepoRelativePath({}, {}, { path: ".agent\\orchestrate\\settings.json" });
+ * // result => { ok: true, normalizedPath: ".agent/orchestrate/settings.json", excluded: false }
+ * ```
+ */
+export function normalizeRepoRelativePath(_deps: NormalizePathDeps, _params: NormalizePathParams, payload: unknown): NormalizePathReturn {
+  if (!isNormalizePathPayload(payload)) {
+    return fail("invalidPath", "Payload must be an object with a non-empty string path.");
+  }
+  const raw = payload.path;
+  if (raw.includes("\0") || raw.startsWith("/") || raw.startsWith("\\") || WINDOWS_DRIVE_PREFIX.test(raw)) {
+    return fail("pathEscape", "Path must be confined within the repository root.", raw);
+  }
+  const normalized = path.posix.normalize(raw.replaceAll("\\", "/"));
+  if (normalized.length === 0 || normalized === "." || normalized === "./" || normalized === ".." || normalized.startsWith("../") || normalized.startsWith("/")) {
+    return fail("pathEscape", "Normalized path escapes the repository root.", raw);
+  }
+  return { ok: true, normalizedPath: normalized, excluded: isExcludedRepoRelativePath(normalized) };
+}
+
+/**
+ * Covers: TR-PKG-3, TR-MOD-1, BRANCH-HASH-SUCCESS
+ * Computes a raw-byte lowercase 64-character hexadecimal `SHA-256` digest via injected `deps.sha256`
+ * without performing any CRLF conversion.
+ *
+ * @example
+ * ```ts
+ * import { createHash } from "node:crypto";
+ * import { hashRawBytes } from "./manifest-contract.ts";
+ * const result = hashRawBytes(
+ *   { sha256: (bytes) => createHash("sha256").update(bytes).digest("hex") },
+ *   {},
+ *   { bytes: Buffer.from("paynless\r\n", "utf8") },
+ * );
+ * ```
+ */
+export function hashRawBytes(deps: HashRawBytesDeps, _params: HashRawBytesParams, payload: HashRawBytesPayload): HashRawBytesReturn {
+  let digest: unknown;
+  try {
+    digest = deps.sha256(payload.bytes);
+  } catch (caught: unknown) {
+    return fail("hashFailure", errorMessage(caught, "SHA-256 hasher threw an error."));
+  }
+  if (!isSha256Hex(digest)) {
+    return fail("hashFailure", "SHA-256 digest must be a 64-character lowercase hexadecimal string.");
+  }
+  return { ok: true, sha256: digest };
+}
+
+/**
+ * Covers: TR-PKG-2, TR-PKG-3, TR-VER-1, BRANCH-BUILD-SUCCESS
+ * Walks the 16 verbatim allowlist paths under `payload.repoRoot` using injected filesystem and
+ * hashing handles, skips excluded subpaths non-destructively, hashes raw bytes without CRLF
+ * conversion, and returns a deterministic version-1 `ReleaseManifest`.
+ *
+ * @example
+ * ```ts
+ * import { createHash } from "node:crypto";
+ * import { buildReleaseManifest } from "./manifest-contract.ts";
+ * const result = await buildReleaseManifest(
+ *   {
+ *     statPath: async (p) => (p.endsWith(".md") || p.endsWith(".toml") ? "file" : "directory"),
+ *     readDir: async () => [],
+ *     readFileBytes: async () => new Uint8Array(),
+ *     sha256: (bytes) => createHash("sha256").update(bytes).digest("hex"),
+ *   },
+ *   { packageVersion: "0.1.0" },
+ *   { repoRoot: "/repo" },
+ * );
+ * ```
+ */
+export async function buildReleaseManifest(deps: BuildReleaseManifestDeps, params: BuildReleaseManifestParams, payload: BuildReleaseManifestPayload): Promise<BuildReleaseManifestReturn> {
+  if (params.packageVersion.trim().length === 0 || payload.repoRoot.trim().length === 0) {
+    return fail("invalidParams", "packageVersion and repoRoot must be non-empty strings.");
+  }
+
+  const collected = new Map<string, string>();
+  const pendingDirs: string[] = [];
+
+  for (const allowEntry of VERBATIM_ALLOWLIST_PATHS) {
+    const expectsDir = allowEntry.endsWith("/");
+    const relTrimmed = expectsDir ? allowEntry.slice(0, -1) : allowEntry;
+    let entryKind: PathEntryKind;
+    try {
+      entryKind = await deps.statPath(joinRepoPath(payload.repoRoot, relTrimmed));
+    } catch (caught: unknown) {
+      return fail("missingAllowlistPath", errorMessage(caught, `Required allowlist path could not be stated: ${allowEntry}`), allowEntry);
+    }
+    if (entryKind === "missing" || (expectsDir && entryKind !== "directory") || (!expectsDir && entryKind !== "file")) {
+      return fail("missingAllowlistPath", `Required allowlist path is missing or has unexpected type: ${allowEntry}`, allowEntry);
+    }
+    if (expectsDir) {
+      pendingDirs.push(relTrimmed);
+    } else {
+      const hashed = await hashFileAt(deps, payload.repoRoot, relTrimmed);
+      if (!hashed.ok) return hashed;
+      collected.set(relTrimmed, hashed.sha256);
+    }
+
+    while (pendingDirs.length > 0) {
+      const relDir = pendingDirs.pop();
+      if (relDir === undefined) break;
+      let entries: readonly string[];
+      try {
+        entries = await deps.readDir(joinRepoPath(payload.repoRoot, relDir));
+      } catch (caught: unknown) {
+        return fail("ioFailure", errorMessage(caught, `Failed to read directory: ${relDir}`), relDir);
+      }
+      const childDirs: string[] = [];
+      for (const entryName of [...entries].sort(compareLex)) {
+        const normalized = normalizeRepoRelativePath({}, {}, { path: `${relDir}/${entryName}` });
+        if (!normalized.ok) return normalized;
+        if (normalized.excluded) continue;
+        let childKind: PathEntryKind;
+        try {
+          childKind = await deps.statPath(joinRepoPath(payload.repoRoot, normalized.normalizedPath));
+        } catch (caught: unknown) {
+          return fail("ioFailure", errorMessage(caught, `Failed to stat path: ${normalized.normalizedPath}`), normalized.normalizedPath);
+        }
+        switch (childKind) {
+          case "directory":
+            childDirs.push(normalized.normalizedPath);
+            continue;
+          case "file": {
+            const hashed = await hashFileAt(deps, payload.repoRoot, normalized.normalizedPath);
+            if (!hashed.ok) return hashed;
+            collected.set(normalized.normalizedPath, hashed.sha256);
+            continue;
+          }
+          case "missing":
+          case "other":
+            continue;
+        }
+        const exhaustive: never = childKind;
+        return exhaustive;
+      }
+      for (let i = childDirs.length - 1; i >= 0; i -= 1) pendingDirs.push(childDirs[i]);
+    }
+  }
+
+  const sortedFiles: Record<string, string> = {};
+  for (const key of [...collected.keys()].sort(compareLex)) {
+    const digest = collected.get(key);
+    if (digest !== undefined) sortedFiles[key] = digest;
+  }
+
+  return {
+    ok: true,
+    manifest: { schemaVersion: MANIFEST_SCHEMA_VERSION, packageVersion: params.packageVersion, files: sortedFiles, emptyDirs: [...EMPTY_SCAFFOLD_DIRS] },
+  };
+}
+
+function validateReleaseManifestInvariants(candidate: unknown): ParseReleaseManifestReturn {
+  if (!isPlainRecord(candidate)) {
+    return fail("malformedManifest", "Manifest root must be a plain JSON object.");
+  }
+  if (!isManifestSchemaVersion(candidate.schemaVersion)) {
+    return fail("unsupportedSchemaVersion", `Unsupported or missing manifest schemaVersion; expected ${MANIFEST_SCHEMA_VERSION}.`);
+  }
+  if (!isReleaseManifest(candidate)) {
+    return fail("malformedManifest", "Manifest does not match the ReleaseManifest structural schema.");
+  }
+
+  for (const [filePath, digest] of Object.entries(candidate.files)) {
+    if (filePath.includes("\\") || filePath.endsWith("/") || filePath.trim() !== filePath) {
+      return fail("invalidFileEntry", `Manifest file key is not canonical path.posix: ${filePath}`, filePath);
+    }
+    const normalized = normalizeRepoRelativePath({}, {}, { path: filePath });
+    if (!normalized.ok || normalized.excluded || normalized.normalizedPath !== filePath) {
+      return fail("invalidFileEntry", `Manifest file key is escaping, non-canonical, or excluded: ${filePath}`, filePath);
+    }
+    if (!isSha256Hex(digest)) {
+      return fail("invalidFileEntry", `Manifest file digest is not a 64-character lowercase SHA-256 hex string: ${filePath}`, filePath);
+    }
+  }
+
+  if (candidate.emptyDirs.length !== EMPTY_SCAFFOLD_DIRS.length) {
+    return fail("invalidScaffoldDirs", `Manifest emptyDirs must contain the exact ${EMPTY_SCAFFOLD_DIRS.length} declared scaffold directories.`);
+  }
+  const seenScaffolds = new Set<string>();
+  for (const dirPath of candidate.emptyDirs) {
+    if (!EMPTY_SCAFFOLD_SET.has(dirPath) || seenScaffolds.has(dirPath)) {
+      return fail("invalidScaffoldDirs", `Invalid or duplicate scaffold directory entry: ${dirPath}`, dirPath);
+    }
+    seenScaffolds.add(dirPath);
+  }
+
+  return { ok: true, manifest: candidate };
+}
+
+/**
+ * Covers: TR-PKG-3, TR-MOD-1, BRANCH-PARSE-SUCCESS
+ * Parses and validates an untrusted JSON payload into a version-1 `ReleaseManifest`, failing
+ * closed on syntax errors, unsupported schema versions, malformed shapes, invalid file entries,
+ * or invalid scaffold directories.
+ *
+ * @example
+ * ```ts
+ * import { EMPTY_SCAFFOLD_DIRS, parseReleaseManifest } from "./manifest-contract.ts";
+ * const json = JSON.stringify({
+ *   schemaVersion: 1,
+ *   packageVersion: "0.1.0",
+ *   files: { "AGENTS.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" },
+ *   emptyDirs: EMPTY_SCAFFOLD_DIRS,
+ * });
+ * const result = parseReleaseManifest({}, {}, { json });
+ * ```
+ */
+export function parseReleaseManifest(_deps: ParseReleaseManifestDeps, _params: ParseReleaseManifestParams, payload: unknown): ParseReleaseManifestReturn {
+  if (!isParseReleaseManifestPayload(payload)) {
+    return fail("invalidJson", "Payload must be an object with a string json property.");
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(payload.json);
+  } catch (caught: unknown) {
+    return fail("invalidJson", errorMessage(caught, "Manifest JSON could not be parsed."));
+  }
+  return validateReleaseManifestInvariants(parsed);
+}
+
+/**
+ * Covers: TR-PKG-3, TR-VER-1, BRANCH-SERIALIZE-SUCCESS
+ * Validates a `ReleaseManifest` and serializes it to deterministic 2-space UTF-8 JSON with
+ * lexicographically sorted `files` keys, canonical `EMPTY_SCAFFOLD_DIRS` order, and a trailing
+ * newline.
+ *
+ * @example
+ * ```ts
+ * import { EMPTY_SCAFFOLD_DIRS, serializeReleaseManifest } from "./manifest-contract.ts";
+ * const result = serializeReleaseManifest({}, {}, {
+ *   schemaVersion: 1,
+ *   packageVersion: "0.1.0",
+ *   files: { "AGENTS.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" },
+ *   emptyDirs: EMPTY_SCAFFOLD_DIRS,
+ * });
+ * ```
+ */
+export function serializeReleaseManifest(_deps: SerializeReleaseManifestDeps, _params: SerializeReleaseManifestParams, payload: ReleaseManifest): SerializeReleaseManifestReturn {
+  const validated = validateReleaseManifestInvariants(payload);
+  if (!validated.ok) return validated;
+  const sortedFiles: Record<string, string> = {};
+  for (const key of Object.keys(validated.manifest.files).sort(compareLex)) {
+    sortedFiles[key] = validated.manifest.files[key];
+  }
+  const canonical: ReleaseManifest = {
+    schemaVersion: MANIFEST_SCHEMA_VERSION,
+    packageVersion: validated.manifest.packageVersion,
+    files: sortedFiles,
+    emptyDirs: [...EMPTY_SCAFFOLD_DIRS],
+  };
+  return { ok: true, json: `${JSON.stringify(canonical, null, 2)}\n` };
+}
