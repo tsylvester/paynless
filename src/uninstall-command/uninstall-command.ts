@@ -257,3 +257,212 @@
  *   preservedConflictItems, missingConflictItems, removedGitkeepPaths, preservedGitkeepPaths,
  *   removedDirs, preservedDirs, lockRemoved, excludeResult }`.
  */
+
+import path from "node:path";
+
+import type { RecordedConflictItem } from "../conflict-staging/conflict-staging.interface.ts";
+import {
+  cleanupGitkeepFiles,
+  cleanupManagedFiles,
+  collectPruneCandidates,
+  compareLex,
+  errorMessage,
+  failOwn,
+  pruneEmptyDirectories,
+} from "./uninstall-command.internal.ts";
+import type {
+  UninstallCommandDeps,
+  UninstallCommandExcludeResult,
+  UninstallCommandParams,
+  UninstallCommandPayload,
+  UninstallCommandReturn,
+} from "./uninstall-command.interface.ts";
+
+export {
+  UNINSTALL_COMMAND_ERROR_CODES,
+  UNINSTALL_COMMAND_OWN_ERROR_CODES,
+} from "./uninstall-command.interface.ts";
+export type {
+  CleanupConflictsHandleFn,
+  HashRawBytesHandleFn,
+  ParseReleaseManifestHandleFn,
+  ReadPaynlessLockHandleFn,
+  RemoveEmptyDirFn,
+  RemovePaynlessLockHandleFn,
+  RunUninstallFn,
+  SyncLocalExcludeBlockHandleFn,
+  UninstallCommandConflictStagingErrorReturn,
+  UninstallCommandDeps,
+  UninstallCommandErrorCode,
+  UninstallCommandErrorReturn,
+  UninstallCommandExcludeResult,
+  UninstallCommandManifestContractErrorReturn,
+  UninstallCommandOwnErrorCode,
+  UninstallCommandOwnErrorReturn,
+  UninstallCommandParams,
+  UninstallCommandPayload,
+  UninstallCommandRepoStateErrorReturn,
+  UninstallCommandReturn,
+  UninstallCommandSuccessReturn,
+} from "./uninstall-command.interface.ts";
+export {
+  isUninstallCommandConflictStagingErrorReturn,
+  isUninstallCommandDeps,
+  isUninstallCommandErrorCode,
+  isUninstallCommandErrorReturn,
+  isUninstallCommandExcludeResult,
+  isUninstallCommandManifestContractErrorReturn,
+  isUninstallCommandOwnErrorCode,
+  isUninstallCommandOwnErrorReturn,
+  isUninstallCommandParams,
+  isUninstallCommandPayload,
+  isUninstallCommandRepoStateErrorReturn,
+  isUninstallCommandReturn,
+  isUninstallCommandSuccessReturn,
+} from "./uninstall-command.guard.ts";
+
+export const MANIFEST_FILENAME = "paynless-manifest.json";
+
+/**
+ * Covers: TR-CMD-4, TR-MOD-1, TR-VER-1, BRANCH-UNINSTALL-SUCCESS-STANDARD, BRANCH-UNINSTALL-SUCCESS-LOCAL
+ * Executes the hash-verified non-destructive `uninstall` routine: validates the lock and release
+ * manifest before any deletion, removes unmodified managed files while preserving locally
+ * modified ones, cleans `.agent/incoming/` and unmodified conflict items, removes empty recorded
+ * `.gitkeep` files, deletes `.agent/paynless.lock.json`, prunes empty directories deepest-first,
+ * and strips the managed exclude block when `lock.local === true`.
+ *
+ * @example
+ * ```ts
+ * import { runUninstall } from "./uninstall-command.ts";
+ * const standard = await runUninstall(deps, {}, { repoRoot: "/repo", packageRoot: "/pkg" });
+ * const local = await runUninstall(localDeps, {}, { repoRoot: "/repo", packageRoot: "/pkg" });
+ * ```
+ */
+export async function runUninstall(
+  deps: UninstallCommandDeps,
+  _params: UninstallCommandParams,
+  payload: UninstallCommandPayload,
+): Promise<UninstallCommandReturn> {
+  if (payload.repoRoot.trim().length === 0) {
+    return failOwn("invalidInput", "Repository root must be a non-empty string.");
+  }
+  if (payload.packageRoot.trim().length === 0) {
+    return failOwn("invalidInput", "Package root must be a non-empty string.");
+  }
+
+  const lockRes = await deps.readPaynlessLock({ repoRoot: payload.repoRoot });
+  if (!lockRes.ok) {
+    return {
+      ok: false,
+      code: "repoState",
+      message: lockRes.message,
+      cause: lockRes,
+    };
+  }
+  const lock = lockRes.lock;
+
+  const manifestPath = path.resolve(payload.packageRoot, MANIFEST_FILENAME);
+  let manifestJson: string;
+  try {
+    manifestJson = await deps.readTextFile(manifestPath);
+  } catch (caught: unknown) {
+    return failOwn(
+      "ioFailure",
+      errorMessage(caught, `Failed to read ${MANIFEST_FILENAME}.`),
+      manifestPath,
+    );
+  }
+
+  const manifestRes = deps.parseReleaseManifest({ json: manifestJson });
+  if (!manifestRes.ok) {
+    return {
+      ok: false,
+      code: "manifestContract",
+      message: manifestRes.message,
+      cause: manifestRes,
+    };
+  }
+
+  const managedOutcome = await cleanupManagedFiles(deps, payload.repoRoot, lock.files);
+  if (!managedOutcome.ok) return managedOutcome;
+
+  const conflictItems: RecordedConflictItem[] = Object.keys(lock.conflictFiles)
+    .sort(compareLex)
+    .map((itemPath) => ({ path: itemPath, sha256: lock.conflictFiles[itemPath] }));
+  const conflictRes = await deps.cleanupConflicts(
+    { repoRoot: payload.repoRoot },
+    { conflictItems },
+  );
+  if (!conflictRes.ok) {
+    return {
+      ok: false,
+      code: "conflictStaging",
+      message: conflictRes.message,
+      cause: conflictRes,
+    };
+  }
+
+  const gitkeepOutcome = await cleanupGitkeepFiles(deps, payload.repoRoot, lock.gitkeepPaths);
+  if (!gitkeepOutcome.ok) return gitkeepOutcome;
+
+  const removeLockRes = await deps.removePaynlessLock({ repoRoot: payload.repoRoot });
+  if (!removeLockRes.ok) {
+    return {
+      ok: false,
+      code: "repoState",
+      message: removeLockRes.message,
+      cause: removeLockRes,
+    };
+  }
+
+  const candidates = collectPruneCandidates(
+    lock,
+    managedOutcome.removedFiles,
+    conflictRes.removedConflictItems,
+    gitkeepOutcome.removedGitkeepPaths,
+  );
+  const pruneOutcome = await pruneEmptyDirectories(
+    deps,
+    payload.repoRoot,
+    candidates,
+    lock.createdDirs,
+  );
+  if (!pruneOutcome.ok) return pruneOutcome;
+
+  let excludeResult: UninstallCommandExcludeResult = null;
+  if (lock.local) {
+    const excludeRes = await deps.syncLocalExcludeBlock(
+      { mode: "remove" },
+      { repoRoot: payload.repoRoot, paths: [] },
+    );
+    if (!excludeRes.ok) {
+      return {
+        ok: false,
+        code: "repoState",
+        message: excludeRes.message,
+        cause: excludeRes,
+      };
+    }
+    excludeResult = excludeRes;
+  }
+
+  return {
+    ok: true,
+    local: lock.local,
+    packageVersion: lock.packageVersion,
+    removedFiles: managedOutcome.removedFiles,
+    preservedModifiedFiles: managedOutcome.preservedModifiedFiles,
+    missingManagedFiles: managedOutcome.missingManagedFiles,
+    conflictedPaths: [...lock.conflictedPaths].sort(compareLex),
+    incomingRemoved: conflictRes.incomingRemoved,
+    removedConflictItems: [...conflictRes.removedConflictItems].sort(compareLex),
+    preservedConflictItems: [...conflictRes.preservedConflictItems].sort(compareLex),
+    missingConflictItems: [...conflictRes.missingConflictItems].sort(compareLex),
+    removedGitkeepPaths: gitkeepOutcome.removedGitkeepPaths,
+    preservedGitkeepPaths: gitkeepOutcome.preservedGitkeepPaths,
+    removedDirs: pruneOutcome.removedDirs,
+    preservedDirs: pruneOutcome.preservedDirs,
+    lockRemoved: removeLockRes.removed,
+    excludeResult,
+  };
+}
