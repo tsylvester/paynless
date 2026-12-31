@@ -1,41 +1,49 @@
-✔ closed-set command, error code, and exit code guards accept valid members only (1.5314ms)
-✔ isInstallCliInvocation and isCliInvocation satisfy the 6-case guard checklist (0.2926ms)
-✔ isCliMissingCommandError satisfies the 6-case guard checklist (0.3232ms)
-✔ isCliUnknownCommandError satisfies the 6-case guard checklist (0.2621ms)
-✔ isCliInvalidFlagsError satisfies the 6-case guard checklist (0.4024ms)
-✔ isCliInvalidInputError satisfies the 6-case guard checklist (0.1978ms)
-✔ isCliRepoStateError satisfies the 6-case guard checklist (0.3626ms)
-✔ isCliInstallCommandError satisfies the 6-case guard checklist (0.3551ms)
-✔ isParseCliInvocationErrorReturn and isCliRouterError cover all variants (0.2643ms)
-✔ closed-set command, exit code, and error code types admit exact members (0.7713ms)
-✔ CliRouterError variants have required surfaces and compose cleanly (0.1848ms)
-✔ WriteStreamFn and collaborator handle types have exact signatures (0.1511ms)
-✔ ParseCliInvocationFn types and signature match contract (0.7079ms)
-✔ RunCliFn types and signature match contract (0.2404ms)
-✔ isWriteStreamPayload and isWriteStreamResult satisfy the 6-case guard checklist (1.0068ms)
-✔ empty-record deps and params guards accept plain objects and reject non-objects (0.2406ms)
-✔ isParseCliInvocationPayload satisfies the 6-case guard checklist (1.0391ms)
-✔ isParseCliInvocationSuccessReturn and isParseCliInvocationReturn satisfy the 6-case checklist (0.7837ms)
-✔ isRunCliDeps satisfies the 6-case guard checklist (0.2803ms)
-✔ isRunCliPayload satisfies the 6-case guard checklist (0.2498ms)
-✔ isRunCliSuccessReturn satisfies the 6-case guard checklist (0.5543ms)
-✔ isRunCliErrorReturn and isRunCliReturn satisfy the 6-case guard checklist (0.398ms)
-✔ closed-set command and error code tuples hold exact unique members (2.0755ms)
-✔ parseCliInvocation refuses missing or flag-only command verb (0.3478ms)
-✔ parseCliInvocation refuses unknown or unwired subcommands (0.2379ms)
-✔ parseCliInvocation refuses invalid, duplicate, or unexpected install arguments (0.2498ms)
-✔ parseCliInvocation accepts standard and --local install invocations (0.2153ms)
-✔ runCli refuses malformed unknown payloads before git or install (3.1973ms)
-✔ runCli refuses invalid args before git or install and preserves parse error (0.4905ms)
-✔ runCli fails closed on git precondition failure and wraps repoState error unchanged (0.4281ms)
-✔ runCli wraps installCommand errors unchanged and writes stderr diagnostic (0.5157ms)
-✔ runCli dispatches standard install and renders plain-text report to stdout (0.5336ms)
-✔ runCli dispatches --local install and renders local exclude status to stdout (0.3003ms)
-ℹ tests 33
+✔ isStoryUs5Scenario validates closed-set members (0.9441ms)
+✔ isStoryUs5RunTarget validates closed-set members (0.1471ms)
+✔ isStoryUs5ErrorCode validates closed-set members (0.1334ms)
+✔ isStoryUs5Params accepts the valid default (0.1596ms)
+✔ isStoryUs5Params accepts valid overrides (0.1296ms)
+✔ isStoryUs5Params rejects non-objects (0.1165ms)
+✔ isStoryUs5Params rejects each corrupted property (0.1512ms)
+✔ isStoryUs5Params rejects each omitted required property (0.1211ms)
+✔ isStoryUs5ScenarioCheck accepts the valid default (0.1538ms)
+✔ isStoryUs5ScenarioCheck accepts valid overrides (0.2217ms)
+✔ isStoryUs5ScenarioCheck rejects non-objects (0.121ms)
+✔ isStoryUs5ScenarioCheck rejects each corrupted property (0.117ms)
+✔ isStoryUs5ScenarioCheck rejects each omitted required property (0.1259ms)
+✔ isStoryUs5SuccessReturn accepts the valid default (0.1383ms)
+✔ isStoryUs5SuccessReturn accepts valid overrides (0.0848ms)
+✔ isStoryUs5SuccessReturn rejects non-objects (0.08ms)
+✔ isStoryUs5SuccessReturn rejects each corrupted property (0.1219ms)
+✔ isStoryUs5SuccessReturn rejects each omitted required property (0.1086ms)
+✔ isStoryUs5ErrorReturn accepts the valid default (0.1244ms)
+✔ isStoryUs5ErrorReturn accepts valid overrides (0.0679ms)
+✔ isStoryUs5ErrorReturn rejects non-objects (0.0694ms)
+✔ isStoryUs5ErrorReturn rejects each corrupted property (0.0956ms)
+✔ isStoryUs5ErrorReturn rejects each omitted required property (0.1042ms)
+✔ isStoryUs5Return validates both union arms and rejects non-members (0.121ms)
+✔ StoryUs5Scenario admits all US-5 scenario tags without duplicates (1.2741ms)
+✔ StoryUs5RunTarget admits all and StoryUs5Scenario without duplicates (0.1227ms)
+✔ StoryUs5ErrorCode admits all US-5 error codes without duplicates (0.1202ms)
+✔ StoryUs5Params has the required surface (0.1105ms)
+✔ StoryUs5ScenarioCheck has the required surface (0.1128ms)
+✔ StoryUs5SuccessReturn has the required surface (0.1031ms)
+✔ StoryUs5ErrorReturn has the required surface (0.1036ms)
+✔ StoryUs5SuccessReturn is a member of StoryUs5Return (0.0978ms)
+✔ StoryUs5ErrorReturn is a member of StoryUs5Return (0.152ms)
+✔ RunStoryUs5 has the required params surface (0.2192ms)
+✔ RunStoryUs5 resolves to its declared success type (0.1253ms)
+✔ RunStoryUs5 resolves to its declared error type (0.0935ms)
+✔ story-us-5 exports canonical closed-set tuples and runStoryUs5 (0.7919ms)
+﹣ runStoryUs5 returns typed pack-failed error when npm pack fails and discriminates unexpected pack success (0.1046ms) # story test runs only when PAYNLESS_RUN_STORY_TESTS=1
+﹣ runStoryUs5 verifies uninstall on a standard installed consumer repository (0.0813ms) # story test runs only when PAYNLESS_RUN_STORY_TESTS=1
+﹣ runStoryUs5 verifies uninstall on a --local borrowed repository (0.0749ms) # story test runs only when PAYNLESS_RUN_STORY_TESTS=1
+﹣ runStoryUs5 verifies uninstall refuses a git repository without a lockfile (0.0952ms) # story test runs only when PAYNLESS_RUN_STORY_TESTS=1
+ℹ tests 41
 ℹ suites 0
-ℹ pass 33
+ℹ pass 37
 ℹ fail 0
 ℹ cancelled 0
-ℹ skipped 0
+ℹ skipped 4
 ℹ todo 0
-ℹ duration_ms 196.6855
+ℹ duration_ms 120.681
