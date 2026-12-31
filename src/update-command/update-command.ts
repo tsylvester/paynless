@@ -303,3 +303,296 @@
  *   local: true, previousVersion, packageVersion, updatedFiles, conflictedPaths,
  *   stagedConflicts, conflictFiles, createdDirs, gitkeepPaths, lockPath, excludeResult }`.
  */
+
+import path from "node:path";
+
+import type { PaynlessLock } from "../repo-state/repo-state.interface.ts";
+import type {
+  PlanUpdateDiffDeps,
+  PlanUpdateDiffParams,
+  PlanUpdateDiffPayload,
+  PlanUpdateDiffReturn,
+  UpdateCommandDeps,
+  UpdateCommandParams,
+  UpdateCommandPayload,
+  UpdateCommandReturn,
+} from "./update-command.interface.ts";
+import {
+  isUpdateCommandParams,
+  isUpdateCommandPayload,
+} from "./update-command.guard.ts";
+import {
+  applyDiffActions,
+  collectLocalExcludePaths,
+  compareLex,
+  computeUpdateDiffPlan,
+  ensureScaffoldDirs,
+  errorMessage,
+  failOwn,
+  GIT_TRACKED_DOCS_SCAFFOLDS,
+  INCOMING_DIR_RELATIVE_PATH,
+  inspectDiskDigests,
+  loadVerifiedSourceBytes,
+  MANIFEST_FILENAME,
+  maybeDelegateToLatest,
+  UPDATE_DELEGATION_GUARD_ENV,
+  writeStandardGitkeeps,
+} from "./update-command.helpers.ts";
+
+export {
+  UPDATE_COMMAND_ERROR_CODES,
+  UPDATE_COMMAND_OWN_ERROR_CODES,
+  UPDATE_CONFLICT_REASONS,
+  UPDATE_DIFF_ACTION_KINDS,
+} from "./update-command.interface.ts";
+export type {
+  DelegateToLatestFn,
+  DelegateToLatestRequest,
+  DelegateToLatestResult,
+  DiskDigestValue,
+  HashRawBytesHandleFn,
+  ParseReleaseManifestHandleFn,
+  PathExistsFn,
+  PlanUpdateDiffDeps,
+  PlanUpdateDiffFn,
+  PlanUpdateDiffParams,
+  PlanUpdateDiffPayload,
+  PlanUpdateDiffReturn,
+  PlanUpdateDiffSuccessReturn,
+  ReadPaynlessLockHandleFn,
+  ResolveLatestVersionFn,
+  ResolveLatestVersionRequest,
+  ResolveLatestVersionResult,
+  RunUpdateFn,
+  StageConflictHandleFn,
+  SyncLocalExcludeBlockHandleFn,
+  UpdateCommandConflictStagingErrorReturn,
+  UpdateCommandDelegatedSuccessReturn,
+  UpdateCommandDeps,
+  UpdateCommandErrorCode,
+  UpdateCommandErrorReturn,
+  UpdateCommandExcludeResult,
+  UpdateCommandLocalSuccessReturn,
+  UpdateCommandManifestContractErrorReturn,
+  UpdateCommandOwnErrorCode,
+  UpdateCommandOwnErrorReturn,
+  UpdateCommandParams,
+  UpdateCommandPayload,
+  UpdateCommandRepoStateErrorReturn,
+  UpdateCommandReturn,
+  UpdateCommandSuccessReturn,
+  UpdateConflictReason,
+  UpdateDiffAction,
+  UpdateDiffActionKind,
+  UpdateDiffConflictAction,
+  UpdateDiffWriteAction,
+  WriteFileBytesFn,
+  WritePaynlessLockHandleFn,
+} from "./update-command.interface.ts";
+export {
+  isDelegateToLatestRequest,
+  isDelegateToLatestResult,
+  isDiskDigestValue,
+  isPlanUpdateDiffDeps,
+  isPlanUpdateDiffParams,
+  isPlanUpdateDiffPayload,
+  isPlanUpdateDiffReturn,
+  isPlanUpdateDiffSuccessReturn,
+  isResolveLatestVersionRequest,
+  isResolveLatestVersionResult,
+  isUpdateCommandConflictStagingErrorReturn,
+  isUpdateCommandDelegatedSuccessReturn,
+  isUpdateCommandDeps,
+  isUpdateCommandErrorCode,
+  isUpdateCommandErrorReturn,
+  isUpdateCommandExcludeResult,
+  isUpdateCommandLocalSuccessReturn,
+  isUpdateCommandManifestContractErrorReturn,
+  isUpdateCommandOwnErrorCode,
+  isUpdateCommandOwnErrorReturn,
+  isUpdateCommandParams,
+  isUpdateCommandPayload,
+  isUpdateCommandRepoStateErrorReturn,
+  isUpdateCommandReturn,
+  isUpdateCommandSuccessReturn,
+  isUpdateConflictReason,
+  isUpdateDiffAction,
+  isUpdateDiffActionKind,
+  isUpdateDiffConflictAction,
+  isUpdateDiffWriteAction,
+} from "./update-command.guard.ts";
+
+export {
+  GIT_TRACKED_DOCS_SCAFFOLDS,
+  INCOMING_DIR_RELATIVE_PATH,
+  MANIFEST_FILENAME,
+  UPDATE_DELEGATION_GUARD_ENV,
+};
+
+/**
+ * Covers: TR-CMD-2, TR-MOD-1, TR-VER-1, BRANCH-PLAN-SUCCESS
+ * Deterministically classifies every allowlisted path in `payload.manifestFiles` in
+ * lexicographical `path.posix` order without performing any I/O.
+ *
+ * @example
+ * ```ts
+ * import assert from "node:assert/strict";
+ * import { planUpdateDiff } from "./update-command.ts";
+ * const sha = "a".repeat(64);
+ * const plan = planUpdateDiff({}, {}, { manifestFiles: { "AGENTS.md": sha }, lockFiles: {}, conflictedPaths: [], diskDigests: { "AGENTS.md": null } });
+ * assert.equal(plan.ok, true);
+ * ```
+ */
+export function planUpdateDiff(
+  _deps: PlanUpdateDiffDeps,
+  _params: PlanUpdateDiffParams,
+  payload: PlanUpdateDiffPayload,
+): PlanUpdateDiffReturn {
+  return computeUpdateDiffPlan(payload);
+}
+
+/**
+ * Covers: TR-CMD-2, TR-MOD-1, TR-VER-1, BRANCH-UPDATE-DELEGATED-SUCCESS, BRANCH-UPDATE-SUCCESS-STANDARD, BRANCH-UPDATE-SUCCESS-LOCAL
+ * Executes the safe hash-gated `update` routine with optional single-hop `paynless@latest`
+ * delegation, conflict staging, mode-aware `.gitkeep` creation, lock persistence, and
+ * `--local` exclude block refresh.
+ *
+ * @example
+ * ```ts
+ * import { runUpdate } from "./update-command.ts";
+ * const res = await runUpdate(deps, { allowDelegation: true, delegationGuardActive: false }, { repoRoot: "/repo", packageRoot: "/pkg", currentPackageVersion: "0.1.0" });
+ * ```
+ */
+export async function runUpdate(
+  deps: UpdateCommandDeps,
+  params: UpdateCommandParams,
+  payload: UpdateCommandPayload,
+): Promise<UpdateCommandReturn> {
+  if (!isUpdateCommandParams(params) || !isUpdateCommandPayload(payload)) {
+    return failOwn(
+      "invalidInput",
+      "Repository root, package root, and current package version must be non-empty strings.",
+    );
+  }
+
+  const lockRead = await deps.readPaynlessLock({ repoRoot: payload.repoRoot });
+  if (!lockRead.ok) {
+    return { ok: false, code: "repoState", message: lockRead.message, cause: lockRead };
+  }
+  const existingLock = lockRead.lock;
+
+  const delegation = await maybeDelegateToLatest(deps, params, payload);
+  if (!delegation.ok) return delegation;
+  if (delegation.delegated) return delegation;
+
+  let manifestJson: string;
+  try {
+    manifestJson = await deps.readTextFile(path.resolve(payload.packageRoot, MANIFEST_FILENAME));
+  } catch (caught: unknown) {
+    return failOwn("ioFailure", errorMessage(caught, `Failed to read ${MANIFEST_FILENAME}.`), MANIFEST_FILENAME);
+  }
+  const parsedManifest = deps.parseReleaseManifest({ json: manifestJson });
+  if (!parsedManifest.ok) {
+    return { ok: false, code: "manifestContract", message: parsedManifest.message, cause: parsedManifest };
+  }
+  const { manifest } = parsedManifest;
+  const sortedPaths = Object.keys(manifest.files).sort(compareLex);
+
+  const verifiedSources = await loadVerifiedSourceBytes(deps, payload.packageRoot, sortedPaths, manifest.files);
+  if (!verifiedSources.ok) return verifiedSources;
+
+  const inspectedDisk = await inspectDiskDigests(deps, payload.repoRoot, sortedPaths);
+  if (!inspectedDisk.ok) return inspectedDisk;
+
+  const diffPlan = planUpdateDiff({}, {}, {
+    manifestFiles: manifest.files,
+    lockFiles: existingLock.files,
+    conflictedPaths: existingLock.conflictedPaths,
+    diskDigests: inspectedDisk.diskDigests,
+  });
+  if (!diffPlan.ok) return diffPlan;
+
+  const scaffolds = await ensureScaffoldDirs(deps, payload.repoRoot, manifest.emptyDirs);
+  if (!scaffolds.ok) return scaffolds;
+
+  const applied = await applyDiffActions(
+    deps,
+    payload.repoRoot,
+    manifest.packageVersion,
+    existingLock,
+    diffPlan.actions,
+    verifiedSources.sourceBytesByPath,
+  );
+  if (!applied.ok) return applied;
+
+  const gitkeeps = await writeStandardGitkeeps(
+    deps,
+    payload.repoRoot,
+    existingLock,
+    scaffolds.newlyCreatedDirs,
+    applied.nextLockFiles,
+    applied.nextConflictFiles,
+  );
+  if (!gitkeeps.ok) return gitkeeps;
+
+  const createdDirs = [...new Set([...existingLock.createdDirs, ...scaffolds.newlyCreatedDirs])].sort(compareLex);
+  const lock: PaynlessLock = {
+    schemaVersion: 1,
+    packageVersion: manifest.packageVersion,
+    local: existingLock.local,
+    files: applied.nextLockFiles,
+    conflictedPaths: applied.conflictedPaths,
+    createdDirs,
+    gitkeepPaths: gitkeeps.gitkeepPaths,
+    conflictFiles: applied.nextConflictFiles,
+  };
+  const lockResult = await deps.writePaynlessLock({ repoRoot: payload.repoRoot, lock });
+  if (!lockResult.ok) {
+    return { ok: false, code: "repoState", message: lockResult.message, cause: lockResult };
+  }
+  if (!existingLock.local) {
+    return {
+      ok: true,
+      delegated: false,
+      local: false,
+      previousVersion: existingLock.packageVersion,
+      packageVersion: manifest.packageVersion,
+      updatedFiles: applied.updatedFiles,
+      conflictedPaths: applied.conflictedPaths,
+      stagedConflicts: applied.stagedConflicts,
+      conflictFiles: applied.nextConflictFiles,
+      createdDirs,
+      gitkeepPaths: gitkeeps.gitkeepPaths,
+      lockPath: lockResult.lockPath,
+      excludeResult: null,
+    };
+  }
+  const excludePaths = collectLocalExcludePaths(
+    applied.nextLockFiles,
+    applied.conflictedPaths,
+    applied.nextConflictFiles,
+    createdDirs,
+  );
+  const excludeResult = await deps.syncLocalExcludeBlock(
+    { mode: "upsert" },
+    { repoRoot: payload.repoRoot, paths: excludePaths },
+  );
+  if (!excludeResult.ok) {
+    return { ok: false, code: "repoState", message: excludeResult.message, cause: excludeResult };
+  }
+  return {
+    ok: true,
+    delegated: false,
+    local: true,
+    previousVersion: existingLock.packageVersion,
+    packageVersion: manifest.packageVersion,
+    updatedFiles: applied.updatedFiles,
+    conflictedPaths: applied.conflictedPaths,
+    stagedConflicts: applied.stagedConflicts,
+    conflictFiles: applied.nextConflictFiles,
+    createdDirs,
+    gitkeepPaths: gitkeeps.gitkeepPaths,
+    lockPath: lockResult.lockPath,
+    excludeResult,
+  };
+}
