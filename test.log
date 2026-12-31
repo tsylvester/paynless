@@ -1,61 +1,51 @@
-✔ isStoryUs6BranchId accepts declared members and rejects invalid values (0.9528ms)
-✔ isStoryUs6RunTarget accepts declared targets and rejects invalid values (0.1445ms)
-✔ isStoryUs6ErrorCode accepts declared codes and rejects invalid values (0.1331ms)
-✔ isStoryUs6ExitCode accepts safe integers and null and rejects invalid values (0.142ms)
-✔ isStoryUs6Params accepts the valid default (0.1717ms)
-✔ isStoryUs6Params accepts valid overrides (0.1018ms)
-✔ isStoryUs6Params rejects non-objects (0.1041ms)
-✔ isStoryUs6Params rejects each corrupted property (0.1332ms)
-✔ isStoryUs6Params rejects each omitted required property (0.1331ms)
-✔ isStoryUs6BranchCheck accepts the valid default (0.2058ms)
-✔ isStoryUs6BranchCheck accepts valid overrides (0.1249ms)
-✔ isStoryUs6BranchCheck rejects non-objects (0.0989ms)
-✔ isStoryUs6BranchCheck rejects each corrupted property (0.1182ms)
-✔ isStoryUs6BranchCheck rejects each omitted required property (0.0996ms)
-✔ isStoryUs6SuccessReturn accepts the valid default (0.1299ms)
-✔ isStoryUs6SuccessReturn accepts valid overrides (0.0846ms)
-✔ isStoryUs6SuccessReturn rejects non-objects (0.091ms)
-✔ isStoryUs6SuccessReturn rejects each corrupted property (0.1073ms)
-✔ isStoryUs6SuccessReturn rejects each omitted required property (0.0733ms)
-✔ isStoryUs6ErrorReturn accepts the valid default (0.0981ms)
-✔ isStoryUs6ErrorReturn accepts valid overrides (0.0714ms)
-✔ isStoryUs6ErrorReturn rejects non-objects (0.0672ms)
-✔ isStoryUs6ErrorReturn rejects each corrupted property (0.0984ms)
-✔ isStoryUs6ErrorReturn rejects each omitted required property (0.0915ms)
-✔ isStoryUs6ErrorReturn handles optional branch property (0.0803ms)
-✔ isStoryUs6Return accepts both union arms and rejects invalid values (0.1028ms)
-✔ isRunStoryUs6 accepts functions and rejects non-functions (0.0804ms)
-✔ StoryUs6BranchId admits all US-6 branch identifiers without duplicates (1.3033ms)
-✔ StoryUs6RunTarget admits all and every StoryUs6BranchId without duplicates (0.1254ms)
-✔ StoryUs6ErrorCode admits all US-6 error codes without duplicates (0.1173ms)
-✔ StoryUs6ExitCode admits numbers and null (0.0989ms)
-✔ StoryUs6Params has the required surface (0.1246ms)
-✔ StoryUs6BranchCheck has the required surface (0.1023ms)
-✔ StoryUs6SuccessReturn has the required surface (0.102ms)
-✔ StoryUs6ErrorReturn has the required surface (0.5504ms)
-✔ StoryUs6SuccessReturn is a member of StoryUs6Return (0.1413ms)
-✔ StoryUs6ErrorReturn is a member of StoryUs6Return (0.1745ms)
-✔ RunStoryUs6 has the required params surface (0.1203ms)
-✔ RunStoryUs6 returns its declared StoryUs6SuccessReturn arm (0.0863ms)
-✔ RunStoryUs6 returns its declared StoryUs6ErrorReturn arm (0.088ms)
-✔ parseDryRunJsonFiles extracts JSON array between leading prepack and trailing postpack stdout (1.5655ms)
-✔ parseDryRunJsonFiles fails closed on invalid JSON, unexpected shape, and malformed entries (0.2638ms)
-✔ verifyPackFileList accepts all 16 allowlist paths plus .agent/orchestrate/ with zero exclusions (0.2909ms)
-✔ verifyPackFileList rejects missing allowlist paths and missing .agent/orchestrate/ (0.27ms)
-✔ verifyPackFileList rejects every excluded path category (0.5043ms)
-✔ verifyPackedManifest accepts valid manifest with trailing-slash emptyDirs matching EMPTY_SCAFFOLD_DIRS (3.4226ms)
-✔ verifyPackedManifest rejects non-trailing-slash emptyDirs, invalid packageVersion, and forbidden file keys (5.6633ms)
-✔ verifyPackedManifest converts unexpected filesystem read errors into typed error return (2.2861ms)
-﹣ US-6 dry-run, local pack, packlist verification, manifest hashes, and postpack cleanup (0.8992ms) # story test runs only when PAYNLESS_RUN_STORY_TESTS=1
-﹣ US-6 prepack leak gate aborts non-zero with stderr diagnostics and zero tarball on leaked excluded file (0.0938ms) # story test runs only when PAYNLESS_RUN_STORY_TESTS=1
-﹣ US-6 prepack test gate aborts non-zero with stderr diagnostics and zero tarball on failing check (0.0749ms) # story test runs only when PAYNLESS_RUN_STORY_TESTS=1
-✔ runStoryUs6 fails closed on empty packageRootDir without running external commands (0.7747ms)
-✔ US-6 exported closed-set tuples have no repeated members (0.1694ms)
-ℹ tests 53
+✔ isStoryUs4Scenario validates closed-set members (0.9465ms)
+✔ isStoryUs4RunTarget validates closed-set members (0.1486ms)
+✔ isStoryUs4ErrorCode validates closed-set members (0.1332ms)
+✔ isStoryUs4Params accepts the valid default (0.1554ms)
+✔ isStoryUs4Params accepts valid overrides (0.1334ms)
+✔ isStoryUs4Params rejects non-objects (0.1043ms)
+✔ isStoryUs4Params rejects each corrupted property (0.1436ms)
+✔ isStoryUs4Params rejects each omitted required property (0.1248ms)
+✔ isStoryUs4ScenarioCheck accepts the valid default (0.1547ms)
+✔ isStoryUs4ScenarioCheck accepts valid overrides (0.18ms)
+✔ isStoryUs4ScenarioCheck rejects non-objects (0.1228ms)
+✔ isStoryUs4ScenarioCheck rejects each corrupted property (0.1173ms)
+✔ isStoryUs4ScenarioCheck rejects each omitted required property (0.1132ms)
+✔ isStoryUs4SuccessReturn accepts the valid default (0.1466ms)
+✔ isStoryUs4SuccessReturn accepts valid overrides (0.083ms)
+✔ isStoryUs4SuccessReturn rejects non-objects (0.075ms)
+✔ isStoryUs4SuccessReturn rejects each corrupted property (0.1077ms)
+✔ isStoryUs4SuccessReturn rejects each omitted required property (0.1077ms)
+✔ isStoryUs4ErrorReturn accepts the valid default (0.1274ms)
+✔ isStoryUs4ErrorReturn accepts valid overrides (0.0674ms)
+✔ isStoryUs4ErrorReturn rejects non-objects (0.0675ms)
+✔ isStoryUs4ErrorReturn rejects each corrupted property (0.0937ms)
+✔ isStoryUs4ErrorReturn rejects each omitted required property (0.1022ms)
+✔ isStoryUs4Return validates both union arms and rejects non-members (0.1095ms)
+✔ StoryUs4Scenario admits all US-4 scenario tags without duplicates (1.3523ms)
+✔ StoryUs4RunTarget admits all and StoryUs4Scenario without duplicates (0.1252ms)
+✔ StoryUs4ErrorCode admits all US-4 error codes without duplicates (0.1265ms)
+✔ StoryUs4Params has the required surface (0.1132ms)
+✔ StoryUs4ScenarioCheck has the required surface (0.1273ms)
+✔ StoryUs4SuccessReturn has the required surface (0.1044ms)
+✔ StoryUs4ErrorReturn has the required surface (0.1025ms)
+✔ StoryUs4SuccessReturn is a member of StoryUs4Return (0.6847ms)
+✔ StoryUs4ErrorReturn is a member of StoryUs4Return (0.1615ms)
+✔ RunStoryUs4 has the required params surface (0.1796ms)
+✔ RunStoryUs4 resolves to its declared success type (0.1258ms)
+✔ RunStoryUs4 resolves to its declared error type (0.0957ms)
+✔ story-us-4 exports canonical closed-set tuples and runStoryUs4 (0.7678ms)
+✔ runStoryUs4 rejects blank directory params with typed invalid-params error (1.0883ms)
+﹣ runStoryUs4 returns typed pack-failed error when npm pack fails and discriminates unexpected pack success (0.0925ms) # story test runs only when PAYNLESS_RUN_STORY_TESTS=1
+﹣ runStoryUs4 verifies clean installed repository with conflicted AGENTS.md exits 0 and mutates zero files (0.0907ms) # story test runs only when PAYNLESS_RUN_STORY_TESTS=1
+﹣ runStoryUs4 verifies modified .config/nextest.toml and missing docs/development-flow.md exit non-zero without disk mutation (0.0871ms) # story test runs only when PAYNLESS_RUN_STORY_TESTS=1
+﹣ runStoryUs4 verifies restored installed files return to exit 0 with zero disk mutations (0.0698ms) # story test runs only when PAYNLESS_RUN_STORY_TESTS=1
+﹣ runStoryUs4 verifies verify refuses a git repository without a lockfile and mutates zero files (0.0771ms) # story test runs only when PAYNLESS_RUN_STORY_TESTS=1
+ℹ tests 43
 ℹ suites 0
-ℹ pass 50
+ℹ pass 38
 ℹ fail 0
 ℹ cancelled 0
-ℹ skipped 3
+ℹ skipped 5
 ℹ todo 0
-ℹ duration_ms 160.6267
+ℹ duration_ms 137.2134
