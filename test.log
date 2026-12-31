@@ -1,65 +1,25 @@
-✔ isStageConflictDeps accepts valid defaults and overrides (1.0538ms)
-✔ isStageConflictDeps rejects invalid shapes (0.1757ms)
-✔ isStageConflictParams accepts valid defaults and overrides (0.1556ms)
-✔ isStageConflictParams rejects invalid shapes (0.1607ms)
-✔ isStageConflictPayload accepts valid defaults and overrides (0.2291ms)
-✔ isStageConflictPayload rejects invalid shapes (0.2557ms)
-✔ isStageConflictErrorCode validates error codes (0.1542ms)
-✔ isStageConflictSuccess validates shape and invariants (0.3164ms)
-✔ isStageConflictError validates shape and optional cause (0.2443ms)
-✔ isStageConflictReturn validates union arms (0.2076ms)
-✔ isRecordedConflictItem validates path and 64-char lowercase hex sha256 (0.2018ms)
-✔ isCleanupConflictsDeps validates method presence (0.2012ms)
-✔ isCleanupConflictsParams validates repoRoot (0.134ms)
-✔ isCleanupConflictsPayload validates conflictItems array (0.1806ms)
-✔ isCleanupConflictsErrorCode validates error codes (0.1452ms)
-✔ isCleanupConflictsSuccess validates shape (0.2313ms)
-✔ isCleanupConflictsError validates shape and optional cause (0.1912ms)
-✔ isCleanupConflictsReturn validates union arms (0.1164ms)
-✔ StageConflictDeps has the required surface (0.9464ms)
-✔ StageConflictParams has the required surface (0.1219ms)
-✔ StageConflictPayload has the required surface (0.1121ms)
-✔ StageConflictErrorCode admits all declared values (0.549ms)
-✔ StageConflictSuccess has the required surface (0.1327ms)
-✔ StageConflictError has the required surface (0.1072ms)
-✔ StageConflictSuccess is a member of StageConflictReturn (0.111ms)
-✔ StageConflictError is a member of StageConflictReturn (0.1ms)
-✔ StageConflictFn has the required deps surface (0.1319ms)
-✔ StageConflictFn has the required params surface (0.1851ms)
-✔ StageConflictFn accepts unknown payload (0.1794ms)
-✔ StageConflictFn resolves to its declared success type (0.1161ms)
-✔ StageConflictFn resolves to its declared error type (0.1132ms)
-✔ RecordedConflictItem has the required surface (0.0874ms)
-✔ CleanupConflictsDeps has the required surface (0.0776ms)
-✔ CleanupConflictsParams has the required surface (0.0709ms)
-✔ CleanupConflictsPayload has the required surface (0.1206ms)
-✔ CleanupConflictsErrorCode admits all declared values (0.0684ms)
-✔ CleanupConflictsSuccess has the required surface (0.069ms)
-✔ CleanupConflictsError has the required surface (0.0624ms)
-✔ CleanupConflictsSuccess is a member of CleanupConflictsReturn (0.0624ms)
-✔ CleanupConflictsError is a member of CleanupConflictsReturn (0.0615ms)
-✔ CleanupConflictsFn has the required deps surface (0.0626ms)
-✔ CleanupConflictsFn has the required params surface (0.0666ms)
-✔ CleanupConflictsFn accepts unknown payload (0.0599ms)
-✔ CleanupConflictsFn resolves to its declared success type (0.067ms)
-✔ CleanupConflictsFn resolves to its declared error type (0.0783ms)
-✔ stageConflict refuses invalid input without touching disk (1.8304ms)
-✔ stageConflict refuses non-confined or empty-slug paths without touching disk (0.4751ms)
-✔ stageConflict returns stageWriteFailed with exact cause when incoming write fails (0.4482ms)
-✔ stageConflict returns ledgerWriteFailed with exact cause when ledger write fails (0.4031ms)
-✔ stageConflict writes verbatim incoming bytes and owner-queue item with deterministic SHA-256 (1.1121ms)
-✔ cleanupConflicts refuses invalid input without touching disk (0.5824ms)
-✔ cleanupConflicts refuses non-conforming conflict item paths before any deletion (0.4365ms)
-✔ cleanupConflicts returns incomingRemoveFailed with exact cause on non-ENOENT removeDir error (0.2768ms)
-✔ cleanupConflicts returns conflictItemIoFailed with exact cause on readFile or removeFile I/O failure (0.439ms)
-✔ cleanupConflicts removes incoming dir and unmodified items while preserving edited and listing missing (0.6639ms)
-✔ cleanupConflicts treats absent .agent/incoming directory as no-op (0.2308ms)
-✔ stageConflict admits confined double-dot-prefixed filenames (0.2644ms)
-ℹ tests 57
+✔ StoryUs2Scenario admits all US-2 scenario tags without duplicates (0.8286ms)
+✔ StoryUs2RunTarget admits all and StoryUs2Scenario without duplicates (0.126ms)
+✔ StoryUs2Params has the required surface (0.1254ms)
+✔ StoryUs2ScenarioCheck has the required surface (0.1129ms)
+✔ StoryUs2SuccessReturn has the required surface (0.1142ms)
+✔ StoryUs2ErrorCode admits all US-2 error codes without duplicates (0.1145ms)
+✔ StoryUs2ErrorReturn has the required surface (0.098ms)
+✔ StoryUs2SuccessReturn is a member of StoryUs2Return (0.0959ms)
+✔ StoryUs2ErrorReturn is a member of StoryUs2Return (0.6114ms)
+✔ RunStoryUs2 has the required params surface (0.1855ms)
+✔ RunStoryUs2 resolves to its declared success type (0.1181ms)
+✔ RunStoryUs2 resolves to its declared error type (0.0898ms)
+﹣ runStoryUs2 returns typed pack-failed error when npm pack fails and discriminates unexpected pack success (0.7335ms) # story test runs only when PAYNLESS_RUN_STORY_TESTS=1
+﹣ runStoryUs2 verifies install --local on a borrowed standard git clone (0.1002ms) # story test runs only when PAYNLESS_RUN_STORY_TESTS=1
+﹣ runStoryUs2 verifies install --local on a borrowed git worktree (0.0782ms) # story test runs only when PAYNLESS_RUN_STORY_TESTS=1
+﹣ runStoryUs2 verifies install --local refuses a non-git directory without writing files (0.072ms) # story test runs only when PAYNLESS_RUN_STORY_TESTS=1
+﹣ runStoryUs2 verifies install --local refuses a repo with unresolvable local exclude (0.1035ms) # story test runs only when PAYNLESS_RUN_STORY_TESTS=1
+ℹ tests 17
 ℹ suites 0
-ℹ pass 57
+ℹ pass 12
 ℹ fail 0
 ℹ cancelled 0
-ℹ skipped 0
+ℹ skipped 5
 ℹ todo 0
-ℹ duration_ms 167.0919
+ℹ duration_ms 137.0221
