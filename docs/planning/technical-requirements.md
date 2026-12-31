@@ -68,7 +68,7 @@ Refined for Milestone `M-1` (`TR-PKG-1`, `TR-PKG-2`, `TR-PKG-3`, `TR-PKG-4`; `sr
 
 `TR-STATE-1`, `TR-STATE-2`, `TR-STATE-3`, and `TR-CMD-1` (`src/repo-state`, `src/conflict-staging`, `src/install-command`) are refined for Milestone `M-1` — see [docs/planning/technical-requirements/M-1.md](technical-requirements/M-1.md). Unrefined `M-2` lifecycle command requirements remain below:
 
-Per `dependency-map/lifecycle-and-state.md` (`Clusters`), `product-requirements.md` (`PR-1`–`PR-9`, `TF-3`–`TF-6`), `system-architecture.md` (`Components`, `Data Flows`, `Interfaces`, `Resilience Strategy`), `non-functional-requirements.md` (`NFR-SEC-2`, `NFR-SEC-4`, `NFR-REL-1`–`NFR-REL-5`, `NFR-UX-2`, `NFR-UX-3`), and `docs/agents/process/orchestration/owner-queue.md`:
+Per `dependency-map/lifecycle-and-state.md` (`Unrefined Clusters`), `product-requirements.md` (`PR-1`–`PR-9`, `TF-3`–`TF-6`), `system-architecture.md` (`Components`, `Data Flows`, `Interfaces`, `Resilience Strategy`), `non-functional-requirements.md` (`NFR-SEC-2`, `NFR-SEC-4`, `NFR-REL-1`–`NFR-REL-5`, `NFR-UX-2`, `NFR-UX-3`), and `docs/agents/process/orchestration/owner-queue.md`:
 
 | ID | Cluster & Port | Upstream Sources | Technical Requirement Specification |
 | --- | --- | --- | --- |
@@ -80,7 +80,7 @@ Per `dependency-map/lifecycle-and-state.md` (`Clusters`), `product-requirements.
 
 `TR-CLI-1` and `TR-CLI-2` (`src/cli-router` with `repo-state` need edge and `install-command` `wiring` edge) are refined for Milestone `M-1` — see [docs/planning/technical-requirements/M-1.md](technical-requirements/M-1.md). Unrefined `M-2` shared-equipment widening obligations remain below:
 
-Per `dependency-map/cli-entry.md` (`Clusters`), `system-architecture.md` (`Components`, `Interfaces`, `Integration Points`), `docs/agents/standards/planning/planning-documents/authoring.md` ("Shared equipment is stated by family"), and `docs/agents/standards/families/further-family.md`:
+Per `dependency-map/cli-entry.md` (`Unrefined Clusters (Remaining Shared-Equipment Wiring Edges)`), `system-architecture.md` (`Components`, `Interfaces`, `Integration Points`), `docs/agents/standards/planning/planning-documents/authoring.md` ("Shared equipment is stated by family"), and `docs/agents/standards/families/further-family.md`:
 
 | ID | Cluster & Edge | Upstream Sources | Technical Requirement Specification |
 | --- | --- | --- | --- |
@@ -235,7 +235,7 @@ Per `concept.md` (`Outcomes Sought`, `NG-3`, `OQ-1`, `OQ-4`), `success-metrics.m
 
 | Outcome Sought (`concept.md`) | Stories & Product Reqs | Governing `TR-*` Identifiers | Success Criterion (`success-metrics.md`) |
 | --- | --- | --- | --- |
-| Install, update, verify, and uninstall Paynless in any git repo via standalone `npx paynless` | `US-1`–`US-5`; `PR-4`, `PR-7`–`PR-9` | `TR-PKG-1`, `TR-STATE-1`, `TR-CMD-1`–`TR-CMD-4`, `TR-CLI-1`–`TR-CLI-5` | Owner acceptance of `US-1`–`US-5` from published unscoped `paynless` on Node 22.18+ (`0` runtime deps, `0` non-`npm`/`npx` network calls). |
+| Install, update, verify, and uninstall Paynless in any git repo via standalone `npx paynless` | `US-1`–`US-5`; `PR-4`, `PR-7`–`PR-9` | `TR-PKG-1`, `TR-STATE-1`, `TR-CMD-1`–`TR-CMD-4`, `TR-CLI-1`–`TR-CLI-5` | Owner acceptance of `US-1`–`US-5` verified against local `npm pack` tarballs (and after `US-6`, the published unscoped `paynless` package, `OQ-4`) on Node 22.18+ (`0` runtime deps, `0` non-`npm`/`npx` network calls). |
 | Ship pre-existing scripts, rules, prompts, commands, skills, and markdown structures verbatim | `US-1`–`US-3`, `US-6`; `PR-1`, `PR-2` | `TR-PKG-1`–`TR-PKG-3`, `TR-CMD-1`, `TR-CMD-2` | `.agent/drop-in/` deleted (`OQ-TA-5`); `100%` raw-byte `SHA-256` match across all 16 allowlisted paths (`0` refactored pre-existing files). |
 | Create six empty scaffold folders without shipping Paynless's internal content | `US-1`, `US-2`, `US-6`; `PR-3`, `PR-10` | `TR-PKG-2`–`TR-PKG-4`, `TR-CMD-1` | Six empty scaffold directories created on install (empty `.gitkeep` in newly created empty git-tracked `docs/` scaffolds in standard mode, none in `--local`, `REQ-3`); `0` internal files, `target/` dirs, or `*.local.(json|toml)` present in published tarballs. |
 | Never overwrite differing shared files or local edits; surface divergences in `docs/owner-queue/` | `US-1`–`US-3`, `US-5`; `PR-5`, `PR-7`, `PR-9` | `TR-STATE-1`, `TR-STATE-2`, `TR-CMD-1`, `TR-CMD-2`, `TR-CMD-4` | `0` differing shared or locally modified files overwritten or deleted; divergences staged in `.agent/incoming/` with `docs/owner-queue/paynless-conflict-<kebab-path>.md`. |
@@ -332,7 +332,7 @@ Per `concept.md` (`REQ-1`, `REQ-2`, `REQ-10`, `NG-5`, `OQ-FS-2`, `OQ-TA-5`), `sy
 
 ## Planned Clusters in Root Package `paynless`
 
-Per `system-architecture.md` (`Components`), `tech-stack.md` (`Component-to-Technology Mapping`), `dependency-map.md` (`Components`), and `dependency-map/*.md` (`Clusters`, `Threshold Splits`; `Constraints`, `OQ-DM-1`), **9 clusters** across three subgroups implement `paynless`, keeping **1 flat node folder per cluster** during `refine` (splitting only when a sub-part has a genuinely independent consumer):
+Per `system-architecture.md` (`Components`), `tech-stack.md` (`Component-to-Technology Mapping`), `dependency-map.md` (`Components`), and `dependency-map/*.md` (`Source Units (Refined)`, `Unrefined Clusters`, `Threshold Splits`; `Constraints`, `OQ-DM-1`), **9 clusters** across three subgroups implement `paynless`, keeping **1 flat node folder per cluster** during `refine` (splitting only when a sub-part has a genuinely independent consumer):
 
 | Subgroup & Cluster | Ports (`Import:` / `Export:`) | Node 22.18+ Built-Ins | Default Flat Node Folder (`src/<cluster>/`) & `TR-*` |
 | --- | --- | --- | --- |
