@@ -143,3 +143,379 @@
  *   Outcome: returns passing missing-need refusal result, or typed error result if exit code is
  *   `0`, `stderr` is empty, or any file or folder is written or modified.
  */
+
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { isStoryUs3Params } from "./story-us-3.guard.ts";
+import {
+  CHANGED_EDITED_FILE,
+  PRIOR_EXCLUDE_CONTENT,
+  SIX_WORKING_DIRS,
+  assertConflictsStaged,
+  assertPreservedFiles,
+  assertUntouchedFilesMatchRelease,
+  assertUpdatedLockfile,
+  buildAndPackNewerRelease,
+  formatProcessFailure,
+  initCommittedRepo,
+  makeCtx,
+  makeError,
+  packAndExtract,
+  readReleaseManifest,
+  resolveGitExcludePath,
+  runPackedCli,
+  snapshotTree,
+  verifyCleanGitOutput,
+  verifyLocalExcludeAfterUpdate,
+} from "./story-us-3.helpers.ts";
+import type {
+  ConflictSpec,
+  ExtraEnv,
+  PackedPair,
+  StepResult,
+} from "./story-us-3.helpers.ts";
+import type {
+  RunStoryUs3,
+  StoryUs3Params,
+  StoryUs3Return,
+  StoryUs3Scenario,
+  StoryUs3ScenarioCheck,
+} from "./story-us-3.interface.ts";
+
+export {
+  STORY_US_3_ERROR_CODES,
+  STORY_US_3_RUN_TARGETS,
+  STORY_US_3_SCENARIOS,
+} from "./story-us-3.interface.ts";
+export type {
+  RunStoryUs3,
+  StoryUs3ErrorCode,
+  StoryUs3ErrorReturn,
+  StoryUs3Params,
+  StoryUs3Return,
+  StoryUs3RunTarget,
+  StoryUs3Scenario,
+  StoryUs3ScenarioCheck,
+  StoryUs3SuccessReturn,
+} from "./story-us-3.interface.ts";
+
+const CONSUMER_FILE_REL_PATH = "consumer-project.txt";
+const CONFLICT_AGENTS_NOTE = "docs/owner-queue/paynless-conflict-agents-md.md";
+const CONFLICT_CLAUDE_NOTE = "docs/owner-queue/paynless-conflict-claude-md.md";
+const CONFLICT_README_NOTE = "docs/owner-queue/paynless-conflict-docs-development-flow-readme-md.md";
+const DELEGATION_GUARD_ENV = "PAYNLESS_UPDATE_DELEGATED";
+
+const CUSTOM_AGENTS_CONTENT = "# Consumer Custom AGENTS.md\n\nOwned by consumer repo.\n";
+const CUSTOM_CLAUDE_CONTENT = "# Consumer Custom CLAUDE.md\n\nOwned by consumer repo.\n";
+const CONSUMER_PROJECT_CONTENT = "consumer-project-sentinel\n";
+const PRIOR_GITIGNORE_CONTENT = "node_modules/\n*.log\n";
+const LOCAL_README_EDIT = "# Locally edited docs/development-flow-README.md\n\nConsumer customization.\n";
+
+function verifyUpdateStandardRepo(pair: PackedPair, workDir: string): StepResult<StoryUs3ScenarioCheck> {
+  const ctx = makeCtx("update-standard-repo", "update-standard-repo-failed");
+  const repoDir = path.join(workDir, "standard-update-repo");
+  const customAgentsBytes = Buffer.from(CUSTOM_AGENTS_CONTENT, "utf8");
+  const consumerFileBytes = Buffer.from(CONSUMER_PROJECT_CONTENT, "utf8");
+  const initCheck = initCommittedRepo(
+    repoDir,
+    [["AGENTS.md", customAgentsBytes], [CONSUMER_FILE_REL_PATH, consumerFileBytes]],
+    "standard consumer repo",
+    ctx,
+  );
+  if (!initCheck.ok) return initCheck;
+
+  const emptyEnv: ExtraEnv = {};
+  const installOut = runPackedCli(pair.baseline.extractedPackageDir, ["install"], repoDir, emptyEnv);
+  if (installOut.errorMessage !== null || installOut.status !== 0) {
+    return ctx.fail("baseline install failed in standard repo", formatProcessFailure(installOut));
+  }
+  const editedReadmeBytes = Buffer.from(LOCAL_README_EDIT, "utf8");
+  writeFileSync(path.join(repoDir, CHANGED_EDITED_FILE), editedReadmeBytes);
+
+  const guardedEnv: ExtraEnv = { [DELEGATION_GUARD_ENV]: "1" };
+  const updateOut = runPackedCli(pair.newer.extractedPackageDir, ["update"], repoDir, guardedEnv);
+  if (updateOut.errorMessage !== null || updateOut.status !== 0) {
+    return ctx.fail("update exited with non-zero status in standard repo", formatProcessFailure(updateOut));
+  }
+  if (updateOut.stdout.trim().length === 0) return ctx.fail("update printed empty stdout in standard repo", repoDir);
+
+  const manifestResult = readReleaseManifest(pair.newer.extractedPackageDir, ctx);
+  if (!manifestResult.ok) return manifestResult;
+  const conflicts: readonly ConflictSpec[] = [
+    ["AGENTS.md", CONFLICT_AGENTS_NOTE],
+    [CHANGED_EDITED_FILE, CONFLICT_README_NOTE],
+  ];
+  const skipped = new Set(["AGENTS.md", CHANGED_EDITED_FILE]);
+  const updatedCheck = assertUntouchedFilesMatchRelease(
+    repoDir,
+    pair.newer.extractedPackageDir,
+    manifestResult.value.files,
+    skipped,
+    ctx,
+  );
+  if (!updatedCheck.ok) return updatedCheck;
+  const preservedCheck = assertPreservedFiles(
+    repoDir,
+    [["AGENTS.md", customAgentsBytes], [CHANGED_EDITED_FILE, editedReadmeBytes], [CONSUMER_FILE_REL_PATH, consumerFileBytes]],
+    ctx,
+  );
+  if (!preservedCheck.ok) return preservedCheck;
+  const conflictCheck = assertConflictsStaged(repoDir, pair.newer.extractedPackageDir, conflicts, ctx);
+  if (!conflictCheck.ok) return conflictCheck;
+  const lockCheck = assertUpdatedLockfile(repoDir, pair.newer.version, false, manifestResult.value.files, conflicts, ctx);
+  if (!lockCheck.ok) return lockCheck;
+  return {
+    ok: true,
+    value: {
+      scenario: ctx.scenario,
+      passed: true,
+      detail: `verified standard update to ${pair.newer.version} in ${repoDir}`,
+    },
+  };
+}
+
+function verifyUpdateLocalRepo(pair: PackedPair, workDir: string): StepResult<StoryUs3ScenarioCheck> {
+  const ctx = makeCtx("update-local-repo", "update-local-repo-failed");
+  const repoDir = path.join(workDir, "local-update-repo");
+  const gitignoreBytes = Buffer.from(PRIOR_GITIGNORE_CONTENT, "utf8");
+  const customClaudeBytes = Buffer.from(CUSTOM_CLAUDE_CONTENT, "utf8");
+  const initCheck = initCommittedRepo(
+    repoDir,
+    [[".gitignore", gitignoreBytes], ["CLAUDE.md", customClaudeBytes]],
+    "--local borrowed repo",
+    ctx,
+  );
+  if (!initCheck.ok) return initCheck;
+
+  const resolved = resolveGitExcludePath(repoDir);
+  if (!resolved.ok) return ctx.fail("failed to resolve info/exclude in borrowed repo", repoDir);
+  const excludePath = resolved.value;
+  mkdirSync(path.dirname(excludePath), { recursive: true });
+  writeFileSync(excludePath, PRIOR_EXCLUDE_CONTENT, "utf8");
+
+  const emptyEnv: ExtraEnv = {};
+  const installOut = runPackedCli(pair.baseline.extractedPackageDir, ["install", "--local"], repoDir, emptyEnv);
+  if (installOut.errorMessage !== null || installOut.status !== 0) {
+    return ctx.fail("baseline install --local failed in borrowed repo", formatProcessFailure(installOut));
+  }
+  const editedReadmeBytes = Buffer.from(LOCAL_README_EDIT, "utf8");
+  writeFileSync(path.join(repoDir, CHANGED_EDITED_FILE), editedReadmeBytes);
+
+  const guardedEnv: ExtraEnv = { [DELEGATION_GUARD_ENV]: "1" };
+  const updateOut = runPackedCli(pair.newer.extractedPackageDir, ["update"], repoDir, guardedEnv);
+  if (updateOut.errorMessage !== null || updateOut.status !== 0) {
+    return ctx.fail("update exited with non-zero status in --local repo", formatProcessFailure(updateOut));
+  }
+  if (updateOut.stdout.trim().length === 0) return ctx.fail("update printed empty stdout in --local repo", repoDir);
+
+  for (const workingDir of SIX_WORKING_DIRS) {
+    const gitkeepPath = path.join(repoDir, workingDir, ".gitkeep");
+    if (existsSync(gitkeepPath)) return ctx.fail(`unexpected .gitkeep created in --local mode: ${workingDir}`, gitkeepPath);
+  }
+  const manifestResult = readReleaseManifest(pair.newer.extractedPackageDir, ctx);
+  if (!manifestResult.ok) return manifestResult;
+  const conflicts: readonly ConflictSpec[] = [
+    ["CLAUDE.md", CONFLICT_CLAUDE_NOTE],
+    [CHANGED_EDITED_FILE, CONFLICT_README_NOTE],
+  ];
+  const skipped = new Set(["CLAUDE.md", CHANGED_EDITED_FILE]);
+  const updatedCheck = assertUntouchedFilesMatchRelease(
+    repoDir,
+    pair.newer.extractedPackageDir,
+    manifestResult.value.files,
+    skipped,
+    ctx,
+  );
+  if (!updatedCheck.ok) return updatedCheck;
+  const preservedCheck = assertPreservedFiles(
+    repoDir,
+    [[".gitignore", gitignoreBytes], ["CLAUDE.md", customClaudeBytes], [CHANGED_EDITED_FILE, editedReadmeBytes]],
+    ctx,
+  );
+  if (!preservedCheck.ok) return preservedCheck;
+  const conflictCheck = assertConflictsStaged(repoDir, pair.newer.extractedPackageDir, conflicts, ctx);
+  if (!conflictCheck.ok) return conflictCheck;
+  const lockCheck = assertUpdatedLockfile(repoDir, pair.newer.version, true, manifestResult.value.files, conflicts, ctx);
+  if (!lockCheck.ok) return lockCheck;
+  const excludeCheck = verifyLocalExcludeAfterUpdate(
+    excludePath,
+    manifestResult.value.files,
+    new Set(["CLAUDE.md"]),
+    conflicts,
+    ctx,
+  );
+  if (!excludeCheck.ok) return excludeCheck;
+  const statusCheck = verifyCleanGitOutput(
+    repoDir,
+    ["status", "--porcelain", "--untracked-files=all"],
+    "git status is not clean after --local update",
+    ctx,
+  );
+  if (!statusCheck.ok) return statusCheck;
+  const diffCheck = verifyCleanGitOutput(repoDir, ["diff"], "git diff is not empty after --local update", ctx);
+  if (!diffCheck.ok) return diffCheck;
+  return {
+    ok: true,
+    value: {
+      scenario: ctx.scenario,
+      passed: true,
+      detail: `verified --local update to ${pair.newer.version} in ${repoDir}`,
+    },
+  };
+}
+
+function verifySingleHopDelegation(pair: PackedPair, workDir: string): StepResult<StoryUs3ScenarioCheck> {
+  const ctx = makeCtx("update-single-hop-delegation", "update-single-hop-delegation-failed");
+  const repoDir = path.join(workDir, "single-hop-update-repo");
+  const initCheck = initCommittedRepo(
+    repoDir,
+    [[CONSUMER_FILE_REL_PATH, Buffer.from(CONSUMER_PROJECT_CONTENT, "utf8")]],
+    "delegation consumer repo",
+    ctx,
+  );
+  if (!initCheck.ok) return initCheck;
+
+  const emptyEnv: ExtraEnv = {};
+  const installOut = runPackedCli(pair.baseline.extractedPackageDir, ["install"], repoDir, emptyEnv);
+  if (installOut.errorMessage !== null || installOut.status !== 0) {
+    return ctx.fail("baseline install failed in delegation repo", formatProcessFailure(installOut));
+  }
+  const guardedEnv: ExtraEnv = { [DELEGATION_GUARD_ENV]: "1" };
+  const updateOut = runPackedCli(pair.newer.extractedPackageDir, ["update"], repoDir, guardedEnv);
+  if (updateOut.errorMessage !== null || updateOut.status !== 0) {
+    return ctx.fail("guarded single-hop update exited with non-zero status", formatProcessFailure(updateOut));
+  }
+  if (updateOut.stdout.trim().length === 0) return ctx.fail("guarded single-hop update printed empty stdout", repoDir);
+  const manifestResult = readReleaseManifest(pair.newer.extractedPackageDir, ctx);
+  if (!manifestResult.ok) return manifestResult;
+  const updatedCheck = assertUntouchedFilesMatchRelease(
+    repoDir,
+    pair.newer.extractedPackageDir,
+    manifestResult.value.files,
+    new Set(),
+    ctx,
+  );
+  if (!updatedCheck.ok) return updatedCheck;
+  const lockCheck = assertUpdatedLockfile(repoDir, pair.newer.version, false, manifestResult.value.files, [], ctx);
+  if (!lockCheck.ok) return lockCheck;
+  return {
+    ok: true,
+    value: {
+      scenario: ctx.scenario,
+      passed: true,
+      detail: `verified single-hop guard direct update in ${repoDir}`,
+    },
+  };
+}
+
+function verifyMissingNeedUninstalledRepo(pair: PackedPair, workDir: string): StepResult<StoryUs3ScenarioCheck> {
+  const ctx = makeCtx("missing-need-uninstalled-repo", "missing-need-uninstalled-repo-failed");
+  const repoDir = path.join(workDir, "uninstalled-update-repo");
+  const initCheck = initCommittedRepo(
+    repoDir,
+    [[CONSUMER_FILE_REL_PATH, Buffer.from(CONSUMER_PROJECT_CONTENT, "utf8")]],
+    "uninstalled git repo",
+    ctx,
+  );
+  if (!initCheck.ok) return initCheck;
+
+  const before = snapshotTree(repoDir, "");
+  const guardedEnv: ExtraEnv = { [DELEGATION_GUARD_ENV]: "1" };
+  const cliOut = runPackedCli(pair.newer.extractedPackageDir, ["update"], repoDir, guardedEnv);
+  const after = snapshotTree(repoDir, "");
+  if (cliOut.errorMessage !== null) {
+    return ctx.fail("failed to invoke update CLI in uninstalled repo", cliOut.errorMessage);
+  }
+  if (cliOut.status === 0) {
+    return ctx.fail("update unexpectedly exited with code 0 when lockfile is absent", cliOut.stdout.trim());
+  }
+  if (cliOut.stderr.trim().length === 0) {
+    return ctx.fail("update wrote no plain-text error message on stderr when lockfile is absent", `exit ${String(cliOut.status)}`);
+  }
+  const unchanged =
+    before.length === after.length &&
+    before.every((entry, idx) => {
+      const candidate = after[idx];
+      return candidate !== undefined && candidate.relPath === entry.relPath && Buffer.compare(candidate.bytes, entry.bytes) === 0;
+    });
+  if (!unchanged) return ctx.fail("update created or modified files when lockfile is absent", repoDir);
+  return {
+    ok: true,
+    value: {
+      scenario: ctx.scenario,
+      passed: true,
+      detail: `verified missing-need refusal in ${repoDir}`,
+    },
+  };
+}
+
+function runSingleScenario(scenario: StoryUs3Scenario, pair: PackedPair, workDir: string): StepResult<StoryUs3ScenarioCheck> {
+  switch (scenario) {
+    case "pack-failure":
+      return makeError(
+        "pack-unexpected-success",
+        "pack-failure",
+        "Expected npm pack to fail, but tarballs were produced",
+        pair.newer.extractedPackageDir,
+      );
+    case "update-standard-repo":
+      return verifyUpdateStandardRepo(pair, workDir);
+    case "update-local-repo":
+      return verifyUpdateLocalRepo(pair, workDir);
+    case "update-single-hop-delegation":
+      return verifySingleHopDelegation(pair, workDir);
+    case "missing-need-uninstalled-repo":
+      return verifyMissingNeedUninstalledRepo(pair, workDir);
+  }
+  const exhaustive: never = scenario;
+  return exhaustive;
+}
+
+export const runStoryUs3: RunStoryUs3 = async (params: StoryUs3Params): Promise<StoryUs3Return> => {
+  if (!isStoryUs3Params(params)) {
+    return makeError(
+      "invalid-params",
+      "pack-failure",
+      "Invalid StoryUs3Params provided to runStoryUs3",
+      "packageRootDir, tempRootDir, and scenario must be valid non-empty values",
+    );
+  }
+  const fallbackScenario: StoryUs3Scenario = params.scenario === "all" ? "pack-failure" : params.scenario;
+  try {
+    mkdirSync(params.tempRootDir, { recursive: true });
+    const baseline = packAndExtract(params.packageRootDir, params.tempRootDir, "baseline");
+    if (!baseline.ok) return baseline;
+    const newer = buildAndPackNewerRelease(baseline.value, params.tempRootDir);
+    if (!newer.ok) return newer;
+    const pair: PackedPair = { baseline: baseline.value, newer: newer.value };
+    const scenarios: readonly StoryUs3Scenario[] =
+      params.scenario === "all"
+        ? [
+            "update-standard-repo",
+            "update-local-repo",
+            "update-single-hop-delegation",
+            "missing-need-uninstalled-repo",
+          ]
+        : [params.scenario];
+    const checks: StoryUs3ScenarioCheck[] = [];
+    for (const scenario of scenarios) {
+      const outcome = runSingleScenario(scenario, pair, params.tempRootDir);
+      if (!outcome.ok) return outcome;
+      checks.push(outcome.value);
+    }
+    return {
+      ok: true,
+      baselineTarballPath: pair.baseline.tarballPath,
+      newerTarballPath: pair.newer.tarballPath,
+      checks,
+    };
+  } catch (err: unknown) {
+    return makeError(
+      "unexpected-fs-error",
+      fallbackScenario,
+      "Unexpected filesystem or runtime error during Story US-3 execution",
+      err instanceof Error ? err.message : String(err),
+    );
+  }
+};
+

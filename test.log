@@ -1,46 +1,46 @@
-✔ isStoryUs4Scenario validates closed-set members (0.9465ms)
-✔ isStoryUs4RunTarget validates closed-set members (0.1486ms)
-✔ isStoryUs4ErrorCode validates closed-set members (0.1332ms)
-✔ isStoryUs4Params accepts the valid default (0.1554ms)
-✔ isStoryUs4Params accepts valid overrides (0.1334ms)
-✔ isStoryUs4Params rejects non-objects (0.1043ms)
-✔ isStoryUs4Params rejects each corrupted property (0.1436ms)
-✔ isStoryUs4Params rejects each omitted required property (0.1248ms)
-✔ isStoryUs4ScenarioCheck accepts the valid default (0.1547ms)
-✔ isStoryUs4ScenarioCheck accepts valid overrides (0.18ms)
-✔ isStoryUs4ScenarioCheck rejects non-objects (0.1228ms)
-✔ isStoryUs4ScenarioCheck rejects each corrupted property (0.1173ms)
-✔ isStoryUs4ScenarioCheck rejects each omitted required property (0.1132ms)
-✔ isStoryUs4SuccessReturn accepts the valid default (0.1466ms)
-✔ isStoryUs4SuccessReturn accepts valid overrides (0.083ms)
-✔ isStoryUs4SuccessReturn rejects non-objects (0.075ms)
-✔ isStoryUs4SuccessReturn rejects each corrupted property (0.1077ms)
-✔ isStoryUs4SuccessReturn rejects each omitted required property (0.1077ms)
-✔ isStoryUs4ErrorReturn accepts the valid default (0.1274ms)
-✔ isStoryUs4ErrorReturn accepts valid overrides (0.0674ms)
-✔ isStoryUs4ErrorReturn rejects non-objects (0.0675ms)
-✔ isStoryUs4ErrorReturn rejects each corrupted property (0.0937ms)
-✔ isStoryUs4ErrorReturn rejects each omitted required property (0.1022ms)
-✔ isStoryUs4Return validates both union arms and rejects non-members (0.1095ms)
-✔ StoryUs4Scenario admits all US-4 scenario tags without duplicates (1.3523ms)
-✔ StoryUs4RunTarget admits all and StoryUs4Scenario without duplicates (0.1252ms)
-✔ StoryUs4ErrorCode admits all US-4 error codes without duplicates (0.1265ms)
-✔ StoryUs4Params has the required surface (0.1132ms)
-✔ StoryUs4ScenarioCheck has the required surface (0.1273ms)
-✔ StoryUs4SuccessReturn has the required surface (0.1044ms)
-✔ StoryUs4ErrorReturn has the required surface (0.1025ms)
-✔ StoryUs4SuccessReturn is a member of StoryUs4Return (0.6847ms)
-✔ StoryUs4ErrorReturn is a member of StoryUs4Return (0.1615ms)
-✔ RunStoryUs4 has the required params surface (0.1796ms)
-✔ RunStoryUs4 resolves to its declared success type (0.1258ms)
-✔ RunStoryUs4 resolves to its declared error type (0.0957ms)
-✔ story-us-4 exports canonical closed-set tuples and runStoryUs4 (0.7678ms)
-✔ runStoryUs4 rejects blank directory params with typed invalid-params error (1.0883ms)
-﹣ runStoryUs4 returns typed pack-failed error when npm pack fails and discriminates unexpected pack success (0.0925ms) # story test runs only when PAYNLESS_RUN_STORY_TESTS=1
-﹣ runStoryUs4 verifies clean installed repository with conflicted AGENTS.md exits 0 and mutates zero files (0.0907ms) # story test runs only when PAYNLESS_RUN_STORY_TESTS=1
-﹣ runStoryUs4 verifies modified .config/nextest.toml and missing docs/development-flow.md exit non-zero without disk mutation (0.0871ms) # story test runs only when PAYNLESS_RUN_STORY_TESTS=1
-﹣ runStoryUs4 verifies restored installed files return to exit 0 with zero disk mutations (0.0698ms) # story test runs only when PAYNLESS_RUN_STORY_TESTS=1
-﹣ runStoryUs4 verifies verify refuses a git repository without a lockfile and mutates zero files (0.0771ms) # story test runs only when PAYNLESS_RUN_STORY_TESTS=1
+✔ isStoryUs3Scenario validates closed-set members (0.9717ms)
+✔ isStoryUs3RunTarget validates closed-set members (0.1528ms)
+✔ isStoryUs3ErrorCode validates closed-set members (0.1483ms)
+✔ isStoryUs3Params accepts the valid default (0.1611ms)
+✔ isStoryUs3Params accepts valid overrides (0.1562ms)
+✔ isStoryUs3Params rejects non-objects (0.112ms)
+✔ isStoryUs3Params rejects each corrupted property (0.1735ms)
+✔ isStoryUs3Params rejects each omitted required property (0.1318ms)
+✔ isStoryUs3ScenarioCheck accepts the valid default (0.1677ms)
+✔ isStoryUs3ScenarioCheck accepts valid overrides (0.1953ms)
+✔ isStoryUs3ScenarioCheck rejects non-objects (0.1221ms)
+✔ isStoryUs3ScenarioCheck rejects each corrupted property (0.1151ms)
+✔ isStoryUs3ScenarioCheck rejects each omitted required property (0.1198ms)
+✔ isStoryUs3SuccessReturn accepts the valid default (0.142ms)
+✔ isStoryUs3SuccessReturn accepts valid overrides (0.0874ms)
+✔ isStoryUs3SuccessReturn rejects non-objects (0.0785ms)
+✔ isStoryUs3SuccessReturn rejects each corrupted property (0.1283ms)
+✔ isStoryUs3SuccessReturn rejects each omitted required property (0.1179ms)
+✔ isStoryUs3ErrorReturn accepts the valid default (0.1209ms)
+✔ isStoryUs3ErrorReturn accepts valid overrides (0.0791ms)
+✔ isStoryUs3ErrorReturn rejects non-objects (0.073ms)
+✔ isStoryUs3ErrorReturn rejects each corrupted property (0.0997ms)
+✔ isStoryUs3ErrorReturn rejects each omitted required property (0.106ms)
+✔ isStoryUs3Return validates both union arms and rejects non-members (0.109ms)
+✔ StoryUs3Scenario admits all US-3 scenario tags without duplicates (1.3177ms)
+✔ StoryUs3RunTarget admits all and StoryUs3Scenario without duplicates (0.1251ms)
+✔ StoryUs3ErrorCode admits all US-3 error codes without duplicates (0.1347ms)
+✔ StoryUs3Params has the required surface (0.1147ms)
+✔ StoryUs3ScenarioCheck has the required surface (0.1178ms)
+✔ StoryUs3SuccessReturn has the required surface (0.1151ms)
+✔ StoryUs3ErrorReturn has the required surface (0.1015ms)
+✔ StoryUs3SuccessReturn is a member of StoryUs3Return (0.0976ms)
+✔ StoryUs3ErrorReturn is a member of StoryUs3Return (0.1598ms)
+✔ RunStoryUs3 has the required params surface (0.1976ms)
+✔ RunStoryUs3 resolves to its declared success type (0.1185ms)
+✔ RunStoryUs3 resolves to its declared error type (0.0935ms)
+✔ story-us-3 exports canonical closed-set tuples and runStoryUs3 (0.8201ms)
+✔ runStoryUs3 returns typed invalid-params error when params are invalid (0.831ms)
+﹣ runStoryUs3 returns typed pack-failed error when npm pack fails and discriminates unexpected pack success (0.1084ms) # story test runs only when PAYNLESS_RUN_STORY_TESTS=1
+﹣ runStoryUs3 verifies safe update on a standard installed consumer repository (0.0996ms) # story test runs only when PAYNLESS_RUN_STORY_TESTS=1
+﹣ runStoryUs3 verifies safe update on a --local borrowed repository (0.0875ms) # story test runs only when PAYNLESS_RUN_STORY_TESTS=1
+﹣ runStoryUs3 verifies single-hop delegation guard and direct newer-tarball update execution (0.084ms) # story test runs only when PAYNLESS_RUN_STORY_TESTS=1
+﹣ runStoryUs3 verifies update refuses an uninstalled git repository without writing files (0.2839ms) # story test runs only when PAYNLESS_RUN_STORY_TESTS=1
 ℹ tests 43
 ℹ suites 0
 ℹ pass 38
@@ -48,4 +48,4 @@
 ℹ cancelled 0
 ℹ skipped 5
 ℹ todo 0
-ℹ duration_ms 137.2134
+ℹ duration_ms 139.4805
