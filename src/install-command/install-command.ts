@@ -203,3 +203,340 @@
  *   packageVersion, installedFiles, conflictedPaths, conflictFiles, createdDirs,
  *   gitkeepPaths: [], lockPath, excludeResult }`.
  */
+
+import path from "node:path";
+
+import { LOCK_FILE_RELATIVE_PATH } from "../repo-state/repo-state.ts";
+import type { PaynlessLock } from "../repo-state/repo-state.interface.ts";
+import type {
+  InstallCommandDeps,
+  InstallCommandErrorReturn,
+  InstallCommandOwnErrorCode,
+  InstallCommandParams,
+  InstallCommandPayload,
+  InstallCommandReturn,
+} from "./install-command.interface.ts";
+import {
+  isInstallCommandParams,
+  isInstallCommandPayload,
+} from "./install-command.guard.ts";
+
+export {
+  INSTALL_COMMAND_ERROR_CODES,
+  INSTALL_COMMAND_OWN_ERROR_CODES,
+} from "./install-command.interface.ts";
+export type {
+  HashRawBytesHandleFn,
+  InstallCommandConflictStagingErrorReturn,
+  InstallCommandDeps,
+  InstallCommandErrorCode,
+  InstallCommandErrorReturn,
+  InstallCommandExcludeResult,
+  InstallCommandManifestContractErrorReturn,
+  InstallCommandOwnErrorCode,
+  InstallCommandOwnErrorReturn,
+  InstallCommandParams,
+  InstallCommandPayload,
+  InstallCommandRepoStateErrorReturn,
+  InstallCommandReturn,
+  InstallCommandSuccessReturn,
+  ParseReleaseManifestHandleFn,
+  PathExistsFn,
+  RunInstallFn,
+  StageConflictHandleFn,
+  SyncLocalExcludeBlockHandleFn,
+  WriteFileBytesFn,
+  WritePaynlessLockHandleFn,
+} from "./install-command.interface.ts";
+export {
+  isInstallCommandConflictStagingErrorReturn,
+  isInstallCommandDeps,
+  isInstallCommandErrorCode,
+  isInstallCommandErrorReturn,
+  isInstallCommandExcludeResult,
+  isInstallCommandManifestContractErrorReturn,
+  isInstallCommandOwnErrorCode,
+  isInstallCommandOwnErrorReturn,
+  isInstallCommandParams,
+  isInstallCommandPayload,
+  isInstallCommandRepoStateErrorReturn,
+  isInstallCommandReturn,
+  isInstallCommandSuccessReturn,
+} from "./install-command.guard.ts";
+
+export const MANIFEST_FILENAME = "paynless-manifest.json";
+export const INCOMING_DIR_RELATIVE_PATH = ".agent/incoming/";
+export const GIT_TRACKED_DOCS_SCAFFOLDS: readonly string[] = Object.freeze([
+  "docs/background/",
+  "docs/planning/",
+  "docs/research/",
+  "docs/owner-queue/",
+]);
+
+const GIT_TRACKED_DOCS_SCAFFOLD_SET: ReadonlySet<string> = new Set(
+  GIT_TRACKED_DOCS_SCAFFOLDS,
+);
+
+function compareLex(a: string, b: string): number {
+  if (a < b) return -1;
+  if (a > b) return 1;
+  return 0;
+}
+
+function errorMessage(caught: unknown, fallback: string): string {
+  return caught instanceof Error && caught.message.trim().length > 0
+    ? caught.message
+    : fallback;
+}
+
+function isEnoentError(caught: unknown): boolean {
+  return (
+    typeof caught === "object" &&
+    caught !== null &&
+    "code" in caught &&
+    caught.code === "ENOENT"
+  );
+}
+
+function failOwn(
+  code: InstallCommandOwnErrorCode,
+  message: string,
+  targetPath?: string,
+): InstallCommandErrorReturn {
+  return targetPath === undefined ? { ok: false, code, message } : { ok: false, code, message, path: targetPath };
+}
+
+function resolveRepoPath(rootDir: string, relativePosixPath: string): string {
+  const trimmed = relativePosixPath.endsWith("/") ? relativePosixPath.slice(0, -1) : relativePosixPath;
+  const segments = trimmed.split("/").filter((segment) => segment.length > 0);
+  return path.resolve(rootDir, ...segments);
+}
+
+function isDirectoryEmptyAfterStaging(
+  dir: string,
+  installedFiles: Readonly<Record<string, string>>,
+  conflictFiles: Readonly<Record<string, string>>,
+): boolean {
+  for (const filePath of Object.keys(installedFiles)) {
+    if (filePath.startsWith(dir)) return false;
+  }
+  for (const conflictPath of Object.keys(conflictFiles)) {
+    if (conflictPath.startsWith(dir)) return false;
+  }
+  return true;
+}
+
+function collectLocalExcludePaths(
+  installedFiles: Readonly<Record<string, string>>,
+  conflictedPaths: readonly string[],
+  conflictFiles: Readonly<Record<string, string>>,
+  createdDirs: readonly string[],
+): readonly string[] {
+  const paths = new Set<string>([
+    ...Object.keys(installedFiles),
+    LOCK_FILE_RELATIVE_PATH,
+    ...Object.keys(conflictFiles),
+    ...createdDirs,
+  ]);
+  if (conflictedPaths.length > 0) paths.add(INCOMING_DIR_RELATIVE_PATH);
+  return [...paths].sort(compareLex);
+}
+
+/**
+ * Covers: TR-CMD-1, TR-MOD-1, TR-VER-1, BRANCH-INSTALL-SUCCESS-STANDARD, BRANCH-INSTALL-SUCCESS-LOCAL
+ * Executes the standard `install` or `--local` installation routine: validates the release
+ * manifest, ensures empty scaffolds, copies raw bytes verbatim or stages divergent files as
+ * conflicts, writes mode-aware `.gitkeep` files, persists `.agent/paynless.lock.json`, and
+ * synchronizes the repo-local exclude block in `--local` mode.
+ *
+ * @example
+ * ```ts
+ * import { runInstall } from "./install-command.ts";
+ * const standard = await runInstall(deps, { local: false }, { repoRoot: "/repo", packageRoot: "/pkg" });
+ * const local = await runInstall(deps, { local: true }, { repoRoot: "/repo", packageRoot: "/pkg" });
+ * ```
+ */
+export async function runInstall(
+  deps: InstallCommandDeps,
+  params: InstallCommandParams,
+  payload: InstallCommandPayload,
+): Promise<InstallCommandReturn> {
+  if (!isInstallCommandParams(params) || !isInstallCommandPayload(payload)) {
+    return failOwn("invalidInput", "Repository root and package root must be non-empty strings.");
+  }
+
+  const manifestDiskPath = path.resolve(payload.packageRoot, MANIFEST_FILENAME);
+  let manifestJson: string;
+  try {
+    manifestJson = await deps.readTextFile(manifestDiskPath);
+  } catch (caught: unknown) {
+    return failOwn("ioFailure", errorMessage(caught, `Failed to read ${MANIFEST_FILENAME}.`), MANIFEST_FILENAME);
+  }
+
+  const parsedManifest = deps.parseReleaseManifest({ json: manifestJson });
+  if (!parsedManifest.ok) {
+    return { ok: false, code: "manifestContract", message: parsedManifest.message, cause: parsedManifest };
+  }
+  const { manifest } = parsedManifest;
+
+  const createdDirs: string[] = [];
+  for (const dir of manifest.emptyDirs) {
+    const dirDiskPath = resolveRepoPath(payload.repoRoot, dir);
+    let exists: boolean;
+    try {
+      exists = await deps.pathExists(dirDiskPath);
+    } catch (caught: unknown) {
+      return failOwn("ioFailure", errorMessage(caught, `Failed to inspect scaffold directory: ${dir}`), dir);
+    }
+    if (!exists) {
+      try {
+        await deps.ensureDir(dirDiskPath);
+      } catch (caught: unknown) {
+        return failOwn("ioFailure", errorMessage(caught, `Failed to create scaffold directory: ${dir}`), dir);
+      }
+      createdDirs.push(dir);
+    }
+  }
+
+  const installedFiles: Record<string, string> = {};
+  const conflictedPaths: string[] = [];
+  const conflictFiles: Record<string, string> = {};
+  const sortedPaths = Object.keys(manifest.files).sort(compareLex);
+
+  for (const relativePath of sortedPaths) {
+    const expectedSha256 = manifest.files[relativePath];
+    const sourceDiskPath = resolveRepoPath(payload.packageRoot, relativePath);
+    let sourceBytes: Uint8Array;
+    try {
+      sourceBytes = await deps.readFileBytes(sourceDiskPath);
+    } catch (caught: unknown) {
+      return failOwn("ioFailure", errorMessage(caught, `Failed to read packaged asset: ${relativePath}`), relativePath);
+    }
+
+    const sourceHash = deps.hashRawBytes({ bytes: sourceBytes });
+    if (!sourceHash.ok) {
+      return { ok: false, code: "manifestContract", message: sourceHash.message, cause: sourceHash };
+    }
+    if (sourceHash.sha256 !== expectedSha256) {
+      return failOwn(
+        "packageSourceMismatch",
+        `Package asset SHA-256 digest does not match release manifest: ${relativePath}`,
+        relativePath,
+      );
+    }
+
+    const targetDiskPath = resolveRepoPath(payload.repoRoot, relativePath);
+    let targetExists = true;
+    let targetBytes = new Uint8Array(0);
+    try {
+      targetBytes = await deps.readFileBytes(targetDiskPath);
+    } catch (caught: unknown) {
+      if (isEnoentError(caught)) {
+        targetExists = false;
+      } else {
+        return failOwn("ioFailure", errorMessage(caught, `Failed to read target file: ${relativePath}`), relativePath);
+      }
+    }
+
+    if (targetExists) {
+      const targetHash = deps.hashRawBytes({ bytes: targetBytes });
+      if (!targetHash.ok) {
+        return { ok: false, code: "manifestContract", message: targetHash.message, cause: targetHash };
+      }
+      if (targetHash.sha256 !== expectedSha256) {
+        const staged = await deps.stageConflict(
+          { repoRoot: payload.repoRoot },
+          {
+            relativePath,
+            incomingBytes: Buffer.from(sourceBytes),
+            sourceCommand: "install",
+            packageVersion: manifest.packageVersion,
+          },
+        );
+        if (!staged.ok) {
+          return { ok: false, code: "conflictStaging", message: staged.message, cause: staged };
+        }
+        conflictedPaths.push(relativePath);
+        conflictFiles[staged.conflictItemPath] = staged.conflictItemSha256;
+        continue;
+      }
+    }
+
+    try {
+      await deps.ensureDir(path.dirname(targetDiskPath));
+      await deps.writeFileBytes(targetDiskPath, sourceBytes);
+    } catch (caught: unknown) {
+      return failOwn("ioFailure", errorMessage(caught, `Failed to write target file: ${relativePath}`), relativePath);
+    }
+    installedFiles[relativePath] = expectedSha256;
+  }
+
+  const gitkeepPaths: string[] = [];
+  if (!params.local) {
+    for (const dir of createdDirs) {
+      if (!GIT_TRACKED_DOCS_SCAFFOLD_SET.has(dir)) continue;
+      if (!isDirectoryEmptyAfterStaging(dir, installedFiles, conflictFiles)) continue;
+      const gitkeepRelPath = `${dir}.gitkeep`;
+      const gitkeepDiskPath = resolveRepoPath(payload.repoRoot, gitkeepRelPath);
+      try {
+        await deps.writeFileBytes(gitkeepDiskPath, new Uint8Array(0));
+      } catch (caught: unknown) {
+        return failOwn("ioFailure", errorMessage(caught, `Failed to write ${gitkeepRelPath}.`), gitkeepRelPath);
+      }
+      gitkeepPaths.push(gitkeepRelPath);
+    }
+  }
+
+  const lock: PaynlessLock = {
+    schemaVersion: 1,
+    packageVersion: manifest.packageVersion,
+    local: params.local,
+    files: installedFiles,
+    conflictedPaths,
+    createdDirs,
+    gitkeepPaths,
+    conflictFiles,
+  };
+
+  const lockResult = await deps.writePaynlessLock({ repoRoot: payload.repoRoot, lock });
+  if (!lockResult.ok) {
+    return { ok: false, code: "repoState", message: lockResult.message, cause: lockResult };
+  }
+
+  if (!params.local) {
+    return {
+      ok: true,
+      local: false,
+      packageVersion: manifest.packageVersion,
+      installedFiles,
+      conflictedPaths,
+      conflictFiles,
+      createdDirs,
+      gitkeepPaths,
+      lockPath: lockResult.lockPath,
+      excludeResult: null,
+    };
+  }
+
+  const excludePaths = collectLocalExcludePaths(installedFiles, conflictedPaths, conflictFiles, createdDirs);
+  const excludeResult = await deps.syncLocalExcludeBlock(
+    { mode: "upsert" },
+    { repoRoot: payload.repoRoot, paths: excludePaths },
+  );
+  if (!excludeResult.ok) {
+    return { ok: false, code: "repoState", message: excludeResult.message, cause: excludeResult };
+  }
+
+  return {
+    ok: true,
+    local: true,
+    packageVersion: manifest.packageVersion,
+    installedFiles,
+    conflictedPaths,
+    conflictFiles,
+    createdDirs,
+    gitkeepPaths,
+    lockPath: lockResult.lockPath,
+    excludeResult,
+  };
+}
