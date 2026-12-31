@@ -134,7 +134,7 @@ Per `concept.md` (`Constraints`, `PREF-1`, `OQ-4`, `OQ-TA-5`, `OQ-DM-1`), `techn
 
 # Components
 
-Per `dependency-map.md` (`Components`), `dependency-map/*.md` (`Source Units (Refined)`, `Unrefined Clusters`, `Unrefined Clusters (Remaining Shared-Equipment Wiring Edges)`), `technical-requirements.md` (`Components`), `master-plan.md` (`Component Mapping`), and `story-book.md` (`Stories`, `Packages Without a Story`), every baseline asset and planned cluster inside package `paynless` (9 clusters total; 1 flat node folder per cluster during `refine`) maps to its build and widening milestones:
+Per `dependency-map.md` (`Components`), `dependency-map/*.md` (`Source Units (Refined)`), `technical-requirements.md` (`Components`), `master-plan.md` (`Component Mapping`), and `story-book.md` (`Stories`, `Packages Without a Story`), every baseline asset and planned cluster inside package `paynless` (9 clusters total; 1 flat node folder per cluster during `refine`) maps to its build and widening milestones:
 
 | Subgroup & Component (`paynless`) | Ports (`Import:` / `Export:`) | Built In | Exercised / Widened In | Governing Requirements |
 | --- | --- | --- | --- | --- |
@@ -167,7 +167,7 @@ flowchart TD
 
 # Component Details
 
-Per `concept.md` (`Constraints`, `OQ-DM-1`), `dependency-map/*.md` (`Source Units (Refined)`, `Unrefined Clusters`, `Unrefined Clusters (Remaining Shared-Equipment Wiring Edges)`, `Threshold Splits`), `technical-requirements.md` (`Components`, `Subsystems`), and `master-plan.md` (`Components`, `Generation Limits`), `refine` keeps **1 flat node folder per cluster** inside package `paynless` (9 flat folders total across `M-1` and `M-2`, `0` barrels, `0` artificial numeric folder caps; `TR-MOD-1`), splitting a cluster only when a sub-part acquires a genuinely independent consumer:
+Per `concept.md` (`Constraints`, `OQ-DM-1`), `dependency-map/*.md` (`Source Units (Refined)`, `Threshold Splits`), `technical-requirements.md` (`Components`, `Subsystems`), and `master-plan.md` (`Components`, `Generation Limits`), `refine` keeps **1 flat node folder per cluster** inside package `paynless` (9 flat folders total across `M-1` and `M-2`, `0` barrels, `0` artificial numeric folder caps; `TR-MOD-1`), splitting a cluster only when a sub-part acquires a genuinely independent consumer:
 
 - **`M-1` (`release-packaging`, leaf `lifecycle-and-state`, `install-command`, and base `cli-entry` — 6 flat `src/` folders):**
   - `manifest-contract` (`node:fs`, `node:path`, `node:crypto`, `JSON`; `TR-PKG-1`–`TR-PKG-3`): removes `.agent/drop-in/`, declares root `package.json`, the 16-path verbatim allowlist (explicitly including `.agent/orchestrate/` and excluding the six working folders, `.agent/incoming/`, `.agent/paynless.lock.json`, `target/` including `.agent/nextest-measure/target/`, and `*.local.(json|toml)`), the six-scaffold catalogue, and the versioned raw-byte `SHA-256` `paynless-manifest.json` parser/serializer (`release-manifest` port).
