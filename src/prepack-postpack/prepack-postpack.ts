@@ -217,6 +217,7 @@ import type { PathEntryKind } from "../manifest-contract/manifest-contract.inter
 import {
   isLifecycleHook, isRunLifecycleCliPayload, isRunPrepackParams, isRunPrepackPayload,
 } from "./prepack-postpack.guard.ts";
+import { DEFAULT_CLI_TEST_PATHS, DEFAULT_GUARD_TEST_PATHS } from "./prepack-postpack.suites.ts";
 import type {
   IoOperationFailure, IoOperationResult, LifecycleHook, ListPackFilesResult, NodeTestRunResult,
   PackageManifestFailureCause, PrepackPostpackErrorReturn, ReadFileUtf8Result, RunLifecycleCliDeps,
@@ -256,8 +257,6 @@ interface SpawnCaptureResult {
 
 export const SYNC_TEST_PATH = ".agent/skills-sync/sync.test.mts";
 export const MANIFEST_FILE_NAME = "paynless-manifest.json";
-const DEFAULT_GUARD_TEST_PATHS: readonly string[] = Object.freeze([".agent/scope-guard/engine.test.mts", ".agent/terminal-guard/engine.test.mts", ".claude/hooks/scope-guard.test.mts", ".claude/terminal-guard/guard.test.mts", ".cursor/scope-guard/guard.test.mts", ".cursor/terminal-guard/guard.test.mts"]);
-const DEFAULT_CLI_TEST_PATHS: readonly string[] = Object.freeze(["src/manifest-contract/manifest-contract.interface.test.ts", "src/manifest-contract/manifest-contract.guard.test.ts", "src/manifest-contract/manifest-contract.test.ts", "src/prepack-postpack/prepack-postpack.interface.test.ts", "src/prepack-postpack/prepack-postpack.guard.test.ts", "src/prepack-postpack/prepack-postpack.error-guard.test.ts", "src/prepack-postpack/prepack-postpack.test.ts", "src/prepack-postpack/prepack-postpack.cli.test.ts"]);
 
 function compareLex(a: string, b: string): number { return a < b ? -1 : a > b ? 1 : 0; }
 function joinRepoPath(repoRoot: string, relPosixPath: string): string { return `${repoRoot.replace(/[\\/]+$/, "")}/${relPosixPath.replace(/^\/+/, "")}`; }
