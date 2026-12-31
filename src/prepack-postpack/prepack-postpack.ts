@@ -507,7 +507,8 @@ export async function runLifecycleCli(deps: RunLifecycleCliDeps, params: RunLife
 
 function spawnCapture(command: string, args: readonly string[], cwd: string, useShell: boolean): Promise<SpawnCaptureResult> {
   return new Promise((resolve) => {
-    const child = spawn(command, args, { cwd, shell: useShell, stdio: ["ignore", "pipe", "pipe"] });
+    const env = { ...process.env }; delete env.NODE_TEST_CONTEXT;
+    const child = spawn(command, args, { cwd, env, shell: useShell, stdio: ["ignore", "pipe", "pipe"] });
     let stdout = "";
     let stderr = "";
     child.stdout.on("data", (chunk: Buffer) => { stdout += chunk.toString("utf8"); });
