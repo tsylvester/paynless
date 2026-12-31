@@ -148,3 +148,188 @@
  *   packageVersion: lock.packageVersion, manifestVersion: manifest.packageVersion, clean,
  *   modified, missing, conflicted, hasDrift: true }`.
  */
+
+import type { ManifestContractErrorReturn } from "../manifest-contract/manifest-contract.interface.ts";
+import type { RepoStateErrorReturn } from "../repo-state/repo-state.interface.ts";
+import type {
+  VerifyCommandDeps,
+  VerifyCommandManifestContractErrorReturn,
+  VerifyCommandOwnErrorCode,
+  VerifyCommandOwnErrorReturn,
+  VerifyCommandParams,
+  VerifyCommandPayload,
+  VerifyCommandRepoStateErrorReturn,
+  VerifyCommandReturn,
+} from "./verify-command.interface.ts";
+
+export {
+  VERIFY_COMMAND_ERROR_CODES,
+  VERIFY_COMMAND_OWN_ERROR_CODES,
+} from "./verify-command.interface.ts";
+
+export type {
+  RunVerifyFn,
+  VerifyCommandDeps,
+  VerifyCommandErrorCode,
+  VerifyCommandErrorReturn,
+  VerifyCommandManifestContractErrorReturn,
+  VerifyCommandOwnErrorCode,
+  VerifyCommandOwnErrorReturn,
+  VerifyCommandParams,
+  VerifyCommandPayload,
+  VerifyCommandRepoStateErrorReturn,
+  VerifyCommandReturn,
+  VerifyCommandSuccessReturn,
+} from "./verify-command.interface.ts";
+
+export const MANIFEST_FILE_RELATIVE_PATH = "paynless-manifest.json";
+
+function compareLex(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+function joinPath(root: string, relPosixPath: string): string {
+  return `${root.replace(/[\\/]+$/, "")}/${relPosixPath.replace(/^\/+/, "")}`;
+}
+
+function isEnoentError(caught: unknown): boolean {
+  return (
+    typeof caught === "object" &&
+    caught !== null &&
+    "code" in caught &&
+    caught.code === "ENOENT"
+  );
+}
+
+function errorMessage(caught: unknown, fallback: string): string {
+  return caught instanceof Error && caught.message.length > 0 ? caught.message : fallback;
+}
+
+function fail(
+  code: VerifyCommandOwnErrorCode,
+  message: string,
+  errPath?: string,
+): VerifyCommandOwnErrorReturn {
+  return errPath !== undefined
+    ? { ok: false, code, message, path: errPath }
+    : { ok: false, code, message };
+}
+
+function failRepoState(
+  cause: RepoStateErrorReturn,
+): VerifyCommandRepoStateErrorReturn {
+  return { ok: false, code: "repoState", message: cause.message, cause };
+}
+
+function failManifestContract(
+  cause: ManifestContractErrorReturn,
+): VerifyCommandManifestContractErrorReturn {
+  return { ok: false, code: "manifestContract", message: cause.message, cause };
+}
+
+/**
+ * Covers: TR-CMD-3, TR-MOD-1, TR-VER-1, BRANCH-VERIFY-SUCCESS-CLEAN, BRANCH-VERIFY-SUCCESS-DRIFT
+ * Runs read-only raw-byte `SHA-256` integrity verification against `.agent/paynless.lock.json`
+ * and `<packageRoot>/paynless-manifest.json`, classifying tracked paths into sorted `clean`,
+ * `modified`, `missing`, and `conflicted` lists and signaling `OQ-FS-1` drift via `hasDrift`.
+ *
+ * @example
+ * ```ts
+ * import { runVerify } from "./verify-command.ts";
+ * const result = await runVerify(deps, {}, { repoRoot: "/repo", packageRoot: "/pkg" });
+ * if (result.ok && result.hasDrift) {
+ *   // CLI exits with code 1 when modified.length > 0 || missing.length > 0
+ * }
+ * ```
+ */
+export async function runVerify(
+  deps: VerifyCommandDeps,
+  _params: VerifyCommandParams,
+  payload: VerifyCommandPayload,
+): Promise<VerifyCommandReturn> {
+  if (payload.repoRoot.trim().length === 0) {
+    return fail("invalidInput", "Repository root must be a non-empty string.");
+  }
+  if (payload.packageRoot.trim().length === 0) {
+    return fail("invalidInput", "Package root must be a non-empty string.");
+  }
+
+  const lockResult = await deps.readPaynlessLock(
+    {
+      readTextFile: deps.readTextFile,
+      normalizeRepoRelativePath: deps.normalizeRepoRelativePath,
+    },
+    {},
+    { repoRoot: payload.repoRoot },
+  );
+  if (!lockResult.ok) {
+    return failRepoState(lockResult);
+  }
+
+  const manifestPath = joinPath(payload.packageRoot, MANIFEST_FILE_RELATIVE_PATH);
+  let manifestJson: string;
+  try {
+    manifestJson = await deps.readTextFile(manifestPath);
+  } catch (caught: unknown) {
+    return fail(
+      "ioFailure",
+      errorMessage(caught, `Failed to read release manifest: ${manifestPath}`),
+      manifestPath,
+    );
+  }
+
+  const manifestResult = deps.parseReleaseManifest({}, {}, { json: manifestJson });
+  if (!manifestResult.ok) {
+    return failManifestContract(manifestResult);
+  }
+
+  const { lock } = lockResult;
+  const { manifest } = manifestResult;
+  const clean: string[] = [];
+  const modified: string[] = [];
+  const missing: string[] = [];
+
+  for (const relativePath of Object.keys(lock.files).sort(compareLex)) {
+    const absolutePath = joinPath(payload.repoRoot, relativePath);
+    let bytes: Uint8Array;
+    try {
+      bytes = await deps.readFileBytes(absolutePath);
+    } catch (caught: unknown) {
+      if (isEnoentError(caught)) {
+        missing.push(relativePath);
+        continue;
+      }
+      return fail(
+        "ioFailure",
+        errorMessage(caught, `Failed to read managed file: ${absolutePath}`),
+        absolutePath,
+      );
+    }
+
+    const hashResult = deps.hashRawBytes({ sha256: deps.sha256 }, {}, { bytes });
+    if (!hashResult.ok) {
+      return failManifestContract(hashResult);
+    }
+
+    if (hashResult.sha256 === lock.files[relativePath]) {
+      clean.push(relativePath);
+    } else {
+      modified.push(relativePath);
+    }
+  }
+
+  const conflicted = [...lock.conflictedPaths].sort(compareLex);
+  const hasDrift = modified.length > 0 || missing.length > 0;
+
+  return {
+    ok: true,
+    local: lock.local,
+    packageVersion: lock.packageVersion,
+    manifestVersion: manifest.packageVersion,
+    clean,
+    modified,
+    missing,
+    conflicted,
+    hasDrift,
+  };
+}

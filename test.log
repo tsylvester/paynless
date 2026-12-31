@@ -1,49 +1,34 @@
-✔ isStoryUs5Scenario validates closed-set members (0.9441ms)
-✔ isStoryUs5RunTarget validates closed-set members (0.1471ms)
-✔ isStoryUs5ErrorCode validates closed-set members (0.1334ms)
-✔ isStoryUs5Params accepts the valid default (0.1596ms)
-✔ isStoryUs5Params accepts valid overrides (0.1296ms)
-✔ isStoryUs5Params rejects non-objects (0.1165ms)
-✔ isStoryUs5Params rejects each corrupted property (0.1512ms)
-✔ isStoryUs5Params rejects each omitted required property (0.1211ms)
-✔ isStoryUs5ScenarioCheck accepts the valid default (0.1538ms)
-✔ isStoryUs5ScenarioCheck accepts valid overrides (0.2217ms)
-✔ isStoryUs5ScenarioCheck rejects non-objects (0.121ms)
-✔ isStoryUs5ScenarioCheck rejects each corrupted property (0.117ms)
-✔ isStoryUs5ScenarioCheck rejects each omitted required property (0.1259ms)
-✔ isStoryUs5SuccessReturn accepts the valid default (0.1383ms)
-✔ isStoryUs5SuccessReturn accepts valid overrides (0.0848ms)
-✔ isStoryUs5SuccessReturn rejects non-objects (0.08ms)
-✔ isStoryUs5SuccessReturn rejects each corrupted property (0.1219ms)
-✔ isStoryUs5SuccessReturn rejects each omitted required property (0.1086ms)
-✔ isStoryUs5ErrorReturn accepts the valid default (0.1244ms)
-✔ isStoryUs5ErrorReturn accepts valid overrides (0.0679ms)
-✔ isStoryUs5ErrorReturn rejects non-objects (0.0694ms)
-✔ isStoryUs5ErrorReturn rejects each corrupted property (0.0956ms)
-✔ isStoryUs5ErrorReturn rejects each omitted required property (0.1042ms)
-✔ isStoryUs5Return validates both union arms and rejects non-members (0.121ms)
-✔ StoryUs5Scenario admits all US-5 scenario tags without duplicates (1.2741ms)
-✔ StoryUs5RunTarget admits all and StoryUs5Scenario without duplicates (0.1227ms)
-✔ StoryUs5ErrorCode admits all US-5 error codes without duplicates (0.1202ms)
-✔ StoryUs5Params has the required surface (0.1105ms)
-✔ StoryUs5ScenarioCheck has the required surface (0.1128ms)
-✔ StoryUs5SuccessReturn has the required surface (0.1031ms)
-✔ StoryUs5ErrorReturn has the required surface (0.1036ms)
-✔ StoryUs5SuccessReturn is a member of StoryUs5Return (0.0978ms)
-✔ StoryUs5ErrorReturn is a member of StoryUs5Return (0.152ms)
-✔ RunStoryUs5 has the required params surface (0.2192ms)
-✔ RunStoryUs5 resolves to its declared success type (0.1253ms)
-✔ RunStoryUs5 resolves to its declared error type (0.0935ms)
-✔ story-us-5 exports canonical closed-set tuples and runStoryUs5 (0.7919ms)
-﹣ runStoryUs5 returns typed pack-failed error when npm pack fails and discriminates unexpected pack success (0.1046ms) # story test runs only when PAYNLESS_RUN_STORY_TESTS=1
-﹣ runStoryUs5 verifies uninstall on a standard installed consumer repository (0.0813ms) # story test runs only when PAYNLESS_RUN_STORY_TESTS=1
-﹣ runStoryUs5 verifies uninstall on a --local borrowed repository (0.0749ms) # story test runs only when PAYNLESS_RUN_STORY_TESTS=1
-﹣ runStoryUs5 verifies uninstall refuses a git repository without a lockfile (0.0952ms) # story test runs only when PAYNLESS_RUN_STORY_TESTS=1
-ℹ tests 41
+✔ runVerify rejects empty or whitespace repoRoot or packageRoot before any read (2.3053ms)
+✔ runVerify fails closed and surfaces readPaynlessLock errors unchanged (0.4003ms)
+✔ runVerify returns ioFailure when reading paynless-manifest.json fails (0.4047ms)
+✔ runVerify fails closed and surfaces parseReleaseManifest errors unchanged (0.297ms)
+✔ runVerify returns ioFailure on non-ENOENT managed file read error (0.7774ms)
+✔ runVerify fails closed and surfaces hashRawBytes errors unchanged (0.3397ms)
+✔ closed-set error code guards accept valid members and reject invalid values (0.9176ms)
+✔ isVerifyCommandOwnErrorReturn satisfies the 6-case guard checklist (0.5769ms)
+✔ isVerifyCommandRepoStateErrorReturn satisfies the 6-case guard checklist (0.4325ms)
+✔ isVerifyCommandManifestContractErrorReturn satisfies the 6-case guard checklist (1.0334ms)
+✔ isVerifyCommandErrorReturn accepts all error variants and rejects invalid values (0.2402ms)
+✔ isVerifyCommandDeps satisfies the 6-case guard checklist (0.334ms)
+✔ isVerifyCommandParams satisfies the 6-case guard checklist (0.4137ms)
+✔ isVerifyCommandPayload satisfies the 6-case guard checklist (0.2339ms)
+✔ isVerifyCommandSuccessReturn satisfies the 6-case guard checklist (0.3959ms)
+✔ isVerifyCommandReturn accepts both arms and rejects invalid values (0.3127ms)
+✔ VerifyCommandErrorCode admits all 4 error codes (0.7297ms)
+✔ VerifyCommandErrorReturn variants have required surfaces and compose cleanly (0.1415ms)
+✔ RunVerifyFn types and signature match contract (0.2599ms)
+✔ policy constants and closed-set error code tuples match contract (1.568ms)
+✔ runVerify classifies matching raw-byte CRLF and LF managed files as sorted clean (1.7349ms)
+✔ runVerify classifies differing raw-byte SHA-256 files including CRLF drift as sorted modified (0.6049ms)
+✔ runVerify classifies ENOENT managed files as sorted missing (0.469ms)
+✔ runVerify reports sorted conflictedPaths without reading consumer-owned conflicted files (0.371ms)
+✔ runVerify sets hasDrift false when clean even with unresolved conflicted paths (OQ-FS-1) (0.7491ms)
+✔ runVerify sets hasDrift true whenever modified or missing files exist (0.6869ms)
+ℹ tests 26
 ℹ suites 0
-ℹ pass 37
+ℹ pass 26
 ℹ fail 0
 ℹ cancelled 0
-ℹ skipped 4
+ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 120.681
+ℹ duration_ms 187.8549
