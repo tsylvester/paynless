@@ -427,7 +427,7 @@ export async function runInstall(
 
     const targetDiskPath = resolveRepoPath(payload.repoRoot, relativePath);
     let targetExists = true;
-    let targetBytes = new Uint8Array(0);
+    let targetBytes: Uint8Array = new Uint8Array(0);
     try {
       targetBytes = await deps.readFileBytes(targetDiskPath);
     } catch (caught: unknown) {

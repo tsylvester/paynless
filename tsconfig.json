@@ -1,0 +1,33 @@
+{
+  "compilerOptions": {
+    "target": "ES2024",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2024"],
+    "types": ["node"],
+    "noEmit": true,
+    "strict": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "skipLibCheck": true
+  },
+  "include": [
+    "src/**/*.ts",
+    ".agent/orchestrate/**/*.mts",
+    ".agent/scope-guard/**/*.mts",
+    ".agent/skills-sync/**/*.mts",
+    ".agent/terminal-guard/**/*.mts",
+    ".claude/**/*.mts",
+    ".cursor/**/*.mts"
+  ],
+  "exclude": [
+    "node_modules",
+    ".agent/worktrees",
+    ".agent/handoffs"
+  ]
+}

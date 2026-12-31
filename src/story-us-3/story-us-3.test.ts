@@ -157,8 +157,8 @@ test(
       const result = await runStoryUs3(params);
 
       // Assert
-      assert.equal(result.ok, true);
       if (!result.ok) assert.fail(`${result.code}: ${result.message} (${result.detail})`);
+      assert.equal(result.ok, true);
       assert.equal(result.baselineTarballPath.endsWith(".tgz"), true);
       assert.equal(result.newerTarballPath.endsWith(".tgz"), true);
       assert.equal(result.checks.length, 1);
@@ -194,8 +194,8 @@ test(
       const result = await runStoryUs3(params);
 
       // Assert
-      assert.equal(result.ok, true);
       if (!result.ok) assert.fail(`${result.code}: ${result.message} (${result.detail})`);
+      assert.equal(result.ok, true);
       assert.equal(result.baselineTarballPath.endsWith(".tgz"), true);
       assert.equal(result.newerTarballPath.endsWith(".tgz"), true);
       assert.equal(result.checks.length, 1);
@@ -231,8 +231,8 @@ test(
       const result = await runStoryUs3(params);
 
       // Assert
-      assert.equal(result.ok, true);
       if (!result.ok) assert.fail(`${result.code}: ${result.message} (${result.detail})`);
+      assert.equal(result.ok, true);
       assert.equal(result.baselineTarballPath.endsWith(".tgz"), true);
       assert.equal(result.newerTarballPath.endsWith(".tgz"), true);
       assert.equal(result.checks.length, 1);
@@ -268,8 +268,8 @@ test(
       const result = await runStoryUs3(params);
 
       // Assert
-      assert.equal(result.ok, true);
       if (!result.ok) assert.fail(`${result.code}: ${result.message} (${result.detail})`);
+      assert.equal(result.ok, true);
       assert.equal(result.baselineTarballPath.endsWith(".tgz"), true);
       assert.equal(result.newerTarballPath.endsWith(".tgz"), true);
       assert.equal(result.checks.length, 1);

@@ -89,7 +89,11 @@
   "scripts": {
     "prepack": "node src/prepack-postpack/prepack-postpack.ts prepack",
     "postpack": "node src/prepack-postpack/prepack-postpack.ts postpack",
+    "typecheck": "tsc --noEmit",
     "test": "node --test"
   },
-  "dependencies": {}
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^26.6.12"
+  }
 }

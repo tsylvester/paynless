@@ -382,11 +382,12 @@ export function isRunPostpackReturn(value: unknown): value is RunPostpackReturn 
 
 export function isRunLifecycleCliDeps(value: unknown): value is RunLifecycleCliDeps {
   return (
-    isRunPrepackDeps(value) &&
+    isPlainRecord(value) &&
     typeof value.readFileUtf8 === "function" &&
     typeof value.writeStdout === "function" &&
     typeof value.writeStderr === "function" &&
-    typeof value.removeFile === "function"
+    typeof value.removeFile === "function" &&
+    isRunPrepackDeps(value)
   );
 }
 

@@ -21,7 +21,6 @@ import {
   buildUpdateCommandDeps,
   buildUpdateCommandParams,
   buildUpdateCommandPayload,
-  DEFAULT_SHA256_A,
   DEFAULT_SHA256_B,
 } from "./update-command.mock.ts";
 import {
