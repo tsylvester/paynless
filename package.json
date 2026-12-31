@@ -9,6 +9,12 @@
   "bin": {
     "paynless": "bin/paynless.mjs"
   },
+  "exports": {
+    "./manifest-contract": "./src/manifest-contract/manifest-contract.ts",
+    "./repo-state": "./src/repo-state/repo-state.ts",
+    "./conflict-staging": "./src/conflict-staging/conflict-staging.ts",
+    "./install-command": "./src/install-command/install-command.ts"
+  },
   "files": [
     "bin/paynless.mjs",
     "src/",
