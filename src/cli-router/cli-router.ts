@@ -7,11 +7,17 @@
  * - {@link ../repo-state/repo-state.ts} (`src/repo-state`, need)
  * - {@link ../manifest-contract/manifest-contract.ts} (`src/manifest-contract`, need, `deps` wiring)
  * - {@link ../install-command/install-command.ts} (`src/install-command`, `wiring`)
- * - {@link ../conflict-staging/conflict-staging.ts} (`src/conflict-staging`, `wiring`, `deps` wiring)
+ * - {@link ../conflict-staging/conflict-staging.ts} (`src/conflict-staging`, `wiring`, `deps` wiring — `conflict-ledger` reused for `install-command`, `update-command`, and `uninstall-command`)
+ * - {@link ../update-command/update-command.ts} (`src/update-command`, `wiring`)
+ * - {@link ../verify-command/verify-command.ts} (`src/verify-command`, `wiring`)
+ * - {@link ../uninstall-command/uninstall-command.ts} (`src/uninstall-command`, `wiring`)
  *
  * Requirements:
  * - `TR-CLI-1`
  * - `TR-CLI-2`
+ * - `TR-CLI-3`
+ * - `TR-CLI-4`
+ * - `TR-CLI-5`
  * - `TR-MOD-1`
  * - `TR-VER-1`
  *
@@ -61,6 +67,14 @@
  *   status when `local === true`, exiting `0` on completion or `1` with plain-text `stderr`
  *   diagnostics on precondition, manifest, conflict-staging, lock, exclude, or I/O failure.
  *
+ * Wired Command Contracts (`TR-CLI-3`, `TR-CLI-4`, `TR-CLI-5`):
+ * - `update` (`TR-CLI-3`): wires {@link ../update-command/update-command.ts} (`runUpdate`) in `bin/paynless.mjs` with collaborators from {@link ../manifest-contract/manifest-contract.ts} (`parseReleaseManifest`, `hashRawBytes`, `normalizeRepoRelativePath`), {@link ../repo-state/repo-state.ts} (`readPaynlessLock`, `writePaynlessLock`, `syncLocalExcludeBlock`), and {@link ../conflict-staging/conflict-staging.ts} (`stageConflict`, reusing `conflict-ledger` `deps` wiring) plus narrow Node.js filesystem and single-hop delegation handles (`resolveLatestVersion`, `delegateToLatest`, guarded by `UPDATE_DELEGATION_GUARD_ENV = "PAYNLESS_UPDATE_DELEGATED"`).
+ *   Accepts zero user flags, refuses any flag or positional argument closed with exit code `1`, validates `checkGitPreconditions` (`requireLocalExclude: false`), dispatches `runUpdate` with single-hop delegation guard params (`allowDelegation`, `delegationGuardActive`) and `{ repoRoot: preconditions.gitTopLevel, packageRoot, currentPackageVersion }` (with `allowDelegation`, `delegationGuardActive`, and `currentPackageVersion` bound in `bin/paynless.mjs`), renders plain-text updated files, staged conflicts, lock update, and `--local` exclude-refresh status (preserving `lock.local`) on `stdout`, and exits `0` on completion or `1` with plain-text `stderr` on error.
+ * - `verify` (`TR-CLI-4`): wires {@link ../verify-command/verify-command.ts} (`runVerify`) in `bin/paynless.mjs` with read-only collaborators from {@link ../manifest-contract/manifest-contract.ts} (`parseReleaseManifest`, `hashRawBytes`, `normalizeRepoRelativePath`) and {@link ../repo-state/repo-state.ts} (`readPaynlessLock`).
+ *   Accepts zero flags, refuses extra arguments closed with exit code `1`, validates `checkGitPreconditions` (`requireLocalExclude: false`), renders categorized plain-text `clean`, `modified`, `missing`, and `conflicted` file lists on `stdout`, and exits `0` when `hasDrift === false` (zero `modified` or `missing` managed files, even when unresolved `conflicted` shared files exist per `OQ-FS-1`), or `1` when `hasDrift === true` or on precondition, missing/corrupt receipt, or execution error.
+ * - `uninstall` (`TR-CLI-5`): wires {@link ../uninstall-command/uninstall-command.ts} (`runUninstall`) in `bin/paynless.mjs` with collaborators from {@link ../manifest-contract/manifest-contract.ts} (`parseReleaseManifest`, `hashRawBytes`, `normalizeRepoRelativePath`), {@link ../repo-state/repo-state.ts} (`readPaynlessLock`, `removePaynlessLock`, `syncLocalExcludeBlock`), and {@link ../conflict-staging/conflict-staging.ts} (`cleanupConflicts`, reusing `conflict-ledger` `deps` wiring).
+ *   Accepts zero flags, refuses extra arguments closed with exit code `1`, validates `checkGitPreconditions` (`requireLocalExclude: false`), renders plain-text removed paths (managed files, unmodified conflict items, `.gitkeep` files, empty folders, `--local` exclude block removal) and preserved user/modified paths on `stdout`, and exits `0` on completion or `1` with plain-text `stderr` on error.
+ *
  * Module & Error Discipline (`TR-MOD-1`, `TR-VER-1`):
  * - Flat node folder under `src/cli-router` with `0` barrel re-exports (`index.*` or
  *   `*.provides.*`), wrapped by thin `bin/paynless.mjs`.
@@ -71,9 +85,11 @@
  * - Typed two-arm returns (`SuccessReturn | ErrorReturn`) without throwing across module
  *   boundaries. Router-originated refusals return owned error variants (`invalidInput`,
  *   `missingCommand`, `unknownCommand`, `invalidFlags`); callee errors from
- *   {@link ../repo-state/repo-state.ts} and {@link ../install-command/install-command.ts} are
- *   carried unchanged in distinguishing module-noun variants (`repoState`, `installCommand`)
- *   with no shared prefix or suffix.
+ *   {@link ../repo-state/repo-state.ts}, {@link ../install-command/install-command.ts},
+ *   {@link ../update-command/update-command.ts}, {@link ../verify-command/verify-command.ts}, and
+ *   {@link ../uninstall-command/uninstall-command.ts} are carried unchanged in distinguishing
+ *   module-noun variants (`repoState`, `installCommand`, `updateCommand`, `verifyCommand`,
+ *   `uninstallCommand`) with no shared prefix or suffix.
  * - Deterministic `node --test` verification via injected `deps` (`0` live OS, git, or npm
  *   mutation in unit tests).
  *
@@ -111,6 +127,12 @@
  *   Dependency: none.
  *   Outcome: returns `ParseCliInvocationSuccessReturn` with
  *   `{ ok: true, invocation: { command: "install", local } }`.
+ * - `BRANCH-PARSE-UPDATE-INVALID-FLAGS`: Condition: `payload.args[0]` is `"update"` and `payload.args.slice(1)` is non-empty. Decision: closed flag guard refuses extra tokens fail-closed. Dependency: none. Outcome: returns `ParseCliInvocationErrorReturn` (`invalidFlags`, naming `"update"` and rejected tokens).
+ * - `BRANCH-PARSE-UPDATE-SUCCESS`: Condition: `payload.args[0]` is `"update"` and `payload.args.slice(1)` is `[]`. Decision: constructs typed closed-set invocation for `update`. Dependency: none. Outcome: returns `ParseCliInvocationSuccessReturn` (`{ ok: true, invocation: { command: "update" } }`).
+ * - `BRANCH-PARSE-VERIFY-INVALID-FLAGS`: Condition: `payload.args[0]` is `"verify"` and `payload.args.slice(1)` is non-empty. Decision: closed flag guard refuses extra tokens fail-closed. Dependency: none. Outcome: returns `ParseCliInvocationErrorReturn` (`invalidFlags`, naming `"verify"` and rejected tokens).
+ * - `BRANCH-PARSE-VERIFY-SUCCESS`: Condition: `payload.args[0]` is `"verify"` and `payload.args.slice(1)` is `[]`. Decision: constructs typed closed-set invocation for `verify`. Dependency: none. Outcome: returns `ParseCliInvocationSuccessReturn` (`{ ok: true, invocation: { command: "verify" } }`).
+ * - `BRANCH-PARSE-UNINSTALL-INVALID-FLAGS`: Condition: `payload.args[0]` is `"uninstall"` and `payload.args.slice(1)` is non-empty. Decision: closed flag guard refuses extra tokens fail-closed. Dependency: none. Outcome: returns `ParseCliInvocationErrorReturn` (`invalidFlags`, naming `"uninstall"` and rejected tokens).
+ * - `BRANCH-PARSE-UNINSTALL-SUCCESS`: Condition: `payload.args[0]` is `"uninstall"` and `payload.args.slice(1)` is `[]`. Decision: constructs typed closed-set invocation for `uninstall`. Dependency: none. Outcome: returns `ParseCliInvocationSuccessReturn` (`{ ok: true, invocation: { command: "uninstall" } }`).
  *
  * Branches (`runCli` — validating form, `params: Record<string, never>`, `payload: unknown` narrowed to `{ args: readonly string[]; repoRoot: string; packageRoot: string }`):
  * - `BRANCH-CLI-INVALID-PAYLOAD`: Condition: `payload` is not a plain object with an `args`
@@ -158,6 +180,14 @@
  *   Outcome: returns `RunCliSuccessReturn` with
  *   `{ ok: true, exitCode: 0, stdout, result }` carrying `InstallCommandSuccessReturn` under
  *   `result`.
+ * - `BRANCH-CLI-UPDATE-FAILURE`: Condition: parsed invocation selects `"update"`, `deps.checkGitPreconditions` succeeds (`requireLocalExclude: false`), and `deps.runUpdate` ({@link ../update-command/update-command.ts}) returns `UpdateCommandErrorReturn`. Decision: wraps callee error unchanged in `updateCommand` and writes diagnostic via `deps.writeStderr`. Dependency: `deps.checkGitPreconditions`, `deps.runUpdate`, `deps.writeStderr`. Outcome: returns `RunCliErrorReturn` (`{ ok: false, exitCode: 1, stderr, error }`, `updateCommand`).
+ * - `BRANCH-CLI-UPDATE-DELEGATED-SUCCESS`: Condition: parsed invocation selects `"update"`, `deps.checkGitPreconditions` succeeds (`requireLocalExclude: false`), and `deps.runUpdate` returns `UpdateCommandDelegatedSuccessReturn` (`delegated: true`, single-hop guard active in child). Decision: writes plain-text delegated update output via `deps.writeStdout`. Dependency: `deps.checkGitPreconditions`, `deps.runUpdate`, `deps.writeStdout`. Outcome: returns `RunCliSuccessReturn` (`{ ok: true, exitCode: 0, stdout, result }`).
+ * - `BRANCH-CLI-UPDATE-SUCCESS`: Condition: parsed invocation selects `"update"`, `deps.checkGitPreconditions` succeeds (`requireLocalExclude: false`), and `deps.runUpdate` returns `UpdateCommandLocalSuccessReturn` (`delegated: false`). Decision: formats plain-text report covering updated files, staged conflicts, lock update, and `--local` exclude-refresh status when `result.local === true`, and writes via `deps.writeStdout`. Dependency: `deps.checkGitPreconditions`, `deps.runUpdate`, `deps.writeStdout`. Outcome: returns `RunCliSuccessReturn` (`{ ok: true, exitCode: 0, stdout, result }`).
+ * - `BRANCH-CLI-VERIFY-FAILURE`: Condition: parsed invocation selects `"verify"`, `deps.checkGitPreconditions` succeeds (`requireLocalExclude: false`), and `deps.runVerify` ({@link ../verify-command/verify-command.ts}) returns `VerifyCommandErrorReturn`. Decision: wraps callee error unchanged in `verifyCommand` and writes diagnostic via `deps.writeStderr`. Dependency: `deps.checkGitPreconditions`, `deps.runVerify`, `deps.writeStderr`. Outcome: returns `RunCliErrorReturn` (`{ ok: false, exitCode: 1, stderr, error }`, `verifyCommand`).
+ * - `BRANCH-CLI-VERIFY-SUCCESS-CLEAN`: Condition: parsed invocation selects `"verify"`, `deps.checkGitPreconditions` succeeds (`requireLocalExclude: false`), and `deps.runVerify` returns `VerifyCommandSuccessReturn` with `hasDrift: false` (zero `modified` or `missing` managed files, including when `conflicted.length > 0` per `OQ-FS-1`). Decision: formats categorized plain-text `clean`, `modified`, `missing`, and `conflicted` lists and writes via `deps.writeStdout`. Dependency: `deps.checkGitPreconditions`, `deps.runVerify`, `deps.writeStdout`. Outcome: returns `RunCliSuccessReturn` (`{ ok: true, exitCode: 0, stdout, result }`).
+ * - `BRANCH-CLI-VERIFY-SUCCESS-DRIFT`: Condition: parsed invocation selects `"verify"`, `deps.checkGitPreconditions` succeeds (`requireLocalExclude: false`), and `deps.runVerify` returns `VerifyCommandSuccessReturn` with `hasDrift: true` (`modified.length > 0 || missing.length > 0` per `OQ-FS-1`). Decision: formats categorized plain-text `clean`, `modified`, `missing`, and `conflicted` lists and writes via `deps.writeStdout`. Dependency: `deps.checkGitPreconditions`, `deps.runVerify`, `deps.writeStdout`. Outcome: returns `RunCliSuccessReturn` (`{ ok: true, exitCode: 1, stdout, result }`).
+ * - `BRANCH-CLI-UNINSTALL-FAILURE`: Condition: parsed invocation selects `"uninstall"`, `deps.checkGitPreconditions` succeeds (`requireLocalExclude: false`), and `deps.runUninstall` ({@link ../uninstall-command/uninstall-command.ts}) returns `UninstallCommandErrorReturn`. Decision: wraps callee error unchanged in `uninstallCommand` and writes diagnostic via `deps.writeStderr`. Dependency: `deps.checkGitPreconditions`, `deps.runUninstall`, `deps.writeStderr`. Outcome: returns `RunCliErrorReturn` (`{ ok: false, exitCode: 1, stderr, error }`, `uninstallCommand`).
+ * - `BRANCH-CLI-UNINSTALL-SUCCESS`: Condition: parsed invocation selects `"uninstall"`, `deps.checkGitPreconditions` succeeds (`requireLocalExclude: false`), and `deps.runUninstall` returns `UninstallCommandSuccessReturn`. Decision: formats plain-text report covering removed managed files, unmodified conflict items, `.gitkeep` files, empty folders, `--local` exclude block removal (when `result.local === true`), and preserved modified/user paths, and writes via `deps.writeStdout`. Dependency: `deps.checkGitPreconditions`, `deps.runUninstall`, `deps.writeStdout`. Outcome: returns `RunCliSuccessReturn` (`{ ok: true, exitCode: 0, stdout, result }`).
  */
 
 import type { InstallCommandSuccessReturn } from "../install-command/install-command.interface.ts";
