@@ -7,7 +7,7 @@ Consumer local file state helpers and lifecycle command routines (`install`, `up
 | Cluster | Package | Module Path | Ownership | Compile-Time Folder Dependencies | Ports (`Import:` / `Export:`) | Requirements | Sources |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `repo-state` | `paynless` | `src/repo-state` | `standalone module` | `src/manifest-contract` | `Import:` `release-manifest` (`release-packaging` / `src/manifest-contract`). `Export:` `repo-state` (matched by `lifecycle-and-state` / `src/install-command`, `update-command`, `verify-command`, `uninstall-command`; `cli-entry` / `src/cli-router`). | `TR-STATE-1`, `TR-STATE-3`, `TR-MOD-1`, `TR-VER-1` | [technical-requirements/M-1.md](../technical-requirements/M-1.md); `concept.md`; `feature-spec.md` (`F-1`–`F-5`); `technical-approach.md` |
-| `conflict-staging` | `paynless` | `src/conflict-staging` | `standalone module` | `—` | `Import:` `—`. `Export:` `conflict-ledger` (matched by `lifecycle-and-state` / `src/install-command`, `update-command`, `uninstall-command`). | `TR-STATE-2`, `TR-MOD-1`, `TR-VER-1` | [technical-requirements/M-1.md](../technical-requirements/M-1.md); `concept.md`; `feature-spec.md` (`F-1`–`F-3`, `F-5`); `technical-approach.md` |
+| `conflict-staging` | `paynless` | `src/conflict-staging` | `standalone module` | `—` | `Import:` `—`. `Export:` `conflict-ledger` (matched by `lifecycle-and-state` / `src/install-command`, `update-command`, `uninstall-command`; `cli-entry` / `src/cli-router` [`wiring`, `install-command` deps wiring]). | `TR-STATE-2`, `TR-MOD-1`, `TR-VER-1` | [technical-requirements/M-1.md](../technical-requirements/M-1.md); `concept.md`; `feature-spec.md` (`F-1`–`F-3`, `F-5`); `technical-approach.md` |
 | `install-command` | `paynless` | `src/install-command` | `standalone module` | `src/manifest-contract`, `src/repo-state`, `src/conflict-staging` | `Import:` `release-manifest` (`release-packaging` / `src/manifest-contract`); `repo-state` (`lifecycle-and-state` / `src/repo-state`); `conflict-ledger` (`lifecycle-and-state` / `src/conflict-staging`). `Export:` `install-command` (matched by `cli-entry` / `src/cli-router`). | `TR-CMD-1`, `TR-MOD-1`, `TR-VER-1` | [technical-requirements/M-1.md](../technical-requirements/M-1.md); `concept.md`; `feature-spec.md` (`F-1`, `F-2`); `technical-approach.md` |
 
 - **`src/repo-state` (`repo-state`):** Cohesive folder merging git preconditions, `.agent/paynless.lock.json` I/O (hashes, `--local`, user/conflicted paths, created folders, Paynless `.gitkeep` per `REQ-3`, conflict-file records per `REQ-9`), and `git rev-parse --git-path info/exclude` management (`REQ-6`, supporting clones, worktrees, submodules): idempotently inserts, refreshes, and removes the delimited Paynless block in `--local` mode (including exact `docs/owner-queue/paynless-conflict-<kebab-path>.md` files and created empty folders; `OQ-TA-3`) without touching `.gitignore`.
@@ -63,6 +63,7 @@ flowchart TD
 
     peer_cli_refined -->|"imports repo-state"| repo_state
     peer_cli_refined -->|"wires install-command"| install_cmd
+    peer_cli_refined -->|"wires conflict-ledger (deps wiring)"| conflict_stg
     peer_cli_cluster -->|"wires update-command"| update_cmd
     peer_cli_cluster -->|"wires verify-command"| verify_cmd
     peer_cli_cluster -->|"wires uninstall-command"| uninstall_cmd

@@ -2,13 +2,13 @@
 
 CLI entrypoint and command-routing composition root (`npx paynless` via `bin/paynless.mjs`) inside the single unscoped root npm package `paynless` (`concept.md`, `Concept`, `US-1`–`US-5`, `REQ-4`, `REQ-6`–`REQ-9`, `Constraints`, `NG-2`, `NG-3`, `Answers to Document Questions`, `OQ-FS-1`, `OQ-FS-2`, `OQ-TA-4`; `feature-spec.md`, `F-1`–`F-5`; `technical-approach.md`, `Layers`, `Components`, `Deployment`).
 
-`cli-router` is shared equipment across `US-1` through `US-5`: its unmarked `Import:` port (`repo-state`) is a need edge required regardless of which CLI command runs, and each subcommand port (`install-command`, `update-command`, `verify-command`, `uninstall-command`) is marked `wiring` so stories select and widen the commands wired into `bin/paynless.mjs` (`docs/agents/standards/planning/planning-documents/dependency-map.md`; `docs/agents/standards/families/further-family.md`).
+`cli-router` is shared equipment across `US-1` through `US-5`: its unmarked `Import:` ports (`repo-state` and `release-manifest` for composition-root `deps` wiring) are need edges required regardless of which CLI command runs, and each subcommand port (`install-command`, `update-command`, `verify-command`, `uninstall-command`, plus `conflict-ledger` for `install-command` `deps` wiring) is marked `wiring` so stories select and widen the commands wired into `bin/paynless.mjs` (`docs/agents/standards/planning/planning-documents/dependency-map.md`; `docs/agents/standards/families/further-family.md`).
 
 ## Source Units (Refined)
 
 | Cluster | Package | Module Path | Ownership | Compile-Time Folder Dependencies | Ports (`Import:` / `Export:`) | Requirements | Sources |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `cli-router` (shared equipment) | `paynless` | `src/cli-router` (+ thin wrapper `bin/paynless.mjs`) | `composition root` | `src/repo-state`, `src/install-command` | `Import:` `repo-state` (need, from `lifecycle-and-state` / `src/repo-state`); `install-command` `wiring` (including `--local` flag intake, from `lifecycle-and-state` / `src/install-command`). `Export:` `—`. | `TR-CLI-1`, `TR-CLI-2`, `TR-MOD-1`, `TR-VER-1` | [technical-requirements/M-1.md](../technical-requirements/M-1.md); `concept.md`; `feature-spec.md` (`F-1`, `F-2`); `technical-approach.md` |
+| `cli-router` (shared equipment) | `paynless` | `src/cli-router` (+ thin wrapper `bin/paynless.mjs`) | `composition root` | `src/repo-state`, `src/manifest-contract`, `src/install-command`, `src/conflict-staging` | `Import:` `repo-state` (need, from `lifecycle-and-state` / `src/repo-state`); `release-manifest` (need, for composition-root `deps` wiring, from `release-packaging` / `src/manifest-contract`); `install-command` `wiring` (including `--local` flag intake, from `lifecycle-and-state` / `src/install-command`); `conflict-ledger` `wiring` (for `install-command` `deps` wiring, from `lifecycle-and-state` / `src/conflict-staging`). `Export:` `—`. | `TR-CLI-1`, `TR-CLI-2`, `TR-MOD-1`, `TR-VER-1` | [technical-requirements/M-1.md](../technical-requirements/M-1.md); `concept.md`; `feature-spec.md` (`F-1`, `F-2`); `technical-approach.md` |
 
 - **`src/cli-router` (`cli-router`, wrapped by `bin/paynless.mjs`):** Direct Node `>=22.18.0` ESM CLI entrypoint: narrows untrusted `process.argv` from `unknown` on entry, refuses unknown or unwired subcommands and flags closed with plain-text `stderr` and non-zero exit code, validates `src/repo-state` preconditions, dispatches whatever command port is wired (`src/install-command` with optional `--local` flag), prints plain-text reports (`NG-2`), and sets deterministic exit codes (`TR-CLI-1`, `TR-CLI-2`).
 
@@ -43,14 +43,20 @@ flowchart TD
     end
     subgraph peer_lifecycle["Peer subgroup: lifecycle-and-state"]
         repo_state["src/repo-state"]
+        conflict_stg["src/conflict-staging"]
         install_cmd["src/install-command"]
         update_cmd["update-command"]
         verify_cmd["verify-command"]
         uninstall_cmd["uninstall-command"]
     end
+    subgraph peer_release["Peer subgroup: release-packaging"]
+        manifest_contract["src/manifest-contract"]
+    end
 
     cli_router_refined -->|"imports repo-state (need)"| repo_state
+    cli_router_refined -->|"imports release-manifest (need, deps wiring)"| manifest_contract
     cli_router_refined -->|"imports install-command (wiring)"| install_cmd
+    cli_router_refined -->|"imports conflict-ledger (wiring, deps wiring)"| conflict_stg
     cli_router_cluster -->|"imports update-command (wiring)"| update_cmd
     cli_router_cluster -->|"imports verify-command (wiring)"| verify_cmd
     cli_router_cluster -->|"imports uninstall-command (wiring)"| uninstall_cmd
